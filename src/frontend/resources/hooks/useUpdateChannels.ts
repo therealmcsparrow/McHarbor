@@ -13,8 +13,6 @@ export type UpdateChannels = {
   mcharborPrereleases: boolean;
   agentPrereleases: boolean;
   pluginPrereleases: boolean;
-  mcharborAutoPrereleases: boolean;
-  agentAutoPrereleases: boolean;
 };
 
 export type UpdateChannelPatch = Partial<UpdateChannels>;

@@ -53,6 +53,7 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 			redactConnection(&envs[i])
 		}
 	}
+	h.countVisibleStacks(r.Context(), user.ID, envs)
 	response.OK(w, envs)
 }
 

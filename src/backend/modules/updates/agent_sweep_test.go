@@ -11,9 +11,9 @@ import (
 	"github.com/therealmcsparrow/mcharbor/modules/agentreleases"
 )
 
-func setChannels(t *testing.T, f *returnFixture, switchOn, optionOn bool) {
+func setChannels(t *testing.T, f *returnFixture, switchOn bool) {
 	t.Helper()
-	p := updatechannel.Patch{AgentPrereleases: &switchOn, AgentAutoPrereleases: &optionOn}
+	p := updatechannel.Patch{AgentPrereleases: &switchOn}
 	if _, _, err := updatechannel.Apply(context.Background(), f.db, p); err != nil {
 		t.Fatal(err)
 	}
@@ -25,26 +25,24 @@ func selectTarget(f *returnFixture, version string) {
 	}
 }
 
-func TestAutomaticAgentSweepNeedsSwitchAndOption(t *testing.T) {
+func TestAutomaticAgentSweepNeverMovesToAPrerelease(t *testing.T) {
 	cases := []struct {
-		name            string
-		target          string
-		switchOn, optOn bool
-		autoAgents      bool
-		wantRan         bool
-		wantStatus      string
+		name       string
+		target     string
+		switchOn   bool
+		autoAgents bool
+		wantRan    bool
+		wantStatus string
 	}{
-		{"prerelease target, switch off", "2026.11.02-alpha.2", false, false, true, true, "skipped"},
-		{"prerelease target, switch on, option off", "2026.11.02-alpha.2", true, false, true, true, "skipped"},
-		{"prerelease target, option on, switch off", "2026.11.02-alpha.2", false, true, true, true, "skipped"},
-		{"prerelease target, switch and option on", "2026.11.02-alpha.2", true, true, true, true, "failed"},
-		{"stable target needs neither", "2026.11.03", false, false, true, true, "failed"},
-		{"auto agents off never sweeps", "2026.11.03", true, true, false, false, ""},
+		{"prerelease target, switch off", "2026.11.02-alpha.2", false, true, true, "skipped"},
+		{"prerelease target, switch on", "2026.11.02-alpha.2", true, true, true, "skipped"},
+		{"stable target needs no switch", "2026.11.03", false, true, true, "failed"},
+		{"auto agents off never sweeps", "2026.11.03", true, false, false, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newReturnFixture(t, "native")
-			setChannels(t, f, tc.switchOn, tc.optOn)
+			setChannels(t, f, tc.switchOn)
 			selectTarget(f, tc.target)
 			summary, ran := f.checker.sweepAgentsAuto(context.Background(), SelfUpdateSettings{AutoUpdateAgents: tc.autoAgents})
 			if ran != tc.wantRan {

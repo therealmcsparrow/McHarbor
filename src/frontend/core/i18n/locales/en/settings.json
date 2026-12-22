@@ -2252,35 +2252,23 @@
     "warningBody": "Stopping, disabling or reconfiguring a service here acts on the machine McHarbor runs on. McHarbor's own units and its container runtime can be restarted but not stopped or disabled."
   },
   "prerelease": {
-    "subtitle": "Test builds that are not final. All switches are off by default.",
+    "subtitle": "For testing only, not for production use. Off by default, and none installs by itself: an admin starts each one.",
     "needsView": "Needs {{key}} to see these settings.",
     "needs": "Needs {{key}}.",
     "loadFailed": "Could not load the prerelease settings.",
     "retry": "Try again",
     "viewChanges": "View changes",
-    "confirmAuto": {
-      "title": "Install prereleases automatically?",
-      "confirm": "Turn on"
-    },
     "mcharbor": {
       "title": "McHarbor prereleases",
       "label": "Include prereleases",
       "hint": "Offer McHarbor test builds that are not final. They install only when you choose them. You cannot go back to an older McHarbor version afterwards.",
-      "autoLabel": "Also install prereleases automatically",
-      "autoHint": "Applies to McHarbor updates only.",
-      "autoNeeds": "Needs Include prereleases and Install automatically.",
-      "running": "You are running {{version}} (Prerelease). Prerelease updates are off. Nothing changes now, and the next stable version newer than this one will be offered when it is published. No older version can be installed.",
-      "confirmAuto": "Test builds of McHarbor will install without asking. This applies to McHarbor updates only. Stable updates are not affected. You cannot go back to an older version afterwards."
+      "running": "You are running {{version}} (Prerelease). Prerelease updates are off. Nothing changes now, and the next stable version newer than this one will be offered when it is published. No older version can be installed."
     },
     "agents": {
       "title": "Agent prereleases",
       "label": "Include agent prereleases",
       "hint": "Offer agent test builds that are not final. Independent of the McHarbor setting.",
-      "autoLabel": "Also update agents to prereleases automatically",
-      "autoHint": "Applies to agent updates only.",
-      "autoNeeds": "Needs Include agent prereleases and Update agents automatically.",
-      "running": "Target: {{version}} (Prerelease). Prerelease offers are off; the next stable will be offered.",
-      "confirmAuto": "Test builds of the agent will install without asking. This applies to agent updates only. Stable updates are not affected. Pinned and excluded agents are skipped."
+      "running": "Target: {{version}} (Prerelease). Prerelease offers are off; the next stable will be offered."
     },
     "return": {
       "title": "Return {{name}} to stable?",

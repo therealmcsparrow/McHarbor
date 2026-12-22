@@ -2252,35 +2252,23 @@
     "warningBody": "Detener, desactivar o reconfigurar un servicio aquí actúa sobre la máquina en la que se ejecuta McHarbor. Las unidades del propio McHarbor y su runtime de contenedores se pueden reiniciar, pero no detener ni desactivar."
   },
   "prerelease": {
-    "subtitle": "Versiones de prueba que aún no son finales. Todos los interruptores están desactivados por defecto.",
+    "subtitle": "Solo para pruebas, no para producción. Desactivadas por defecto, y ninguna se instala sola: un administrador inicia cada instalación.",
     "needsView": "Se necesita {{key}} para ver estos ajustes.",
     "needs": "Se necesita {{key}}.",
     "loadFailed": "No se pudieron cargar los ajustes de preversiones.",
     "retry": "Reintentar",
     "viewChanges": "Ver cambios",
-    "confirmAuto": {
-      "title": "¿Instalar preversiones automáticamente?",
-      "confirm": "Activar"
-    },
     "mcharbor": {
       "title": "Preversiones de McHarbor",
       "label": "Incluir preversiones",
       "hint": "Ofrece versiones de prueba de McHarbor que aún no son finales. Solo se instalan cuando usted las elige. Después no podrá volver a una versión anterior de McHarbor.",
-      "autoLabel": "Instalar también preversiones automáticamente",
-      "autoHint": "Se aplica solo a las actualizaciones de McHarbor.",
-      "autoNeeds": "Requiere Incluir preversiones e Instalar automáticamente.",
-      "running": "Está ejecutando {{version}} (preversión). Las actualizaciones de preversiones están desactivadas. Ahora no cambia nada y se ofrecerá la siguiente versión estable más reciente que esta cuando se publique. No se puede instalar una versión anterior.",
-      "confirmAuto": "Las versiones de prueba de McHarbor se instalarán sin preguntar. Se aplica solo a las actualizaciones de McHarbor. Las actualizaciones estables no se ven afectadas. Después no podrá volver a una versión anterior."
+      "running": "Está ejecutando {{version}} (preversión). Las actualizaciones de preversiones están desactivadas. Ahora no cambia nada y se ofrecerá la siguiente versión estable más reciente que esta cuando se publique. No se puede instalar una versión anterior."
     },
     "agents": {
       "title": "Preversiones de agentes",
       "label": "Incluir preversiones de agentes",
       "hint": "Ofrece versiones de prueba del agente que aún no son finales. Independiente del ajuste de McHarbor.",
-      "autoLabel": "Actualizar también los agentes a preversiones automáticamente",
-      "autoHint": "Se aplica solo a las actualizaciones de agentes.",
-      "autoNeeds": "Requiere Incluir preversiones de agentes y Actualizar agentes automáticamente.",
-      "running": "Objetivo: {{version}} (preversión). Las ofertas de preversiones están desactivadas; se ofrecerá la siguiente versión estable.",
-      "confirmAuto": "Las versiones de prueba del agente se instalarán sin preguntar. Se aplica solo a las actualizaciones de agentes. Las actualizaciones estables no se ven afectadas. Los agentes fijados y excluidos se omiten."
+      "running": "Objetivo: {{version}} (preversión). Las ofertas de preversiones están desactivadas; se ofrecerá la siguiente versión estable."
     },
     "return": {
       "title": "¿Devolver {{name}} a estable?",

@@ -61,7 +61,7 @@ func TestChannelsDefaultOffAndPartialPut(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.HandleGetChannels(w, channelsReq(http.MethodGet, "", true))
 	got := decodeChannels(t, w)
-	if w.Code != 200 || len(got) != 5 {
+	if w.Code != 200 || len(got) != 3 {
 		t.Fatalf("GET: %d %v", w.Code, got)
 	}
 	for k, v := range got {
@@ -71,7 +71,7 @@ func TestChannelsDefaultOffAndPartialPut(t *testing.T) {
 	}
 
 	w = httptest.NewRecorder()
-	h.HandlePutChannels(w, channelsReq(http.MethodPut, `{"agentPrereleases":true,"mcharborAutoPrereleases":true}`, true))
+	h.HandlePutChannels(w, channelsReq(http.MethodPut, `{"agentPrereleases":true,"pluginPrereleases":true}`, true))
 	if w.Code != 200 {
 		t.Fatalf("PUT: %d %s", w.Code, w.Body.String())
 	}
@@ -79,7 +79,7 @@ func TestChannelsDefaultOffAndPartialPut(t *testing.T) {
 	w = httptest.NewRecorder()
 	h.HandlePutChannels(w, channelsReq(http.MethodPut, `{"mcharborPrereleases":true}`, true))
 	got = decodeChannels(t, w)
-	if !got["agentPrereleases"] || !got["mcharborAutoPrereleases"] || !got["mcharborPrereleases"] || got["pluginPrereleases"] {
+	if !got["agentPrereleases"] || !got["pluginPrereleases"] || !got["mcharborPrereleases"] {
 		t.Fatalf("stale save lost a switch: %v", got)
 	}
 

@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 13:00 — McHarbor 2026.12.03 — Prereleases never install by themselves
+
+### Changed
+- `settings/updates/prerelease-channels/README.md`, `settings/updates/mcharbor/reference.md`, `settings/updates/agents/reference.md`, `cli/README.md` — prereleases are for testing only; the two automatic options are gone.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added

@@ -42,6 +42,13 @@ func (h *Handler) HandleStats(w http.ResponseWriter, r *http.Request) {
 		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
 		return
 	}
+	envIDs := []string{envID}
+	if envID == "" {
+		if envIDs, err = h.service.EnvironmentIDs(r.Context()); err != nil {
+			h.app.Logger.Warn("dashboard: listing environments for the stack count", "error", err)
+		}
+	}
+	stats.Stacks, _ = h.visibleStacks(r.Context(), user.ID, envIDs)
 
 	response.OK(w, stats)
 }
@@ -73,17 +80,49 @@ func (h *Handler) HandleSummary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wantContainers := false
-	wantStacks := false
 	for _, id := range visible {
 		if !wantContainers && h.allows(ctx, user.ID, id, rbac.PermContainersView) {
 			wantContainers = true
 		}
-		if !wantStacks && h.allows(ctx, user.ID, id, rbac.PermStacksView) {
-			wantStacks = true
-		}
 	}
 
-	response.OK(w, h.service.Summary(ctx, visible, wantContainers, wantStacks))
+	var stacks *int
+	if n, may := h.visibleStacks(ctx, user.ID, visible); may {
+		stacks = &n
+	}
+	response.OK(w, h.service.Summary(ctx, visible, wantContainers, stacks))
+}
+
+// visibleStacks counts the stacks userID may see across envIDs, by the rule the Stacks page lists
+// them with, and reports whether they may see any environment's stacks at all. A stack no
+// environment claims counts once. A failed lookup counts nothing, so it can never reveal more.
+func (h *Handler) visibleStacks(ctx context.Context, userID string, envIDs []string) (count int, may bool) {
+	byEnv, err := h.service.stackNames(ctx)
+	if err != nil {
+		h.app.Logger.Warn("dashboard: counting stacks failed", "error", err)
+		return 0, false
+	}
+	unclaimed := map[string]bool{}
+	for _, id := range envIDs {
+		own := byEnv[id]
+		for i, names := range [][]string{own, byEnv[""]} {
+			seen, err := h.app.RBACService.VisibleStackNames(ctx, userID, id, rbac.PermStacksView, names)
+			if err != nil {
+				h.app.Logger.Warn("dashboard: stack permission check failed", "env", id, "error", err)
+				continue
+			}
+			if i == 0 {
+				count += len(seen)
+				continue
+			}
+			for _, n := range seen {
+				unclaimed[n] = true
+			}
+		}
+		may = may || h.allows(ctx, userID, id, rbac.PermStacksView)
+	}
+	count += len(unclaimed)
+	return count, may || count > 0
 }
 
 // allows reports whether the user holds perm on envID, treating a lookup

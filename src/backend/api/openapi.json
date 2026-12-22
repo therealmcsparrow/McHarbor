@@ -25688,13 +25688,7 @@
       },
       "Updatechannel.Patch": {
         "properties": {
-          "agentAutoPrereleases": {
-            "type": "boolean"
-          },
           "agentPrereleases": {
-            "type": "boolean"
-          },
-          "mcharborAutoPrereleases": {
             "type": "boolean"
           },
           "mcharborPrereleases": {
@@ -25708,13 +25702,7 @@
       },
       "Updatechannel.Settings": {
         "properties": {
-          "agentAutoPrereleases": {
-            "type": "boolean"
-          },
           "agentPrereleases": {
-            "type": "boolean"
-          },
-          "mcharborAutoPrereleases": {
             "type": "boolean"
           },
           "mcharborPrereleases": {
@@ -25727,9 +25715,7 @@
         "required": [
           "mcharborPrereleases",
           "agentPrereleases",
-          "pluginPrereleases",
-          "mcharborAutoPrereleases",
-          "agentAutoPrereleases"
+          "pluginPrereleases"
         ],
         "type": "object"
       },
