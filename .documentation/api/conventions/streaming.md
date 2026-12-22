@@ -97,7 +97,7 @@ Tickets are single-use and short-lived, and the endpoint caps concurrent viewers
 
 ### The agent transport
 
-`GET /api/agent/ws?token=…` is the remote agent connecting inbound-free: the agent dials
+`GET /api/agent/ws` is the remote agent connecting inbound-free: the agent dials
 out, so no Docker socket is ever exposed. It is documented in
 [Agents → Protocol](../../agents/protocol/README.md), not here, because it is a
 machine-to-machine protocol rather than an API surface.

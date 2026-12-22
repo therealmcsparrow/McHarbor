@@ -91,7 +91,7 @@ func (a *Agent) executeCompose(ctx context.Context, payload ComposePayload, emit
 
 	cmd := exec.CommandContext(ctx, "docker", composeArgs(projectName, projectDir, snapshot, payload.Args)...)
 	cmd.Dir = projectDir
-	cmd.Env = composeCommandEnv(os.Environ(), payload.Env, a.cfg.DockerHost)
+	cmd.Env = composeCommandEnv(scrubAgentSecrets(os.Environ()), payload.Env, a.cfg.DockerHost)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout

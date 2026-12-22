@@ -63,15 +63,20 @@ chmod +x /usr/local/bin/mcharbor-agent`;
     .join('');
 
   // docker socket: install command the operator runs on the agent host; the path is the agent's own default, never server config.
-  const foregroundCmd = `MCHARBOR_URL=${serverUrl} \
-MCHARBOR_AGENT_TOKEN=${token} \
+  // The agent reads the token from its sealed copy, so it is in no process environment or unit file.
+  const sealCmd = `printf '%s' '${token}' | mcharbor-agent token seal --stdin --data-dir /var/lib/mcharbor-agent`;
+
+  const foregroundCmd = `${sealCmd} &&
+MCHARBOR_URL=${serverUrl} \
+MCHARBOR_DATA_DIR=/var/lib/mcharbor-agent \
 MCHARBOR_FORCE_TLS=${isHttps ? '1' : '0'} \
 MCHARBOR_INSECURE=${insecureFlag} \
 ${pinEnvLine}DOCKER_HOST=unix:///var/run/docker.sock \
 LOG_LEVEL=info \
 ${transferEnvLines}mcharbor-agent`;
 
-  const serviceCmd = `cat > /etc/systemd/system/mcharbor-agent.service <<'UNIT'
+  const serviceCmd = `${sealCmd}
+cat > /etc/systemd/system/mcharbor-agent.service <<'UNIT'
 [Unit]
 Description=McHarbor Remote Agent
 After=network-online.target docker.service
@@ -81,7 +86,6 @@ Wants=network-online.target
 Type=simple
 ExecStart=/usr/local/bin/mcharbor-agent
 Environment=MCHARBOR_URL=${serverUrl}
-Environment=MCHARBOR_AGENT_TOKEN=${token}
 Environment=MCHARBOR_FORCE_TLS=${isHttps ? '1' : '0'}
 Environment=MCHARBOR_INSECURE=${insecureFlag}
 ${pinUnitLine}Environment=DOCKER_HOST=unix:///var/run/docker.sock

@@ -191,7 +191,8 @@ return the plaintext once in `bearerToken`.
 
 ## Agent tokens
 
-A remote agent connects *outbound* to `GET /api/agent/ws` with `?token=`. The token is the
+A remote agent connects *outbound* to `GET /api/agent/ws` with `Authorization: Bearer <token>`. An older agent
+sends `?token=` in the URL instead, which is still accepted. The token is the
 credential; the route sits in the auth group with no session requirement.
 
 `GET /api/agent/install/{token}` serves the install script against a one-time token, for the

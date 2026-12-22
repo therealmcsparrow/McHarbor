@@ -17,9 +17,13 @@ restarting the unit.
 | Variable | Default | What it does |
 |---|---|---|
 | `MCHARBOR_URL` | **required** | The McHarbor instance to dial. `http://` and `https://` are both accepted, and are promoted to `ws://`/`wss://` internally |
-| `MCHARBOR_AGENT_TOKEN` | **required** | The environment's agent token, in the form `agt_` + 64 hex characters. Shown once, at creation |
+| `MCHARBOR_AGENT_TOKEN` | unset | The environment's agent token, in the form `agt_` + 64 hex characters. Shown once, at creation. **Deprecated** as the token's home: the agent seals it after its first successful connection, and the variable can then be removed |
+| `MCHARBOR_AGENT_TOKEN_FILE` | unset | A file holding the token. Takes precedence over every other source |
 
-The agent refuses to start without both.
+The agent refuses to start without `MCHARBOR_URL`, and without a token from one of: `MCHARBOR_AGENT_TOKEN_FILE`,
+a `mcharbor_agent_token` secret (`/run/secrets/mcharbor_agent_token`), a `mcharbor_agent_token` systemd
+credential, its seal in `MCHARBOR_DATA_DIR`, or `MCHARBOR_AGENT_TOKEN`, in that order. See
+[Token storage](../token/README.md).
 
 ## Docker and logging
 
@@ -208,9 +212,10 @@ systemctl restart mcharbor-agent
 `daemon-reload` is the step people skip; a restart without it silently reuses the previous
 unit and the change appears not to have worked.
 
-Keep that file root-readable only (`chmod 600`), because `MCHARBOR_AGENT_TOKEN` is in it.
-If you would rather the token were not in the unit at all, move the variables to a file and
-point the unit at it:
+Keep that file root-readable only (`chmod 600`) when `MCHARBOR_AGENT_TOKEN` is in it. A unit
+written by the install script or the SSH deploy no longer carries the token: it reads it with
+`LoadCredentialEncrypted=` or `LoadCredential=` (see [Token storage](../token/README.md)). For other
+variables you would rather keep out of the unit, move them to a file and point the unit at it:
 
 ```bash
 install -m 600 /dev/null /etc/mcharbor-agent.env
