@@ -22,6 +22,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/helperctr"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/sealedarchive"
@@ -30,6 +31,9 @@ import (
 // sealedBackupKeyMissingCode is the disabled reason of a sealed option while no backup key is set.
 // The secrets module owns and translates the code; it is named here, not registered twice.
 const sealedBackupKeyMissingCode i18n.MsgCode = "err.sealed.backup_key_missing"
+
+// vaultSealedCode is the disabled reason while the vault is sealed; core/unseal owns and translates it.
+const vaultSealedCode i18n.MsgCode = "err.seal.vault_sealed"
 
 // sealedMountMaxBytes caps a sealed volume's tar in either direction. Sealed volumes hold secret
 // files, so the bound is generous, and it keeps the staged plaintext in memory, never on disk.
@@ -113,14 +117,22 @@ func (s *Service) activeSealedKey(ctx context.Context) (string, []byte, error) {
 	return keyID, pass, nil
 }
 
-// sealedKeyAvailable reports whether a sealed mount can be included right now.
-func (s *Service) sealedKeyAvailable(ctx context.Context) bool {
+// sealedKeyBlocked returns why a sealed mount cannot be included right now, as an i18n code; empty means
+// it can. A sealed vault has a key that cannot be opened yet, which is not the same as no key.
+func (s *Service) sealedKeyBlocked(ctx context.Context) i18n.MsgCode {
 	_, pass, err := s.activeSealedKey(ctx)
 	clear(pass)
 	if err != nil && !errors.Is(err, errNoSealedKey) && s.logger != nil {
 		s.logger.Warn("container backup: sealed backup key unavailable", "error", err)
 	}
-	return err == nil
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, encryption.ErrVaultSealed):
+		return vaultSealedCode
+	default:
+		return sealedBackupKeyMissingCode
+	}
 }
 
 // isSealedMount reports whether a mount point is a sealed secret volume. A mount point carries no
@@ -142,14 +154,14 @@ func sealedMountSet(info container.InspectResponse) map[string]bool {
 // never selected by default, restores whole, and is disabled while no backup key is set.
 func (s *Service) mountOptions(ctx context.Context, mounts []container.MountPoint) []BackupOption {
 	options := []BackupOption{}
-	keyChecked, keyAvailable := false, false
+	keyChecked, blocked := false, i18n.MsgCode("")
 	for _, m := range mounts {
 		if m.Destination == "" || (m.Type != mount.TypeVolume && m.Type != mount.TypeBind) {
 			continue
 		}
 		if isSealedMount(m) {
 			if !keyChecked {
-				keyChecked, keyAvailable = true, s.sealedKeyAvailable(ctx)
+				keyChecked, blocked = true, s.sealedKeyBlocked(ctx)
 			}
 			option := BackupOption{
 				Key:         "mount:" + m.Destination,
@@ -158,9 +170,9 @@ func (s *Service) mountOptions(ctx context.Context, mounts []container.MountPoin
 				Description: "Sealed secret volume. Captured only encrypted under the backup key.",
 				Sealed:      true,
 			}
-			if !keyAvailable {
+			if blocked != "" {
 				option.Disabled = true
-				option.DisabledReason = string(sealedBackupKeyMissingCode)
+				option.DisabledReason = string(blocked)
 			}
 			options = append(options, option)
 			continue

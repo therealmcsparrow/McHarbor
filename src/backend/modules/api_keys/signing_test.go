@@ -78,6 +78,7 @@ func TestCanonicalQueryEncodesAndSorts(t *testing.T) {
 type signedFixture struct {
 	db      *sql.DB
 	svc     *Service
+	enc     *encryption.Service
 	signed  *CreateAPIKeyResult
 	plain   *CreateAPIKeyResult
 	sink    *captureSink
@@ -95,7 +96,7 @@ func newSignedFixture(t *testing.T) *signedFixture {
 		t.Fatal(err)
 	}
 	svc.WithEncryption(enc)
-	f := &signedFixture{db: database, svc: svc, sink: &captureSink{}, now: time.Unix(1766361600, 0).UTC()}
+	f := &signedFixture{db: database, svc: svc, enc: enc, sink: &captureSink{}, now: time.Unix(1766361600, 0).UTC()}
 	f.signed = mustCreate(t, svc, &CreateAPIKeyInput{Name: "signed", Scopes: []string{"stacks.view"}, RequireSignedRequests: true})
 	f.plain = mustCreate(t, svc, &CreateAPIKeyInput{Name: "plain", Scopes: []string{"stacks.view"}})
 
@@ -261,6 +262,20 @@ func TestSignedBodyReachesTheHandlerIntact(t *testing.T) {
 	}
 	if !bytes.Equal(f.seenBody, body) {
 		t.Fatalf("handler read %q, want %q", f.seenBody, body)
+	}
+}
+
+// TestSignedKeyDuringASealedVault: the signing secret cannot be opened while the vault is sealed, so a
+// signed key is answered "sealed, try again" rather than a broken server, and a plain key still works.
+func TestSignedKeyDuringASealedVault(t *testing.T) {
+	f := newSignedFixture(t)
+	f.enc.Seal()
+	code, msg := f.serve(signedRequest(t, http.MethodGet, "/api/stacks", f.signed.Key, f.signed.SigningSecret, nil, f.now, "nonce-sealed-000001", nil))
+	if code != http.StatusServiceUnavailable || msg != "err.seal.vault_sealed" {
+		t.Fatalf("signed key while sealed = %d %q, want 503 err.seal.vault_sealed", code, msg)
+	}
+	if code, msg := f.serve(signedRequest(t, http.MethodGet, "/api/stacks", f.plain.Key, "", nil, f.now, "", nil)); code != http.StatusNoContent {
+		t.Fatalf("plain key while sealed = %d %q, want 204", code, msg)
 	}
 }
 

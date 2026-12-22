@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -27,6 +28,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/sealedarchive"
 )
 
@@ -44,6 +46,8 @@ type fakeSealedPort struct {
 	// authErr is what AuthorizeView answers; authCalls counts the asks.
 	authErr   error
 	authCalls int
+	// keyErr is what reading the active key answers, when set.
+	keyErr error
 }
 
 func (f *fakeSealedPort) AtRest(context.Context, string) (sealedsecrets.AtRest, error) {
@@ -51,6 +55,9 @@ func (f *fakeSealedPort) AtRest(context.Context, string) (sealedsecrets.AtRest, 
 }
 
 func (f *fakeSealedPort) ActiveBackupKey(context.Context) (string, []byte, error) {
+	if f.keyErr != nil {
+		return "", nil, f.keyErr
+	}
 	if f.activeID == "" {
 		return "", nil, sealedsecrets.ErrNoBackupKey
 	}
@@ -131,6 +138,20 @@ func TestSealedMountDisabledWithoutKey(t *testing.T) {
 		if !sealed.Sealed || sealed.Default || !sealed.Disabled || sealed.DisabledReason != string(sealedBackupKeyMissingCode) {
 			t.Fatalf("%s: want a disabled sealed option with the key-missing reason, got %+v", name, sealed)
 		}
+	}
+}
+
+// TestSealedMountDuringASealedVault: with the vault sealed the key exists but cannot be opened. The dialog
+// must say that instead of "no key", and a backup must fail rather than leave the volume out.
+func TestSealedMountDuringASealedVault(t *testing.T) {
+	s := &Service{}
+	s.SetSealedSecrets(&fakeSealedPort{keyErr: fmt.Errorf("reading: %w", encryption.ErrVaultSealed)})
+	sealed := optionByKey(t, s.mountOptions(context.Background(), sealedMounts()), "mount:"+sealedTestTarget)
+	if !sealed.Disabled || sealed.DisabledReason != string(vaultSealedCode) {
+		t.Fatalf("option while sealed = %+v, want disabled with %s", sealed, vaultSealedCode)
+	}
+	if _, _, err := s.activeSealedKey(context.Background()); !errors.Is(err, encryption.ErrVaultSealed) || errors.Is(err, errNoSealedKey) {
+		t.Fatalf("activeSealedKey while sealed = %v, want ErrVaultSealed, which fails the run", err)
 	}
 }
 

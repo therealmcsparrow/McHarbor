@@ -13,6 +13,7 @@ modules/agent/service.go plain
 modules/ai_assistant/plugin_dispatch_bridge.go refuse
 modules/ai_providers/link.go refuse
 modules/ai_providers/oauth.go refuse
+modules/api_keys/signing_admission.go refuse
 modules/approvals/requests.go refuse
 modules/audit/logging_service.go hold
 modules/builds/service.go refuse
@@ -37,6 +38,7 @@ modules/registry/link.go refuse
 modules/scans/config_service.go refuse
 modules/scim/fingerprint.go hold
 modules/scim/service.go refuse
+modules/secrets/sealed_store.go refuse
 modules/secrets/sources_fetch.go refuse
 modules/settings/service.go refuse
 modules/stacks/service.go refuse

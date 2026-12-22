@@ -6,6 +6,8 @@ export function sealedReasonKey(code: string | undefined) {
   switch (code) {
     case 'err.sealed.backup_key_missing':
       return 'sealed.reason.backupKeyMissing' as const;
+    case 'err.seal.vault_sealed':
+      return 'sealed.reason.vaultSealed' as const;
     case 'err.sealed.root_missing':
       return 'sealed.reason.rootMissing' as const;
     case 'err.sealed.not_readable':

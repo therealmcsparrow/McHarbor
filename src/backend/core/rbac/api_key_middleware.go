@@ -133,7 +133,7 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording, 
 			denial, admitErr := admissions.admit(r, keyID)
 			if admitErr != nil {
 				slog.Error("api key middleware: admission check failed", "keyID", keyID, "error", admitErr)
-				response.InternalErrorCode(w, r, i18n.ErrInternalServer)
+				response.InternalErrorCause(w, r, i18n.ErrInternalServer, admitErr) // a sealed vault answers 503, not a generic failure
 				return
 			}
 			if denial != nil {
