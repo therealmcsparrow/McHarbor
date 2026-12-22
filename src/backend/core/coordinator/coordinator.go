@@ -179,6 +179,16 @@ func (c *Coordinator) Close() error {
 	return err
 }
 
+// unusable reports a nil or closed coordinator; it reads db under the lock Close writes it with.
+func (c *Coordinator) unusable() bool {
+	if c == nil {
+		return true
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.db == nil
+}
+
 // lockConn returns the pinned lock connection, reopening it when a previous call
 // dropped it; a coordinator that never reconnected could never lead again.
 func (c *Coordinator) lockConn(ctx context.Context) (*sql.Conn, error) {
@@ -272,7 +282,7 @@ func (c *Coordinator) Ping(ctx context.Context) error {
 // On SQLite (single-node), TryLock always returns true so the
 // function runs every tick — identical to the pre-HA behavior.
 func (c *Coordinator) Run(ctx context.Context, name string, interval time.Duration, fn func(context.Context)) {
-	if c == nil || c.db == nil {
+	if c.unusable() {
 		// Defensive: don't crash the process if the coordinator
 		// wasn't initialized (e.g. tests that bypass main()).
 		return
@@ -431,7 +441,7 @@ var randomSuffix = func() string {
 // for `name` (best-effort read; not a guarantee of liveness at the
 // instant of the call). Useful for /api/cluster/status.
 func (c *Coordinator) LeaderOf(ctx context.Context, name string) bool {
-	if c == nil || c.db == nil {
+	if c.unusable() {
 		return false
 	}
 	if c.driver == db.DriverSQLite {

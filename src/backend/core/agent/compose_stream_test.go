@@ -221,3 +221,20 @@ func TestRunComposeStreamCancelSendsComposeCancelAndWaitsForTheAgent(t *testing.
 		t.Fatalf("%d compose waiters left after cancel", left)
 	}
 }
+
+// TestCancelledComposeKeepsOutputQueuedBeforeTheResult guards the last lines of a cancelled deploy: with
+// output and the result both waiting, which one is picked first is random, and neither order may lose a line.
+func TestCancelledComposeKeepsOutputQueuedBeforeTheResult(t *testing.T) {
+	tr := &AgentTransport{done: make(chan struct{})}
+	for range 200 {
+		w := &composeWaiter{output: make(chan string, composeOutputBuffer), result: make(chan *WSMessage, 1)}
+		w.output <- "one"
+		w.output <- "two"
+		w.result <- &WSMessage{}
+		var out []string
+		tr.awaitCancelledCompose(w, func(c string) { out = append(out, c) })
+		if want := []string{"one", "two"}; !reflect.DeepEqual(out, want) {
+			t.Fatalf("output = %q, want %q", out, want)
+		}
+	}
+}

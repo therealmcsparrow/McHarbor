@@ -80,6 +80,16 @@ func Migrate(db *sql.DB, driver Driver) error {
 
 // MigrateContext is Migrate bound to the caller's context, so a cancelled start-up stops applying further migrations.
 func MigrateContext(ctx context.Context, db *sql.DB, driver Driver) error {
+	if cloned, err := cloneTemplateSchema(ctx, db, driver); err != nil {
+		slog.Warn("test migration template unusable; running the migrations", "error", err)
+	} else if cloned {
+		return nil
+	}
+	return migrateContext(ctx, db, driver)
+}
+
+// migrateContext applies the pending core and module migrations one file at a time.
+func migrateContext(ctx context.Context, db *sql.DB, driver Driver) error {
 	// Bootstrap the tracking table with the correct DDL for the
 	// active driver. CREATE TABLE IF NOT EXISTS is idempotent so
 	// this is safe to re-run.

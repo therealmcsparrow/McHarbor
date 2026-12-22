@@ -178,8 +178,8 @@ func (g *SeedGate) Run(ctx context.Context, seed func(ctx context.Context) error
 	if g == nil || g.attempt(ctx, seed) {
 		return
 	}
+	wait, maxWait := seedRetryFirst, seedRetryMax
 	go func() {
-		wait := seedRetryFirst
 		for tries := 1; ; tries++ {
 			if tries == seedStuckAfter {
 				slog.Error("recording existing secret references is still incomplete; until it finishes, resources saved before the upgrade resolve references McHarbor never recorded",
@@ -198,7 +198,7 @@ func (g *SeedGate) Run(ctx context.Context, seed func(ctx context.Context) error
 			if g.attempt(ctx, seed) {
 				return
 			}
-			wait = min(wait*2, seedRetryMax)
+			wait = min(wait*2, maxWait)
 		}
 	}()
 }

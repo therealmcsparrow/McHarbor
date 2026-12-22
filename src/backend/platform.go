@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -274,6 +275,10 @@ func (p *platform) prepare() error {
 	return nil
 }
 
+// dbStatsOnce registers the pool collector once per process: the registry refuses a duplicate, which a
+// second platform in one test binary (-count=2) would otherwise hit.
+var dbStatsOnce sync.Once
+
 // openDatabase builds encryption, opens and migrates the database and runs the boot-time
 // sweeps that must finish before anything reads it.
 func (p *platform) openDatabase() error {
@@ -332,7 +337,7 @@ func (p *platform) openDatabase() error {
 	p.database = database
 	p.onClose(func() { closeutil.Report(db.Close(), "database") })
 	logger.Info("database selected", "driver", p.driverName, "source", dbSource)
-	telemetry.RegisterDB(database, p.driverName)
+	dbStatsOnce.Do(func() { telemetry.RegisterDB(database, p.driverName) })
 
 	// Run migrations (driver-aware: creates the right tracking
 	// table for each backend and ports the embedded SQL files to

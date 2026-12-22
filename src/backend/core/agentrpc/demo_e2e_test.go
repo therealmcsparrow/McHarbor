@@ -64,7 +64,7 @@ func connectDemoAgent(t *testing.T, obs *coreagent.FrameObserver) *coreagent.Age
 		conn.Transport = coreagent.NewAgentTransport(conn, nil, logger, coreagent.WithFrameObserver(obs))
 		ready <- conn
 		if err := conn.Transport.ReadLoopContext(r.Context()); err != nil {
-			t.Log(err)
+			logger.Debug("demo agent read loop ended", "error", err)
 		}
 	}))
 	t.Cleanup(srv.Close)
