@@ -252,3 +252,36 @@ func TestEditingAnAutomatedRunbookNeedsAutomate(t *testing.T) {
 		t.Fatalf("with runbooks.automate the edit must pass, got %v", err)
 	}
 }
+
+// TestWorkloadPrincipalIsNeverAnAutomationPrincipal: the service principal a workload identity
+// trust policy owns (auth_provider "workload") holds CI grants and must not be offered to, or
+// accepted by, runbook automation, which would let unattended runs borrow those grants.
+func TestWorkloadPrincipalIsNeverAnAutomationPrincipal(t *testing.T) {
+	f := newFixture(t, []StepInput{
+		{Kind: StepDiagnostic, Title: "Look at it", DiagnosticKey: "container.state", Required: true},
+	})
+	seedPrincipal(t, f.db, principalID, principalName, principalKindService, true)
+	if _, err := f.db.Exec(
+		`INSERT INTO users (id, username, password_hash, is_active, principal_kind, auth_provider) VALUES ('wl-1', 'workload-p1', '', 1, 'service', 'workload')`); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := f.store.ServicePrincipal(ctx, "wl-1"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("workload principal lookup: %v, want ErrNotFound", err)
+	}
+	listed, err := f.store.ServicePrincipals(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range listed {
+		if p.ID == "wl-1" {
+			t.Fatal("the automation picker lists a workload principal")
+		}
+	}
+	if len(listed) != 1 || listed[0].ID != principalID {
+		t.Fatalf("listed %+v, want only the runbook principal", listed)
+	}
+	if _, err := f.svc.ConfigureAutomation(ctx, f.runbook.ID, AutomationInput{PrincipalID: "wl-1", Cron: "0 3 * * *"}, actor); !errors.Is(err, ErrPrincipalInvalid) {
+		t.Fatalf("automation with a workload principal: %v, want ErrPrincipalInvalid", err)
+	}
+}

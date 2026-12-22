@@ -39,14 +39,14 @@ func addApprovalsCommands(root *cobra.Command, g *globals) {
 			}, []Column{
 				{Header: "ID", Path: "id"}, {Header: "CATEGORY", Path: "category"}, {Header: "ENV", Path: "environmentId"},
 				{Header: "ENABLED", Path: "enabled"}, {Header: "APPROVERS", Path: "requiredApprovers"},
-				{Header: "EXPIRY (MIN)", Path: "expiryMinutes"},
+				{Header: "EXPIRY (MIN)", Path: "expiryMinutes"}, {Header: "ONE VOTE PER ACCOUNT", Path: "oneVotePerServiceAccount"},
 			})
 		},
 	})
 
 	var in client.ApprovalsRuleInput
 	var env string
-	var disabled bool
+	var disabled, manyVotes bool
 	create := &cobra.Command{
 		Use: "create", Short: "Create a rule that holds a category for approval", Args: cobra.NoArgs,
 		Long: "--category is a host category (see `mcharbor approvals categories`) or a plugin action written\n" +
@@ -64,6 +64,10 @@ func addApprovalsCommands(root *cobra.Command, g *globals) {
 				off := false
 				in.Enabled = &off
 			}
+			if manyVotes {
+				off := false
+				in.OneVotePerServiceAccount = &off
+			}
 			return g.runAction(cmd, "approvalsCreateRule", Reversible, "create", in.Category, func(ctx context.Context, a *API) (*http.Response, error) {
 				return a.c.ApprovalsCreateRule(ctx, in)
 			})
@@ -76,6 +80,7 @@ func addApprovalsCommands(root *cobra.Command, g *globals) {
 	create.Flags().StringVar(&env, "env-id", "", "limit the rule to one environment id")
 	create.Flags().StringVar(&in.Description, "description", "", "note shown with the rule")
 	create.Flags().BoolVar(&disabled, "disabled", false, "create the rule switched off")
+	create.Flags().BoolVar(&manyVotes, "allow-many-votes-per-account", false, "let one service account carry several people's approvals on a request")
 	rules.AddCommand(create)
 
 	rules.AddCommand(&cobra.Command{

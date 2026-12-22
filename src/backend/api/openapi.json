@@ -1443,6 +1443,9 @@
             },
             "type": "array"
           },
+          "servicePrincipal": {
+            "type": "boolean"
+          },
           "status": {
             "type": "string"
           },
@@ -1468,6 +1471,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "servicePrincipal",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1576,6 +1580,9 @@
             },
             "type": "array"
           },
+          "servicePrincipal": {
+            "type": "boolean"
+          },
           "status": {
             "type": "string"
           },
@@ -1601,6 +1608,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "servicePrincipal",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1669,6 +1677,21 @@
           "name",
           "description",
           "permissions"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.ClaimRule": {
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "pattern"
         ],
         "type": "object"
       },
@@ -1788,6 +1811,9 @@
             },
             "type": "array"
           },
+          "servicePrincipal": {
+            "type": "boolean"
+          },
           "status": {
             "type": "string"
           },
@@ -1813,6 +1839,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "servicePrincipal",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1821,6 +1848,21 @@
           "rotationDue",
           "expiringSoon",
           "key"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.EnvironmentOption": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -1867,6 +1909,269 @@
         ],
         "type": "object"
       },
+      "ApiKeys.GrantOption": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "grantable": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "permissions",
+          "grantable"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.OnBehalfStatus": {
+        "properties": {
+          "eligible": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enabledAt": {
+            "type": "string"
+          },
+          "enabledBy": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "eligible",
+          "enabledBy",
+          "scopes"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.PolicyOptions": {
+        "properties": {
+          "defaultAudience": {
+            "type": "string"
+          },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.EnvironmentOption"
+            },
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.GrantOption"
+            },
+            "type": "array"
+          },
+          "wildcard": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "roles",
+          "environments",
+          "permissions",
+          "wildcard",
+          "defaultAudience"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.TrustPolicy": {
+        "properties": {
+          "audience": {
+            "type": "string"
+          },
+          "claimRules": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.ClaimRule"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdByUsername": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "issuerPreset": {
+            "type": "string"
+          },
+          "lastExchangeAt": {
+            "type": "string"
+          },
+          "maxTokenAgeMinutes": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "principalUsername": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "roleIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ttlMinutes": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "issuerPreset",
+          "issuer",
+          "audience",
+          "claimRules",
+          "roleIds",
+          "scopes",
+          "environmentIds",
+          "ttlMinutes",
+          "maxTokenAgeMinutes",
+          "enabled",
+          "revision",
+          "principalId",
+          "principalUsername",
+          "createdBy",
+          "createdByUsername",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.TrustPolicyInput": {
+        "properties": {
+          "audience": {
+            "type": "string"
+          },
+          "claimRules": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.ClaimRule"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "environmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "issuerPreset": {
+            "type": "string"
+          },
+          "maxTokenAgeMinutes": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roleIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ttlMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "issuerPreset",
+          "issuer",
+          "audience",
+          "claimRules",
+          "roleIds",
+          "scopes",
+          "environmentIds",
+          "ttlMinutes",
+          "maxTokenAgeMinutes"
+        ],
+        "type": "object"
+      },
       "ApiKeys.UpdateAPIKeyInput": {
         "properties": {
           "allowedCidrs": {
@@ -1902,6 +2207,147 @@
           "scopes",
           "environmentIds",
           "allowedCidrs"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.WorkloadExchangeInput": {
+        "properties": {
+          "policy": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "ttlMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "token",
+          "policy",
+          "ttlMinutes"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.WorkloadExchangeResult": {
+        "properties": {
+          "ageDays": {
+            "type": "integer"
+          },
+          "allowedCidrs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": "string"
+          },
+          "environmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "environmentNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "expiringSoon": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "policyId": {
+            "type": "string"
+          },
+          "policyName": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.APIKeyRole"
+            },
+            "type": "array"
+          },
+          "rotationDue": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "servicePrincipal": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "username",
+          "name",
+          "keyPrefix",
+          "scopes",
+          "roles",
+          "environmentIds",
+          "environmentNames",
+          "allowedCidrs",
+          "ephemeral",
+          "servicePrincipal",
+          "isActive",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "ageDays",
+          "rotationDue",
+          "expiringSoon",
+          "key",
+          "policyId",
+          "policyName"
         ],
         "type": "object"
       },
@@ -2047,6 +2493,9 @@
           "method": {
             "type": "string"
           },
+          "oneVotePerServiceAccount": {
+            "type": "boolean"
+          },
           "path": {
             "type": "string"
           },
@@ -2109,7 +2558,8 @@
           "resultCode",
           "createdAt",
           "updatedAt",
-          "decisions"
+          "decisions",
+          "oneVotePerServiceAccount"
         ],
         "type": "object"
       },
@@ -2157,6 +2607,9 @@
           "id": {
             "type": "string"
           },
+          "oneVotePerServiceAccount": {
+            "type": "boolean"
+          },
           "requiredApprovers": {
             "type": "integer"
           },
@@ -2172,6 +2625,7 @@
           "approverPermission",
           "expiryMinutes",
           "description",
+          "oneVotePerServiceAccount",
           "createdBy",
           "createdAt",
           "updatedAt"
@@ -2197,6 +2651,9 @@
           },
           "expiryMinutes": {
             "type": "integer"
+          },
+          "oneVotePerServiceAccount": {
+            "type": "boolean"
           },
           "requiredApprovers": {
             "type": "integer"
@@ -31870,6 +32327,353 @@
         ]
       }
     },
+    "/api/api-keys/workload-policies": {
+      "get": {
+        "operationId": "apiKeysListPolicies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ApiKeys.TrustPolicy"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List policies",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "api_keys.view",
+              "api_keys.workload.manage"
+            ],
+            "match": "any",
+            "scope": "environment"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "apiKeysCreatePolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeys.TrustPolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.TrustPolicy"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create policy",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "api_keys.workload.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/api-keys/workload-policies/options": {
+      "get": {
+        "operationId": "apiKeysPolicyOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.PolicyOptions"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Policy options",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "api_keys.workload.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/api-keys/workload-policies/{policyId}": {
+      "delete": {
+        "operationId": "apiKeysDeletePolicy",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete policy",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "api_keys.workload.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "policyId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "apiKeysUpdatePolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeys.TrustPolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.TrustPolicy"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update policy",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "api_keys.workload.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
     "/api/api-keys/{id}": {
       "delete": {
         "operationId": "apiKeysRevoke",
@@ -37755,6 +38559,59 @@
             "scope": "account"
           }
         ]
+      }
+    },
+    "/api/auth/workload/exchange": {
+      "post": {
+        "operationId": "apiKeysWorkloadExchange",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeys.WorkloadExchangeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.WorkloadExchangeResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [],
+        "summary": "Workload exchange",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-exempt": "pre-auth: the CI system's OIDC token in the body is the credential, verified against its issuer's published keys"
       }
     },
     "/api/autoheal/preference/{id}": {
@@ -98495,6 +99352,239 @@
           {
             "keys": [
               "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "approvals.decide"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/users/{id}/api-keys/on-behalf": {
+      "delete": {
+        "operationId": "apiKeysDisableOnBehalf",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.OnBehalfStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Disable on behalf",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "apiKeysOnBehalfStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.OnBehalfStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "On behalf status",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "apiKeysEnableOnBehalf",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ApiKeys.OnBehalfStatus"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Enable on behalf",
+        "tags": [
+          "api_keys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "users.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "api_keys.manage"
+            ],
+            "match": "all",
+            "scope": "global"
+          },
+          {
+            "keys": [
+              "approvals.decide"
             ],
             "match": "all",
             "scope": "global"

@@ -62,20 +62,20 @@ func NewService(database *sql.DB, enc Encrypter) *Service {
 func (s *Service) stamp() string { return s.now().UTC().Format(time.RFC3339) }
 
 const ruleColumns = `id, category, environment_id, enabled, required_approvers, approver_permission,
-	expiry_minutes, description, COALESCE(created_by, ''), created_at, updated_at`
+	expiry_minutes, description, one_vote_per_account, COALESCE(created_by, ''), created_at, updated_at`
 
 func scanRule(row interface{ Scan(...any) error }) (*Rule, error) {
 	var r Rule
 	var env sql.NullString
-	var enabled int
+	var enabled, oneVote int
 	if err := row.Scan(&r.ID, &r.Category, &env, &enabled, &r.RequiredApprovers, &r.ApproverPermission,
-		&r.ExpiryMinutes, &r.Description, &r.CreatedBy, &r.CreatedAt, &r.UpdatedAt); err != nil {
+		&r.ExpiryMinutes, &r.Description, &oneVote, &r.CreatedBy, &r.CreatedAt, &r.UpdatedAt); err != nil {
 		return nil, err
 	}
 	if env.Valid && env.String != "" {
 		r.EnvironmentID = &env.String
 	}
-	r.Enabled = enabled == 1
+	r.Enabled, r.OneVotePerServiceAccount = enabled == 1, oneVote == 1
 	return &r, nil
 }
 
@@ -136,6 +136,11 @@ func validateRule(in *RuleInput) error {
 	return nil
 }
 
+// oneVote is the limit the input asks for; leaving it out keeps the safe default.
+func (in *RuleInput) oneVote() bool {
+	return in.OneVotePerServiceAccount == nil || *in.OneVotePerServiceAccount
+}
+
 // checkPluginCategory refuses a plugin: category whose key is not in the permission catalog
 // (host keys plus the keys installed plugins declared), so a rule can never name an action
 // that no route enforces. Host categories pass untouched.
@@ -164,10 +169,10 @@ func (s *Service) CreateRule(ctx context.Context, in RuleInput, actorID string) 
 	id := xid.New().String()
 	now := s.stamp()
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO approval_rules (id, category, environment_id, enabled, required_approvers,
-		approver_permission, expiry_minutes, description, created_by, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		approver_permission, expiry_minutes, description, one_vote_per_account, created_by, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		id, in.Category, in.EnvironmentID, boolInt(enabled), in.RequiredApprovers, in.ApproverPermission,
-		in.ExpiryMinutes, in.Description, actorID, now, now); err != nil {
+		in.ExpiryMinutes, in.Description, boolInt(in.oneVote()), actorID, now, now); err != nil {
 		return nil, fmt.Errorf("creating approval rule: %w", err)
 	}
 	return s.Rule(ctx, id)
@@ -184,10 +189,10 @@ func (s *Service) UpdateRule(ctx context.Context, id string, in RuleInput) (*Rul
 	}
 	enabled := in.Enabled == nil || *in.Enabled
 	res, err := s.db.ExecContext(ctx, `UPDATE approval_rules SET category = ?, environment_id = ?, enabled = ?,
-		required_approvers = ?, approver_permission = ?, expiry_minutes = ?, description = ?, updated_at = ?
+		required_approvers = ?, approver_permission = ?, expiry_minutes = ?, description = ?, one_vote_per_account = ?, updated_at = ?
 		WHERE id = ?`,
 		in.Category, in.EnvironmentID, boolInt(enabled), in.RequiredApprovers, in.ApproverPermission,
-		in.ExpiryMinutes, in.Description, s.stamp(), id)
+		in.ExpiryMinutes, in.Description, boolInt(in.oneVote()), s.stamp(), id)
 	if err != nil {
 		return nil, fmt.Errorf("updating approval rule: %w", err)
 	}

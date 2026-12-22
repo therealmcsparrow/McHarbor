@@ -61,7 +61,12 @@ export function APIKeyFormDialog({
     }
     createKey.mutate(
       { name: form.state.name.trim(), expiresAt: form.resolveExpiresAt(), ...form.grants },
-      { onSuccess: (data) => onCreated(data as CreateAPIKeyResult) },
+      {
+        onSuccess: (data) => {
+          onCreated(data as CreateAPIKeyResult);
+          createKey.reset();
+        },
+      },
     );
   };
 

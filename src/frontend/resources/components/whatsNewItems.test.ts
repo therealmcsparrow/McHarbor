@@ -15,18 +15,18 @@ describe('getReleaseItems', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([
       'whatsNew.2026_12_03.alertsAcknowledge.title',
-      'whatsNew.2026_12_03.principalApiKeys.title',
       'whatsNew.2026_12_03.approveOnBehalf.title',
       'whatsNew.2026_12_03.secretPolicy.title',
       'whatsNew.2026_12_03.leakScan.title',
       'whatsNew.2026_12_03.statusSources.title',
       'whatsNew.2026_12_03.templateDeploy.title',
+      'whatsNew.2026_12_03.workloadIdentity.title',
     ]);
     const previous = getReleaseItems('2026.12.02').map((item) => item.titleKey);
     expect(previous.length).toBeGreaterThan(0);
     expect(
       previous.some((key) =>
-        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy/.test(
+        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy|workloadIdentity/.test(
           key,
         ),
       ),

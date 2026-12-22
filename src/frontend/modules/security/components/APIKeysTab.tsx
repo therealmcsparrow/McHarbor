@@ -24,6 +24,7 @@ import { useAPIKeyColumns } from './apiKeyColumns';
 import { PERM } from '@core/auth/permissionKeys';
 import { useAnyPermission } from '@core/auth/usePermission';
 import { RotateAPIKeyDialog } from './governance/RotateAPIKeyDialog';
+import { WorkloadPoliciesSection } from './WorkloadPoliciesSection';
 
 type PendingAction = { id: string; mode: 'revoke' | 'delete' };
 
@@ -60,11 +61,14 @@ export function APIKeysTab() {
 
   if (!canSee) {
     return (
-      <EmptyState
-        icon={<IconLock className="size-6" />}
-        title={t('apiKeys.title')}
-        description={t('apiKeys.noAccess')}
-      />
+      <>
+        <EmptyState
+          icon={<IconLock className="size-6" />}
+          title={t('apiKeys.title')}
+          description={t('apiKeys.noAccess')}
+        />
+        <WorkloadPoliciesSection />
+      </>
     );
   }
 
@@ -118,6 +122,8 @@ export function APIKeysTab() {
         empty={{ title: t('apiKeys.noKeys') }}
         getRowId={(key) => key.id}
       />
+
+      <WorkloadPoliciesSection />
 
       <CLIDownloadDialog open={cliOpen} onOpenChange={setCliOpen} />
 

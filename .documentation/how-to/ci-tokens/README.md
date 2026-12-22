@@ -5,12 +5,13 @@ remembers to rotate it. This guide keeps one long-lived **parent** key in the CI
 locked to the runners' addresses, and has every job trade it for a **short-lived child** that
 expires minutes after the job ends.
 
-Two server features do the work:
+Two server features do the work, and a third removes the stored key altogether:
 
 | Feature | Where | What it does |
 |---|---|---|
 | IP allow-list | Security → API keys → create or edit a key, field "IP allow-list"; `mcharbor api-key create\|update --allow-cidr` | The key is refused (HTTP 403, `err.api_key.ip_denied`) from any address outside its list |
 | Key exchange | `POST /api/api-keys/exchange`; `mcharbor token exchange` | Mints a child key that expires in 15 minutes by default, 60 at most |
+| OIDC workload identity | Security → API keys → Workload identity; `POST /api/auth/workload/exchange`; `mcharbor token exchange --oidc-from-env github\|gitlab` | Trades the CI job's own OIDC token for a short-lived key; see [the last section](#oidc-workload-identity-no-stored-secret-at-all) |
 
 ## 1. Create the parent key
 
@@ -126,11 +127,142 @@ curl -fsS -X POST "$MCHARBOR_URL/api/api-keys/exchange" \
 | `429 err.api_key.exchange_too_many` | The parent already has 50 unexpired children. Wait for one to expire, or revoke and rotate the parent. |
 | `429` (rate limit) | More than 30 exchanges per minute from one client address. |
 
-## Planned: OIDC workload identity
+## OIDC workload identity: no stored secret at all
 
-A later release will let a job exchange its CI provider's OIDC token (GitHub Actions
-`id-token`, GitLab `id_tokens`) for a short-lived key, with no stored secret at all. Until then,
-the parent key above is the one stored secret, and its IP allow-list limits where it can be used.
+GitHub Actions and GitLab CI can hand each job a signed OIDC ID token that says which
+repository, branch and pipeline it runs for. A **trust policy** tells McHarbor which of those
+tokens it accepts; a job then trades its token for a short-lived key, and nothing long-lived is
+stored in CI. This replaces the parent key of sections 1 and 2.
+
+### 1. Create a trust policy
+
+Security → API keys → section "Workload identity" → "Add trust policy". Creating, editing or
+deleting one needs `api_keys.workload.manage` as a global grant, a signed-in browser session (an
+API key is refused with `403 err.api_key.workload.session_required`) and a step-up: the section
+asks for your password or authenticator code once and then not again for five minutes
+(`POST /api/auth/sudo` with scope `api_keys.workload_policy`; without it the routes answer
+`403 err.auth.sudo_required`). `api_keys.view` or `api_keys.workload.manage` lists the policies.
+
+| Field | Rule |
+|---|---|
+| Issuer | Preset "GitHub Actions" (`https://token.actions.githubusercontent.com`, or with a `/<enterprise>` path), "GitLab" (`https://gitlab.com`; enter your own URL for self-managed GitLab) or "Custom OIDC issuer". Must be an `https` URL; the token's `iss` must equal it exactly. The server derives the preset for GitHub's and gitlab.com's issuers and refuses any other preset for them (`400 err.api_key.workload.preset_invalid`), so their stricter claim rules always apply. |
+| Audience | Left empty, the address you reached McHarbor at when saving (scheme and host, such as `https://mcharbor.example.com`); the form shows it. The token's `aud` must contain it. Naming the instance means a token a CI job requested for another McHarbor is refused here. |
+| Claim rules | 1 to 16 rules of a claim name and a pattern; every rule must match. `*` matches any run of characters (slashes included) and `?` one character. At least one rule must pin the owner: for GitHub a rule on `repository`, `repository_owner`, `repository_id`, `repository_owner_id` or `sub`; for GitLab on `project_path`, `namespace_path`, `project_id`, `namespace_id` or `sub`; for a custom issuer any claim except `iss`, `aud`, `jti`, `iat`, `exp`, `nbf`, `event_name`, `environment` and any claim starting with `ref`. Its pattern must be literal or have a literal part ending in `/` before the first wildcard, so `acme/*` and `acme/app` are accepted, `*/app` and `acme*` are not. A `sub` rule pins only when it starts with the owner: on GitHub `repo:<owner>/`, `repository_owner:<owner>:` or `repository_owner_id:<id>:`, on GitLab `project_path:<group>/`. **Prefer the numeric IDs** (`repository_owner_id` or `repository_id`, `namespace_id` or `project_id`): a deleted and re-created account with the same name cannot take them over. |
+| Roles, Environments, Additional permissions | At least one role. You can only grant what you hold yourself, as for any key. Chosen permissions narrow the key to just those, and each must be carried by one of the roles. |
+| Key lifetime | 1 to 60 minutes, 15 by default. A job may ask for less. |
+| Maximum token age | 1 to 360 minutes, 60 by default: how long after its `iat` a token may still be exchanged. A GitLab ID token is issued when the job starts and stays valid for the job's timeout, so a job that exchanges late in a long run (a build of more than an hour before the deploy step) needs a higher value. Keep it as low as the pipeline allows. |
+| Accept exchanges | Switched off, the policy accepts no token and its live keys stop working at once. |
+
+Each policy gets its own service account, `workload-<policy id>`, named `Workload: <policy
+name>`, holding the policy's roles. The keys it mints belong to that account and can do no more
+than the roles, the chosen permissions and the environment fence allow.
+
+Saving a changed policy revokes every live key it minted, and an exchange that matched the policy
+before the save is refused rather than minted under the old rules. Deleting one revokes them,
+disables its service account and keeps that account so the audit trail still names it. The
+service account is marked as a workload principal: its roles cannot be edited under **Users**
+(`409 err.user_role.workload_principal`) and runbook automation neither lists nor accepts it. Its
+keys come only from the policy: no service principal can be given a key by hand.
+
+### 2. Exchange the token in the job
+
+`POST /api/auth/workload/exchange` takes `{"token": "<id token>"}`, plus `policy` (an id or
+name, needed only when several policies accept the token) and `ttlMinutes` (at most the policy's).
+It needs no API key, is limited to 30 calls per minute per client address, and returns the key
+once. The server checks the token's signature against the issuer's published keys (RS256, RS384,
+RS512, PS256, ES256 and ES384; never `none` or HMAC), `iss`, `aud`, `exp` and `nbf` with 60
+seconds of clock skew, that `iat` is no older than the policy's maximum token age (never more than
+6 hours), and that the token is valid for at
+most 24 hours. Each token is accepted once: its `jti` is remembered until it expires. Until the
+signature verifies, a token from an issuer no enabled policy names gets the same
+`401 err.api_key.workload.token_invalid` as a forged one, so the route does not reveal which
+issuers are trusted.
+
+The issuer's keys are read through its discovery document (`/.well-known/openid-configuration`)
+over `https` only, never through a redirect to plain `http`, and cached for 10 minutes; a token
+signed by a key the cache does not know triggers one refresh. An issuer is contacted at most once
+every 30 seconds, failed attempts included, and one fetch serves every request waiting for it.
+If the issuer cannot be reached, keys fetched in the last 60 minutes keep verifying. Only an
+issuer some enabled policy names is ever contacted.
+
+The minted key is a short-lived key like an exchanged child: it cannot be edited, rotated or
+exchanged again, and it is deleted 24 hours after it expires. The exchange is audited as
+`apikey.workload_exchange`, attributed to the policy's service account, with the policy and the
+token's identifying claims (`sub`, `repository`, `ref`, the rule claims and a digest of `jti`),
+never the token. A token whose signature verified but that no policy accepts is audited as
+`apikey.workload_exchange_refused` (warning) with the same claim summary.
+
+### GitHub Actions with OIDC
+
+```yaml
+permissions:
+  id-token: write   # lets the job request an OIDC token
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MCHARBOR_URL: https://mcharbor.example.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exchange the OIDC token for a short-lived key
+        run: |
+          key="$(mcharbor token exchange --oidc-from-env github)"
+          echo "::add-mask::$key"
+          echo "MCHARBOR_API_KEY=$key" >> "$GITHUB_ENV"
+      - name: Deploy
+        run: mcharbor stack up my-stack
+```
+
+A matching policy: preset "GitHub Actions", rules `repository` = `acme/app` and `ref` =
+`refs/heads/main` (better: `repository_id` = the repository's numeric id). The CLI asks GitHub
+for the audience `MCHARBOR_URL` names (scheme and host), the policy's default; `--audience`
+overrides it when the job reaches McHarbor at another address.
+
+### GitLab CI with OIDC
+
+```yaml
+deploy:
+  stage: deploy
+  id_tokens:
+    MCHARBOR_ID_TOKEN:
+      aud: https://mcharbor.example.com   # the policy's audience
+  variables:
+    MCHARBOR_URL: https://mcharbor.example.com
+  script:
+    - export MCHARBOR_API_KEY="$(mcharbor token exchange --oidc-from-env gitlab)"
+    - mcharbor stack up my-stack
+```
+
+`--oidc-from-env gitlab` reads `MCHARBOR_ID_TOKEN`. A matching policy: preset "GitLab", rules
+`project_path` = `acme/infra` (better: `project_id`) and `ref_protected` = `true`.
+
+Any other CI system: write the token to a file and run
+`mcharbor token exchange --oidc-token-file <file>`, or call the route directly:
+
+```bash
+curl -fsS -X POST "$MCHARBOR_URL/api/auth/workload/exchange" \
+  -H "Content-Type: application/json" \
+  -d "{\"token\": \"$ID_TOKEN\"}" | jq -r .data.key
+```
+
+With an OIDC flag, `--ttl` shortens the policy's lifetime and `--policy` names a policy;
+`--scope`, `--role`, `--env-scope`, `--allow-cidr` and `--name` are refused, since the policy
+sets the grant.
+
+### When an exchange is refused
+
+| Symptom | Cause |
+|---|---|
+| `401 err.api_key.workload.token_invalid` | Not a signed JWT, an issuer no enabled policy names, an algorithm outside the list, a signature that does not verify against the issuer's keys, or a missing `jti`, `iat` or `exp`. |
+| `401 err.api_key.workload.token_expired` | Expired, not valid yet, issued longer ago than the matching policy's maximum token age (60 minutes unless raised, 360 at most), or valid for more than 24 hours. For a long GitLab job, raise the policy's maximum token age. |
+| `401 err.api_key.workload.replay` | This token was already exchanged. Request a new one. |
+| `403 err.api_key.workload.no_policy` | The signature verified, but no enabled policy's audience and rules all match. Audited as `apikey.workload_exchange_refused`. |
+| `409 err.api_key.workload.ambiguous` | Several policies accept the token; pass `--policy`. |
+| `400 err.api_key.workload.ttl_exceeds_policy` | `--ttl` is longer than the policy's lifetime. |
+| `429 err.api_key.workload.too_many` | The policy already has 100 unexpired keys. |
+| `503 err.api_key.workload.keys_unavailable` | McHarbor could not read the issuer's discovery document or keys: not `https`, a redirect to `http`, larger than 256 KiB, slower than 10 seconds, or an address the egress guard refuses (loopback, link-local, cloud metadata). |
 
 ## Related
 

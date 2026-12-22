@@ -41,6 +41,8 @@ var allowedSudoScopes = map[string]bool{
 	coreauth.SudoScopeSessionTerminate:  true,
 	coreauth.SudoScopeEnvironmentDelete: true,
 	coreauth.SudoScopeBreakGlass:        true,
+	coreauth.SudoScopeWorkloadPolicy:    true,
+	coreauth.SudoScopeOnBehalfKeys:      true,
 	instancebackup.SudoScopeDownload:    true,
 	dataroot.SudoScopeMove:              true,
 }

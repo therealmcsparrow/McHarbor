@@ -32,9 +32,12 @@ type Rule struct {
 	ApproverPermission string  `json:"approverPermission"`
 	ExpiryMinutes      int     `json:"expiryMinutes"`
 	Description        string  `json:"description"`
-	CreatedBy          string  `json:"createdBy"`
-	CreatedAt          string  `json:"createdAt"`
-	UpdatedAt          string  `json:"updatedAt"`
+	// OneVotePerServiceAccount lets a service principal carry at most one approval per request, so
+	// one integration key can never fill every approver seat.
+	OneVotePerServiceAccount bool   `json:"oneVotePerServiceAccount"`
+	CreatedBy                string `json:"createdBy"`
+	CreatedAt                string `json:"createdAt"`
+	UpdatedAt                string `json:"updatedAt"`
 }
 
 // RuleInput is the body for creating or replacing a rule.
@@ -46,6 +49,8 @@ type RuleInput struct {
 	ApproverPermission string  `json:"approverPermission"`
 	ExpiryMinutes      int     `json:"expiryMinutes"`
 	Description        string  `json:"description"`
+	// OneVotePerServiceAccount is on when left out; only an explicit false lifts the limit.
+	OneVotePerServiceAccount *bool `json:"oneVotePerServiceAccount"`
 }
 
 // Decision is one approver's vote on a request.
@@ -99,6 +104,9 @@ type Request struct {
 	// StepUpScope is set on a call parked because its caller could not hold the step-up window the
 	// route needs; approving it needs the approver's own live window for this scope.
 	StepUpScope string `json:"stepUpScope,omitempty"`
+	// OneVotePerServiceAccount is copied from the rule when the request is held; a request no rule
+	// governs always has it.
+	OneVotePerServiceAccount bool `json:"oneVotePerServiceAccount"`
 
 	bodyEncrypted string
 	apiKeyID      string

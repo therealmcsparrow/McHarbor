@@ -22,10 +22,6 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.principalApiKeys.title',
-        descriptionKey: 'whatsNew.2026_12_03.principalApiKeys.description',
-      },
-      {
         titleKey: 'whatsNew.2026_12_03.approveOnBehalf.title',
         descriptionKey: 'whatsNew.2026_12_03.approveOnBehalf.description',
       },
@@ -44,6 +40,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
       {
         titleKey: 'whatsNew.2026_12_03.templateDeploy.title',
         descriptionKey: 'whatsNew.2026_12_03.templateDeploy.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.workloadIdentity.title',
+        descriptionKey: 'whatsNew.2026_12_03.workloadIdentity.description',
       },
     ];
   }

@@ -41,9 +41,10 @@ backing up the data volume is step 1.
 ### 2026.12.03 (2026-12-19)
 
 Acknowledging a firing alert now accepts the new `alerts.acknowledge` permission as well as `alerts.manage`, so a
-phone, an integration or an on-call role can acknowledge alerts without editing, testing or deleting rules. An admin
-holding `users.manage` and `api_keys.manage` can create, list and revoke API keys for a service principal. A service
-principal can decide an approval on behalf of a named person with `onBehalfOf`, and `GET /api/auth/me/permissions`
+phone, an integration or an on-call role can acknowledge alerts without editing, testing or deleting rules. A CI job can
+trade its OIDC token for a short-lived key through a workload identity trust policy; a service principal
+authenticates only with such keys or, once an admin allows it, with approvals-only keys for deciding on behalf of a
+person (the Home Assistant flow); other keys for a principal can no longer be created. A service principal can decide an approval on behalf of a named person with `onBehalfOf`, and `GET /api/auth/me/permissions`
 returns `kind` and `features` so a client such as Home Assistant can tell an older server from a newer one. See
 [Service principals](../../screens/security/service-principals/README.md) and
 [Approvals](../../screens/security/governance/approvals.md).
@@ -185,7 +186,7 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 
 | Version | Date | What landed |
 |---|---|---|
-| **2026.12.03** | 2026-12-19 | New `alerts.acknowledge` permission, API keys for service principals, and approvals decided on behalf of a person. |
+| **2026.12.03** | 2026-12-19 | New `alerts.acknowledge` permission, OIDC workload identity for CI (service principals act only through runbooks and trust-policy keys), and approvals decided on behalf of a person. |
 | **2026.12.02** | 2026-12-06 | Data root per environment, with a safe move of existing workloads; Podman and Compute follow it; new `data_root.move` permission. |
 | **2026.12.01** | 2026-12-05 | Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages, Podman environments, MCP server; signed generic webhooks and no SOCKS proxy for Git. |
 | **2026.11.03** | 2026-11-09 | Configurable backup temp location with startup, hourly and on-demand cleanup; `mcharbor backup temp status` and `clean`; every plugin rebuilt and requiring 2026.11.03. |

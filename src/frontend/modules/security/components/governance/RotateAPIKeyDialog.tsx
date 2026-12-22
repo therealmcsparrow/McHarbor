@@ -30,7 +30,10 @@ export function RotateAPIKeyDialog({ apiKey, onOpenChange, onRotated }: RotateAP
       permission={PERM.API_KEYS_MANAGE}
       mutation={rotate}
       variables={apiKey?.id ?? ''}
-      onSuccess={onRotated}
+      onSuccess={(result) => {
+        onRotated(result);
+        rotate.reset();
+      }}
     />
   );
 }

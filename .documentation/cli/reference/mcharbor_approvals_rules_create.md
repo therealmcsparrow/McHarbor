@@ -22,14 +22,15 @@ mcharbor approvals rules create [flags]
 ### Options
 
 ```
-      --approver-permission string   permission an approver needs (server default approvals.decide)
-      --approvers int                approvals needed, 1 to 5 (server default 1)
-      --category string              host category or plugin:<permission key>
-      --description string           note shown with the rule
-      --disabled[=true|false]        create the rule switched off
-      --env-id string                limit the rule to one environment id
-      --expiry int                   minutes a request stays open, 5 to 10080 (server default 1440)
-  -h, --help[=true|false]            help for create
+      --allow-many-votes-per-account[=true|false]   let one service account carry several people's approvals on a request
+      --approver-permission string                  permission an approver needs (server default approvals.decide)
+      --approvers int                               approvals needed, 1 to 5 (server default 1)
+      --category string                             host category or plugin:<permission key>
+      --description string                          note shown with the rule
+      --disabled[=true|false]                       create the rule switched off
+      --env-id string                               limit the rule to one environment id
+      --expiry int                                  minutes a request stays open, 5 to 10080 (server default 1440)
+  -h, --help[=true|false]                           help for create
 ```
 
 ### Options inherited from parent commands

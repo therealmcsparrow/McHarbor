@@ -15,22 +15,28 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/egress"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/modules/api_keys/workloadjwt"
 )
 
 // Handler holds dependencies for API key HTTP handlers.
 type Handler struct {
 	svc *Service
 	app *router.AppDeps
+	// jwks caches CI issuers' signing keys for the workload exchange.
+	jwks *workloadjwt.JWKSCache
 }
 
-// NewHandler creates a new API keys handler.
+// NewHandler creates a new API keys handler. Issuer keys are fetched through the egress guard,
+// which refuses loopback, link-local and cloud-metadata addresses.
 func NewHandler(app *router.AppDeps) *Handler {
 	return &Handler{
-		svc: NewService(app.DB, app.RBACService),
-		app: app,
+		svc:  NewService(app.DB, app.RBACService),
+		app:  app,
+		jwks: workloadjwt.NewJWKSCache(egress.NewClient(egress.Options{Timeout: workloadjwt.FetchTimeout})),
 	}
 }
 
@@ -82,6 +88,9 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 	}
 	if key.Ephemeral {
 		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
+		return
+	}
+	if h.refusePrincipalKey(w, r, key, "rotate") {
 		return
 	}
 	result, err := h.svc.Rotate(r.Context(), key)
@@ -188,6 +197,9 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if existing.Ephemeral {
 		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
+		return
+	}
+	if h.refusePrincipalKey(w, r, existing, "update") {
 		return
 	}
 
@@ -316,6 +328,25 @@ func (h *Handler) retire(w http.ResponseWriter, r *http.Request, key *APIKey, de
 	})
 
 	response.OKMsg(w, r, MsgAPIKeyRevoked)
+}
+
+// refusePrincipalKey answers 409 for a key a service principal owns: these routes need neither
+// users.manage nor a step-up, so changing or re-issuing one here would go around the gates that
+// minted it. It reports whether the caller must stop.
+func (h *Handler) refusePrincipalKey(w http.ResponseWriter, r *http.Request, key *APIKey, op string) bool {
+	if !key.ServicePrincipal {
+		return false
+	}
+	h.app.AuditLog.Log(r, audit.Entry{
+		Action:     "api_key.principal_key_refused",
+		Severity:   "warning",
+		EntityType: "api_key",
+		EntityID:   key.ID,
+		EntityName: key.Name,
+		Details:    "operation=" + op + " target_user_id=" + key.UserID,
+	})
+	response.ConflictCode(w, r, ErrAPIKeyPrincipalImmutable)
+	return true
 }
 
 // loadAccessible fetches the key and enforces the ownership rule: the

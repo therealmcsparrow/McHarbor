@@ -31,6 +31,26 @@ func (h *Handler) HandleExchange(w http.ResponseWriter, r *http.Request) {
 		response.ForbiddenCode(w, r, ErrAPIKeyExchangeNeedsKey)
 		return
 	}
+	// A key a trust policy minted is a child of a CI token, not of a key; it never exchanges.
+	if workload, err := h.svc.IsWorkloadKeyID(r.Context(), principal.KeyID); err != nil {
+		h.app.Logger.Error("api_keys: workload key lookup failed", "error", err, "keyId", principal.KeyID)
+		response.InternalErrorCause(w, r, ErrAPIKeyExchangeFailed, err)
+		return
+	} else if workload {
+		response.ForbiddenCode(w, r, ErrAPIKeyExchangeNotAllowed)
+		return
+	}
+
+	// Nor does any other key of a service principal: a child is not vouched for, so it could never
+	// authenticate.
+	if kind, _, err := h.svc.PrincipalKind(r.Context(), user.ID); err != nil {
+		h.app.Logger.Error("api_keys: exchange owner lookup failed", "error", err, "keyId", principal.KeyID)
+		response.InternalErrorCause(w, r, ErrAPIKeyExchangeFailed, err)
+		return
+	} else if kind == rbac.PrincipalKindService {
+		response.ForbiddenCode(w, r, ErrAPIKeyExchangeNotAllowed)
+		return
+	}
 
 	var input ExchangeAPIKeyInput
 	if err := response.DecodeBody(r, &input); err != nil && !errors.Is(err, io.EOF) {

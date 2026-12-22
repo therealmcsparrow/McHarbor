@@ -32,6 +32,8 @@ export type APIKey = {
   /** Set on a short-lived key minted through POST /api-keys/exchange. */
   parentId: string | null;
   ephemeral: boolean;
+  /** Owned by a service principal: never edited or rotated, only replaced on the principal's page. */
+  servicePrincipal?: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
   isActive: boolean;
@@ -139,6 +141,8 @@ export function useCreateAPIKey(principalId?: string) {
   const path = principalId ? `/users/${encodeURIComponent(principalId)}/api-keys` : '/api-keys';
 
   return useMutation({
+    // The result holds the secret, so it must not linger in the mutation cache.
+    gcTime: 0,
     mutationFn: (body: { name: string; expiresAt?: string } & APIKeyGrantInput) =>
       api.post<CreateAPIKeyResult>(path, body).then(assertSuccess),
     meta: { success: () => t('toast.keyCreated') },
@@ -180,6 +184,8 @@ export function useRotateAPIKey() {
   const { t } = useTranslation('security');
 
   return useMutation({
+    // The result holds the secret, so it must not linger in the mutation cache.
+    gcTime: 0,
     mutationFn: (id: string) => api.post<CreateAPIKeyResult>(`/api-keys/${id}/rotate`).then(assertSuccess),
     meta: { success: () => t('governance.apiKeys.rotated') },
     onSuccess: () => {

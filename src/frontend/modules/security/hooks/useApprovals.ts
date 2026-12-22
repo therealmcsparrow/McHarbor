@@ -61,6 +61,8 @@ export type ApprovalRule = {
   approverPermission: string;
   expiryMinutes: number;
   description: string;
+  /** A service account may carry at most one approval per request. */
+  oneVotePerServiceAccount: boolean;
   createdAt: string;
 };
 
@@ -72,6 +74,7 @@ export type ApprovalRuleInput = {
   approverPermission: string;
   expiryMinutes: number;
   description: string;
+  oneVotePerServiceAccount: boolean;
 };
 
 export type ApprovalCategory = {

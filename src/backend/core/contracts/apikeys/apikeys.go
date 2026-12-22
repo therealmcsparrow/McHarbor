@@ -1,8 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-// Package apikeys is the contract through which the alerts module reads the API keys it raises
-// rotation and expiry alerts for, so it does not query a table (and columns) the api_keys module owns.
+// Package apikeys is the contract through which other modules read API key facts without querying a
+// table the api_keys module owns: alerts lists keys due for rotation, approvals asks who issued a key.
 //
 // Layer: platform.
 package apikeys
@@ -36,3 +36,14 @@ type AlertReader interface {
 
 // AlertReaderKey names the AlertReader the api_keys module provides.
 var AlertReaderKey = module.NewKey[AlertReader]("api_keys.alert_reader")
+
+// VouchedKeyIssuers names the people behind a service principal's key, so a decision carried by
+// that key can be refused on a request one of them filed.
+type VouchedKeyIssuers interface {
+	// IssuersOf returns the user ids that minted the key, allowed its principal on-behalf keys, or
+	// wrote the trust policy it came from. An unknown key is an error, never an empty answer.
+	IssuersOf(ctx context.Context, keyID string) ([]string, error)
+}
+
+// VouchedKeyIssuersKey names the VouchedKeyIssuers the api_keys module provides.
+var VouchedKeyIssuersKey = module.NewKey[VouchedKeyIssuers]("api_keys.vouched_key_issuers")

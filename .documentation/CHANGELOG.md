@@ -10,6 +10,55 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 10:50 — McHarbor 2026.12.03 — On-behalf approval keys: security review fixes
+
+### Changed
+- `screens/security/service-principals/README.md` — allowing or creating on-behalf keys also needs `approvals.decide`; such a key cannot be edited, rotated or exchanged; allowing again never revives an older key; the audit rows.
+- `screens/security/governance/approvals.md` — the requester may not have issued the key (`on_behalf_key_issuer`); a key's environment limit applies to reading requests too.
+- `screens/security/governance/approvals.md`, `api/endpoints/governance.md` — the **One approval per service account** rule setting, on by default.
+- `api/endpoints/api-keys.md` — permissions of the on-behalf routes; the 409 on editing or rotating a service principal's key.
+
+## 2026-12-22 09:55 — McHarbor 2026.12.03 — On-behalf approval keys for flagged service principals
+
+### Added
+- `screens/security/service-principals/README.md` — "On-behalf approval keys": the flag, its permissions, session and step-up, the approvals-only key, the routes, and that stopping revokes at once; "How a service principal acts" now lists three ways.
+- `screens/security/governance/approvals.md` — the Home Assistant on-behalf flow needs an allowed principal and an on-behalf approval key.
+- `api/endpoints/api-keys.md` — the three `/api/users/{id}/api-keys/on-behalf` routes; `POST /api/users/{id}/api-keys` reopened for allowed principals.
+
+### Changed
+- `getting-started/changelog/README.md` — the 2026.12.03 summary names on-behalf approval keys.
+
+## 2026-12-22 03:25 — McHarbor 2026.12.03 — Service principals act only through runbooks and workload keys; per-policy token age
+
+### Changed
+- `screens/security/service-principals/README.md` — "API keys" becomes "How a service principal acts": runbook automation and workload identity keys only; `POST /api/users/{id}/api-keys` answers `410 err.api_key.principal_keys_retired`, the **Create API key** button is gone, list and revoke stay for older keys; the permissions and comparison tables no longer claim a key is a principal's way to authenticate.
+- `api/endpoints/api-keys.md` — the principal key create route is documented as retired; `maxTokenAgeMinutes` in the policy body.
+- `how-to/ci-tokens/README.md` — the **Maximum token age** field (60 minutes by default, 360 at most) with the long GitLab job case, and the expired-token refusal names it.
+- `getting-started/changelog/README.md` — the 2026.12.03 summary and table row describe workload identity instead of hand-made principal keys.
+
+## 2026-12-22 00:21 — McHarbor 2026.12.03 — OIDC workload identity: security review fixes
+
+### Changed
+- `how-to/ci-tokens/README.md` — the preset is derived from GitHub's and gitlab.com's issuers; the audience defaults to the instance address (CLI and GitLab sample follow it); the owner-pinning rule for `sub` and custom issuers, with numeric ids recommended; policy changes need a browser session and a step-up; a policy edit refuses an exchange that matched before it; the JWKS outage and throttling behaviour; an unknown issuer answers like a bad signature; `apikey.workload_exchange_refused`.
+- `api/endpoints/api-keys.md` — session and step-up on the policy routes, `defaultAudience`, the refused-exchange audit action, workload keys refused by `/api/api-keys/exchange`.
+- `screens/security/service-principals/README.md` — the workload principal's `workload` provider and the three places that refuse it.
+- `cli/reference/mcharbor_token_exchange.md` — regenerated for the new `--audience` default.
+
+## 2026-12-21 23:38 — McHarbor 2026.12.03 — OIDC workload identity for CI
+
+### Added
+- `how-to/ci-tokens/README.md` — section "OIDC workload identity: no stored secret at all": the trust policy fields and the rule that pins the owner, what the server checks on `POST /api/auth/workload/exchange`, the JWKS fetch limits, GitHub Actions (`permissions: id-token: write`) and GitLab (`id_tokens:`) samples, a `curl` sample and the refusal codes; a row for the feature in the opening table.
+- `api/endpoints/api-keys.md` — the five `/api/api-keys/workload-policies` routes and `POST /api/auth/workload/exchange`, their bodies, and a "Workload identity" paragraph.
+- `api/conventions/permissions.md` — `api_keys.workload.manage` (global).
+- `screens/security/service-principals/README.md` — "Workload identity principals": the `workload-<policy id>` account each policy creates, and that only a key a policy minted authenticates as a service principal.
+
+### Changed
+- `cli/README.md` — the short-lived keys row covers `--oidc-from-env`, `--oidc-token-file`, `--policy` and `--audience`.
+- `cli/reference/mcharbor_token.md`, `cli/reference/mcharbor_token_exchange.md` — regenerated with `mcharbor docs markdown`.
+
+### Removed
+- `how-to/ci-tokens/README.md` — the "Planned: OIDC workload identity" section, replaced by the one above.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added

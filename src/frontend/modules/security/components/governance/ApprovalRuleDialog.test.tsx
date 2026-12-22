@@ -88,3 +88,44 @@ describe('ApprovalRuleDialog plugin categories', () => {
     await waitFor(() => expect(body.category).toBe('plugin:demo.vm.delete'));
   });
 });
+
+describe('ApprovalRuleDialog one vote per service account', () => {
+  const rule = {
+    id: 'r1',
+    category: 'container.remove',
+    environmentId: null,
+    enabled: true,
+    requiredApprovers: 2,
+    approverPermission: 'approvals.decide',
+    expiryMinutes: 60,
+    description: '',
+    createdAt: '2026-12-22T00:00:00Z',
+    oneVotePerServiceAccount: true,
+  };
+  const name = 'One approval per service account';
+
+  it('is offered only when more than one approver is needed', async () => {
+    renderWithProviders(<ApprovalRuleDialog open rule={{ ...rule, requiredApprovers: 1 }} onOpenChange={vi.fn()} />);
+    expect(await screen.findByRole('switch', { name: 'Enabled' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name })).not.toBeInTheDocument();
+  });
+
+  it('starts on and saves the choice to switch it off', async () => {
+    const saved = vi.fn();
+    server.use(
+      http.put('*/api/approvals/rules/r1', async ({ request }) => {
+        saved(await request.json());
+        return HttpResponse.json({ success: true, data: rule });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ApprovalRuleDialog open rule={rule} onOpenChange={vi.fn()} />);
+    const toggle = await screen.findByRole('switch', { name });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(saved).toHaveBeenCalledWith(expect.objectContaining({ oneVotePerServiceAccount: false })),
+    );
+  });
+});

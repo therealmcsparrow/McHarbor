@@ -4,6 +4,7 @@
 package rbac
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -209,5 +210,95 @@ func mustRegister(t *testing.T, reg *APIKeyAdmissionRegistry, name string, check
 	t.Helper()
 	if err := reg.Register(name, check); err != nil {
 		t.Fatalf("Register(%s): %v", name, err)
+	}
+}
+
+// TestServicePrincipalKeyNeedsAWorkloadVouch guards the narrow admission of a service-principal
+// owner: refused with no check, with a check that says no, with a failing check, and when the
+// principal is disabled; admitted only when a check vouches for that very key and owner.
+func TestServicePrincipalKeyNeedsAWorkloadVouch(t *testing.T) {
+	database := openAdmissionDB(t, "")
+	if _, err := database.Exec(`UPDATE users SET principal_kind = 'service', password_hash = '' WHERE id = 'u1'`); err != nil {
+		t.Fatal(err)
+	}
+	vouchFor := func(wantKey, wantOwner string) APIKeyWorkloadCheck {
+		return func(_ context.Context, keyID, ownerID string) (bool, error) {
+			return keyID == wantKey && ownerID == wantOwner, nil
+		}
+	}
+	cases := []struct {
+		name  string
+		check APIKeyWorkloadCheck
+		admit bool
+	}{
+		{"no workload check", nil, false},
+		{"check says no", vouchFor("other-key", "u1"), false},
+		{"check fails", func(context.Context, string, string) (bool, error) { return true, errors.New("db gone") }, false},
+		{"check vouches", vouchFor("k1", "u1"), true},
+	}
+	for _, tc := range cases {
+		reg := NewAPIKeyAdmissionRegistry()
+		if tc.check != nil {
+			if err := reg.RegisterWorkloadCheck("workload", tc.check); err != nil {
+				t.Fatal(err)
+			}
+		}
+		sink := &recordingSink{}
+		rec, reached := serveWithAdmissions(t, database, reg, sink)
+		if reached != tc.admit {
+			t.Errorf("%s: status %d reached %v, want reached %v", tc.name, rec.Code, reached, tc.admit)
+		}
+		if !tc.admit && (rec.Code != http.StatusUnauthorized || len(sink.events) != 1 || sink.events[0].Outcome != apikeyusage.OutcomeOwnerInvalid) {
+			t.Errorf("%s: status %d events %+v, want 401 owner_invalid", tc.name, rec.Code, sink.events)
+		}
+	}
+
+	if _, err := database.Exec(`UPDATE users SET is_active = 0 WHERE id = 'u1'`); err != nil {
+		t.Fatal(err)
+	}
+	reg := NewAPIKeyAdmissionRegistry()
+	if err := reg.RegisterWorkloadCheck("workload", vouchFor("k1", "u1")); err != nil {
+		t.Fatal(err)
+	}
+	if rec, reached := serveWithAdmissions(t, database, reg, &recordingSink{}); reached {
+		t.Fatalf("a disabled service principal was admitted through a vouch: %d", rec.Code)
+	}
+	if err := reg.RegisterWorkloadCheck("", vouchFor("k1", "u1")); !errors.Is(err, ErrAdmissionNoName) {
+		t.Fatalf("unnamed workload check: %v, want ErrAdmissionNoName", err)
+	}
+	if err := reg.RegisterWorkloadCheck("x", nil); !errors.Is(err, ErrWorkloadCheckNil) {
+		t.Fatalf("nil workload check: %v, want ErrWorkloadCheckNil", err)
+	}
+}
+
+// TestWorkloadVouchNeverWidensAHumanKey: a vouch does not change how an ordinary owner resolves.
+func TestWorkloadVouchNeverWidensAHumanKey(t *testing.T) {
+	database := openAdmissionDB(t, "")
+	reg := NewAPIKeyAdmissionRegistry()
+	called := false
+	if err := reg.RegisterWorkloadCheck("workload", func(context.Context, string, string) (bool, error) {
+		called = true
+		return true, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, reached := serveWithAdmissions(t, database, reg, &recordingSink{}); !reached || called {
+		t.Fatalf("human-owned key: reached %v, workload check consulted %v; want admitted without it", reached, called)
+	}
+}
+
+// TestOnlyOneWorkloadCheckMayRegister: a second vouch under another name would silently widen
+// which service-principal keys authenticate, so it is refused; a remount replaces in place.
+func TestOnlyOneWorkloadCheckMayRegister(t *testing.T) {
+	reg := NewAPIKeyAdmissionRegistry()
+	no := func(context.Context, string, string) (bool, error) { return false, nil }
+	if err := reg.RegisterWorkloadCheck("api_keys", no); err != nil {
+		t.Fatal(err)
+	}
+	if err := reg.RegisterWorkloadCheck("api_keys", no); err != nil {
+		t.Fatalf("re-registering the same name: %v", err)
+	}
+	if err := reg.RegisterWorkloadCheck("plugin.other", no); !errors.Is(err, ErrWorkloadCheckTaken) {
+		t.Fatalf("a second workload check: %v, want ErrWorkloadCheckTaken", err)
 	}
 }

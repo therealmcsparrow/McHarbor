@@ -29,12 +29,15 @@ type APIKey struct {
 	// ParentID names the key this one was exchanged from; nil for an ordinary key.
 	ParentID *string `json:"parentId"`
 	// Ephemeral marks a short-lived exchanged key: never edited, rotated or exchanged again.
-	Ephemeral  bool    `json:"ephemeral"`
-	ExpiresAt  *string `json:"expiresAt"`
-	LastUsedAt *string `json:"lastUsedAt"`
-	IsActive   bool    `json:"isActive"`
-	CreatedAt  string  `json:"createdAt"`
-	UpdatedAt  string  `json:"updatedAt"`
+	Ephemeral bool `json:"ephemeral"`
+	// ServicePrincipal marks a key a service principal owns, which is never edited, rotated or
+	// exchanged: it is replaced by minting a new one on the principal's page.
+	ServicePrincipal bool    `json:"servicePrincipal"`
+	ExpiresAt        *string `json:"expiresAt"`
+	LastUsedAt       *string `json:"lastUsedAt"`
+	IsActive         bool    `json:"isActive"`
+	CreatedAt        string  `json:"createdAt"`
+	UpdatedAt        string  `json:"updatedAt"`
 
 	// Status collapses is_active, expiry and deletion into the one word
 	// the table column shows: active, expired, revoked or deleted. The
