@@ -11,12 +11,11 @@
 // guest / basic / domain configuration depending on which
 // method the operator picked.
 
-import React from 'react';
-import { useTranslation } from 'react-i18next';
-import type { PluginMountCtx } from './index';
+import type { Translate } from './index';
 
 interface SetupGuideProps {
-  ctx: PluginMountCtx;
+  value: Record<string, string>;
+  t: Translate;
 }
 
 interface Step {
@@ -25,10 +24,8 @@ interface Step {
   href?: string;
 }
 
-export function SetupGuide({ ctx }: SetupGuideProps) {
-  const { t } = useTranslation('storage-samba');
-  const authMethod = ctx.cfg['auth_method'] || 'basic';
-  void ctx;
+export function SetupGuide({ value, t }: SetupGuideProps) {
+  const authMethod = value['auth_method'] || 'basic';
 
   // Common steps: every auth_method needs a working share first.
   const common: Step[] = [

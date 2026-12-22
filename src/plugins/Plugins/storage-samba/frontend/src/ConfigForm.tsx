@@ -16,12 +16,12 @@
 // visibility hints, so operators get a consistent UX whether the
 // bundle is loaded or not.
 
-import React from 'react';
-import { useTranslation } from 'react-i18next';
-import type { PluginMountCtx } from './index';
+import type { Translate } from './index';
 
 interface ConfigFormProps {
-  ctx: PluginMountCtx;
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+  t: Translate;
 }
 
 interface Field {
@@ -31,7 +31,7 @@ interface Field {
   placeholder?: string;
   help?: string;
   required?: boolean;
-  // visible is computed against ctx.cfg["auth_method"].
+  // visible is computed against cfg["auth_method"].
   visible?: (authMethod: string) => boolean;
 }
 
@@ -115,16 +115,13 @@ const FIELDS: Field[] = [
   },
 ];
 
-export function ConfigForm({ ctx }: ConfigFormProps) {
-  const { t } = useTranslation('storage-samba');
-
+export function ConfigForm({ value: cfg, onChange: emit, t }: ConfigFormProps) {
   // Showing basic without writing it to cfg is safe: sambaAuthMethod in
   // backend/samba_client.go also reads an empty auth_method as basic.
-  const authMethod = ctx.cfg['auth_method'] || 'basic';
+  const authMethod = cfg['auth_method'] || 'basic';
 
   const onChange = (key: string, value: string) => {
-    const next = { ...ctx.cfg, [key]: value };
-    ctx.onChange?.(next);
+    emit({ ...cfg, [key]: value });
   };
 
   return (
@@ -140,7 +137,7 @@ export function ConfigForm({ ctx }: ConfigFormProps) {
 
       <div className="space-y-4">
         {FIELDS.filter((f) => !f.visible || f.visible(authMethod)).map((f) => {
-          const value = ctx.cfg[f.key] ?? '';
+          const value = cfg[f.key] ?? '';
           const isSelect = f.key === 'auth_method';
           return (
             <div key={f.key} className="space-y-1.5">

@@ -1,37 +1,34 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-// Vite config for the storage-ftp plugin frontend bundle. The
-// build emits a UMD blob the host loads via the plugin-runtime
-// loader. The bundle is consumed by the host's PluginPageHost
-// mount flow; the host provides react / react-dom /
-// react-i18next / i18next as externals so the bundle does not
-// duplicate them.
-//
-// Two globals are pinned for the loader:
-//   - McharborPlugin_storage_ftp   (loader looks for this name)
-//   - storage-ftp.umd.cjs          (the file the host fetches)
-//
-// See .claude/skills/plugin/SKILL.md for the full UMD bundle
-// contract — the loader expects Mount(el, ctx) → { cleanup, update }
-// and looks up the plugin by its slug-keyed global.
+// The host shares no React, so everything the form needs is bundled. An `external` here
+// would be undefined at runtime and the form would never open.
 
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const slug = 'storage-ftp';
 
 export default defineConfig({
   plugins: [react()],
-  define: {
-    'process.env.NODE_ENV': JSON.stringify('production'),
+  resolve: {
+    alias: {
+      // Bundle React + i18next inline so the UMD wrapper does not
+      // depend on the host providing any of these as globals.
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime.js'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react-dom/client': path.resolve(__dirname, 'node_modules/react-dom/client'),
+      'react-i18next': path.resolve(__dirname, 'node_modules/react-i18next'),
+      i18next: path.resolve(__dirname, 'node_modules/i18next'),
+      '@tabler/icons-react': path.resolve(__dirname, 'node_modules/@tabler/icons-react'),
+    },
+    dedupe: ['react', 'react-dom', 'react-i18next', 'i18next'],
   },
   build: {
-    target: 'es2022',
-    sourcemap: false,
-    minify: 'esbuild',
-    cssCodeSplit: false,
     outDir: path.resolve(__dirname),
     emptyOutDir: false,
     lib: {
@@ -41,31 +38,19 @@ export default defineConfig({
       fileName: () => `${slug}.umd.cjs`,
     },
     rollupOptions: {
-      external: [
-        'react',
-        'react-dom',
-        'react-dom/client',
-        'react/jsx-runtime',
-        'react-i18next',
-        'i18next',
-      ],
       output: {
-        globals: {
-          react: 'React',
-          'react-dom': 'ReactDOM',
-          'react-dom/client': 'ReactDOMClient',
-          'react/jsx-runtime': 'jsxRuntime',
-          'react-i18next': 'ReactI18next',
-          i18next: 'i18next',
-        },
-        banner: '/* mcharbor-plugin-storage-ftp bundle */',
+        // The bundle is loaded via <script> inside the host document,
+        // which doesn't define `process`. Stub it so react-dom's
+        // scheduler chunk doesn't crash on `process.env` /
+        // `process.emit`. Hooking globalThis survives the UMD IIFE
+        // parameter rebinding (assigning to `process` directly gets
+        // clobbered by the wrapper).
+        banner: "globalThis.process = { env: { NODE_ENV: 'production' }, emit: function () {} };",
+        inlineDynamicImports: true,
       },
     },
   },
-  // We do NOT alias `@resources` to the host's component tree — the
-  // host's `@resources` path does not resolve from a plugin frontend,
-  // and bundling host components would duplicate them at runtime.
-  // Plugin config forms build on plain elements plus the externals
-  // above. (The alias that used to sit here pointed at
-  // src/plugins/src/frontend, which does not exist.)
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
 });

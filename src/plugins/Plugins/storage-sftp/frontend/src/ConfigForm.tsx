@@ -21,21 +21,21 @@
 // plugin's frontend build (see mcharbor-plugin-frontend-fix).
 
 import * as React from 'react';
-import { useTranslation } from 'react-i18next';
 import { FIELDS, fieldIcon, type AuthMethod } from './fields';
+import type { Translate } from './index';
 
 // ─────────────────────────────────────────────────────────────────
 // Component
 // ─────────────────────────────────────────────────────────────────
 
 export type ConfigFormProps = {
-  config: Record<string, string>;
+  value: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
-  errors: Record<string, string> | null;
+  errors?: Record<string, string>;
+  t: Translate;
 };
 
-export function ConfigForm({ config, onChange, errors }: ConfigFormProps): React.ReactElement {
-  const { t } = useTranslation('storage-sftp');
+export function ConfigForm({ value: config, onChange, errors, t }: ConfigFormProps): React.ReactElement {
   // sftpAuthMethod in backend/sftp_client.go falls back to password for an unset field too.
   const auth = (config.auth_method as AuthMethod) || 'password';
 

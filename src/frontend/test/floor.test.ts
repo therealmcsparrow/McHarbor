@@ -515,6 +515,8 @@ const FLOOR: Record<string, number> = {
   'modules/containers/components/tabs/VulnerabilityList.test.tsx': 2,
   'modules/containers/components/tabs/ScanRow.test.tsx': 3,
   '../plugins/Plugins/storage-azure-blob/frontend/src/ConfigForm.test.tsx': 4,
+  'test/plugins/plugin-forms-open.test.ts': 1,
+  'modules/settings/components/storage-location-form.test.ts': 3,
   'resources/components/SignInHistory.test.tsx': 4,
   'modules/security/components/SignInHistoryCard.test.tsx': 3,
   'modules/security/components/tabs/UserSessionsTab.test.tsx': 2,

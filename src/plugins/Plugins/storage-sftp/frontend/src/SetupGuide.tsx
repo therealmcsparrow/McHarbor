@@ -14,7 +14,7 @@
 
 import * as React from 'react';
 import { IconCircleCheck, IconKey, IconPlugConnected, IconShieldLock, IconUser } from '@tabler/icons-react';
-import { useTranslation } from 'react-i18next';
+import type { Translate } from './index';
 
 type AuthMethod = 'password' | 'publickey' | 'keyboard_interactive' | 'agent';
 
@@ -90,12 +90,12 @@ function buildSteps(auth: AuthMethod): Step[] {
 }
 
 export type SetupGuideProps = {
-  config: Record<string, string>;
+  value: Record<string, string>;
+  t: Translate;
 };
 
-export function SetupGuide({ config }: SetupGuideProps): React.ReactElement {
-  const { t } = useTranslation('storage-sftp');
-  const auth = (config.auth_method as AuthMethod) || 'password';
+export function SetupGuide({ value, t }: SetupGuideProps): React.ReactElement {
+  const auth = (value.auth_method as AuthMethod) || 'password';
   const steps = buildSteps(auth);
 
   return (
