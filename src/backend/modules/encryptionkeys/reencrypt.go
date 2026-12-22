@@ -19,6 +19,7 @@ import (
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 	"github.com/therealmcsparrow/mcharbor/core/quiesce"
 )
 
@@ -67,6 +68,8 @@ type Rekeyer struct {
 	afterBatch  func(r Rule)
 	// onFinish receives every finished run; the module audits its result at warning severity.
 	onFinish func(ctx context.Context, run *Run)
+	// declared reads the loaded plugins' encrypted-columns declarations; a seam for tests.
+	declared func() []plugincaps.Capability
 
 	wake chan struct{}
 	life sync.Mutex
@@ -82,7 +85,7 @@ func NewRekeyer(store *Store, database *sql.DB, enc *encryption.Service, logger 
 	}
 	return &Rekeyer{
 		store: store, db: database, enc: enc, logger: logger, leader: leader, reload: reload, keys: store.Keys,
-		batch: defaultBatch, pause: defaultPause, tick: defaultTick, now: time.Now,
+		batch: defaultBatch, pause: defaultPause, tick: defaultTick, now: time.Now, declared: plugincaps.Default.EncryptedColumns,
 		wake: make(chan struct{}, 1),
 	}
 }
@@ -256,9 +259,13 @@ func (w *Rekeyer) process(ctx context.Context, run *Run) error {
 	if err != nil {
 		return err
 	}
-	disc, err := DiscoverPluginRules(ctx, w.db, driver, Registry())
+	disc, err := DiscoverPluginRules(ctx, w.db, driver, Registry(), w.declared())
 	if err != nil {
 		return err
+	}
+	// bounded by the declared plugin columns
+	for _, name := range disc.Undeclared {
+		w.logger.Warn("a plugin declares an encrypted column its table does not have as text; the declaration is ignored for it", "column", name)
 	}
 	all := slices.Concat(rules, disc.Rules)
 	saved, err := w.store.runProgress(ctx, run.ID)
@@ -548,6 +555,8 @@ func (w *Rekeyer) writePage(ctx context.Context, driver db.Driver, runID string,
 			res = rs.jsonMap(c.value, r.V1Wrapped) //nolint:contextcheck // encryption.Service takes no context; its unknown-kid reload bounds itself
 		case RulePlugin:
 			res = rs.pluginCell(c.value) //nolint:contextcheck // encryption.Service takes no context; its unknown-kid reload bounds itself
+		case RulePluginJSON:
+			res = rs.pluginJSON(c.value, r.JSONPaths) //nolint:contextcheck // encryption.Service takes no context; its unknown-kid reload bounds itself
 		default:
 			res = rs.plain(c.value) //nolint:contextcheck // encryption.Service takes no context; its unknown-kid reload bounds itself
 		}
