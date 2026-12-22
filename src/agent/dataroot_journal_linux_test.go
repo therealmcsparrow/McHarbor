@@ -136,7 +136,7 @@ func TestMoveHappyPathCopyVerifySealSwitchDelete(t *testing.T) {
 	if err := json.Unmarshal(mustOp(t, s, OpVerify, testRef), &vr); err != nil || len(vr.Mismatches) != 0 || len(vr.ManifestSha256) != 64 {
 		t.Fatalf("verify %+v %v", vr, err)
 	}
-	if j, _, _ := s.readJournal(testRef); j.Phase != PhaseVerified || j.ManifestSha256 != vr.ManifestSha256 {
+	if j, _, err := s.readJournal(testRef); err != nil || j.Phase != PhaseVerified || j.ManifestSha256 != vr.ManifestSha256 {
 		t.Fatalf("journal after verify %+v", j)
 	}
 	mustOp(t, s, OpSeal, testRef)

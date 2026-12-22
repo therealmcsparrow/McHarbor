@@ -32,6 +32,12 @@ export interface SlotMap {
   'environment.overview': { envId: string };
   /** Retention groups on Settings → Data retention that a module owns. */
   'settings.retention': Record<string, never>;
+  /** Sections on the signed-in user's own Profile → Security. */
+  'profile.security': Record<string, never>;
+  /** Cards on a user's Account tab, for an administrator. */
+  'user.account': { userId: string };
+  /** Panels on Settings → Security, under the encryption keys panel. */
+  'settings.security': Record<string, never>;
 }
 
 /** What a slot's contribution must say about itself beyond its component; the dashboard's catalogue reads it. */

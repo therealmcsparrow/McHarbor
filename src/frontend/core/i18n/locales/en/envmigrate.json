@@ -81,7 +81,8 @@
       "swarm": "Swarm workload",
       "devices": "Uses host devices",
       "mcharbor": "McHarbor or its agent",
-      "compose_unmanaged": "Compose project McHarbor does not manage"
+      "compose_unmanaged": "Compose project McHarbor does not manage",
+      "sealed_secret_volume": "Mounts a sealed secret volume: redeploy it on the new host from the vault"
     },
     "severity": {
       "blocking": "Blocking",
@@ -109,7 +110,8 @@
       "stack_not_running": "This stack is not running on the old host",
       "docker_socket": "This container mounts a Docker socket; moved, it controls Docker on the new host",
       "copy_exceeds_timeout": "This copy would take longer than the longest step a run allows; it may be cut off",
-      "data_root_move_running": "A data-root move is running for this workload; wait for it to finish, then plan again"
+      "data_root_move_running": "A data-root move is running for this workload; wait for it to finish, then plan again",
+      "sealed_volume_rematerialised": "This sealed secret volume is not copied; deploying the stack on the new host recreates it from the vault"
     }
   },
   "run": {

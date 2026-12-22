@@ -1,6 +1,6 @@
 # Secrets vault
 
-14 endpoints: stored credentials, their rotation history, what uses them, and pushing a
+22 endpoints: stored credentials, their rotation history, what uses them, and pushing a
 rotation out to the containers and stacks that run them.
 
 | Key | Covers |
@@ -12,6 +12,9 @@ rotation out to the containers and stacks that run them.
 | `secrets.delete` | Delete a secret |
 | `secrets.reveal` | Read a plaintext value, with a step-up window |
 | `secrets.manage_policy` | Set a secret's own policy (reveal mode, principals, expiry action) |
+| `secrets.mount.view` | View the files of a sealed mount, in the environment, with a step-up window; API keys are refused |
+| `secrets.backup_key.manage` | Global: read the sealed backup passphrase's metadata, set a new passphrase (step-up) |
+| `secrets.sealed_storage.manage` | Global: read and change where an environment keeps sealed volumes (step-up) |
 | `secrets.approve_reveal` | Approve someone else's two-person reveal request (decided on `/api/approvals/{id}/decide` with a step-up) |
 
 ## Things worth knowing first
@@ -63,6 +66,14 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 | `DELETE` | `/api/secrets/{id}/reveal-requests/{approvalId}` | `secrets.reveal` or `secrets.manage_global` | Withdraws the caller's own reveal request | `{id}`, `{approvalId}` |
 | `GET` | `/api/secrets/{id}/move-review` | `secrets.view` | The open flag `{secretId, fromFolder, toFolder, referenceCount, movedBy, movedAt}` of a secret moved to another folder while in use, or `null`. List rows carry `moveReview: true` | `{id}` |
 | `DELETE` | `/api/secrets/{id}/move-review` | `secrets.manage` | Marks the move reviewed (manage on the secret, folder grants included); audited as `secret.move_reviewed`. `?movedAt=` names the move being marked; a newer one answers `409 err.secret.move_review_stale` and stays flagged. `409 err.secret.move_review_none` when nothing waits | `{id}` |
+| `GET` | `/api/secrets/sealed/{owner}/files` | `secrets.mount.view` | Names and sizes `[{name, size}]` of a sealed mount. Needs a step-up window; an API key gets `403 err.auth.sudo_required`. Audited as `secret_mount_view` before it is read; 404 `err.sealed.not_readable` when the volume is missing, not sealed or owned by another id | `{owner}`, `?env=` |
+| `GET` | `/api/secrets/sealed/{owner}/content` | `secrets.mount.view` | One file `{path, content}` of a sealed mount, `Cache-Control: no-store`, rate limited to 60 an hour per user (`429`), audited before it is read | `{owner}`, `?env=`, `?path=` |
+| `GET` | `/api/secrets/backup-key` | `secrets.backup_key.manage` | The active key `{configured, keyId, setBy, setAt, previousKeys}`; never the passphrase. No step-up; API keys allowed | — |
+| `PUT` | `/api/secrets/backup-key` | `secrets.backup_key.manage` | Sets a new passphrase `{passphrase, keyId?}` (12 to 1024 characters); earlier keys stay. Needs a step-up window. `409 err.sealed.backup_key_duplicate` for a used key id | — |
+| `GET` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | `{envId, mode, root, verifiedState, verifiedAt, tpmSupported, unsupportedReason?}`. No step-up; API keys allowed | `{env}` |
+| `PUT` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | Sets `{mode: plain\|tpm}` and marks every sealed volume there for recreation at its next deploy; `tpm` is refused on a host without it. Needs a step-up window | `{env}` |
+| `POST` | `/api/secrets/sealed-storage/{env}/setup` | `secrets.sealed_storage.manage` | Formats a TPM-encrypted disk file on the host through its native agent `{root?, sizeBytes?}` (defaults `/var/lib/mcharbor-sealed`, 1 GiB; no other root is accepted: a host has one sealed root), then verifies it; the mode is not changed. Needs a step-up window; an API key gets `403 err.auth.sudo_required`. `400 err.sealed.setup_invalid`, `409 err.sealed.setup_needs_agent` (no native agent), `409 err.sealed.setup_busy`, `409 err.sealed.setup_failed` (script error in `detail`). Audited before the agent runs | `{env}` |
+| `POST` | `/api/secrets/sealed-storage/{env}/verify` | `secrets.sealed_storage.manage` | Re-checks the sealed root `{root?}` and stores the result; answers the sealed storage state with `verification {state: verified\|manual\|failed, by: agent\|marker, root, at, checks}`. No step-up; API keys allowed | `{env}` |
 | `POST` | `/api/secrets/{id}/rollback` | `secrets.manage` | Restores a historical value as the current one, without displaying it | `{id}` |
 | `GET` | `/api/secrets/{id}/versions` | `secrets.view` | Lists a secret's rotation history, metadata only | `{id}` |
 | `GET` | `/api/secrets/sources` | `secrets.view` | Lists the external secret sources the caller may view where each one lives (`secrets.view` in its environment, or installation-wide for a global source), with `available` saying whether an installed plugin serves each provider type. Never a credential | — |
@@ -97,7 +108,12 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 **`POST` `/api/secrets/{id}/rollback`**: `version`
 
+**`PUT` `/api/secrets/backup-key`**: `passphrase`, `keyId`? (letters, digits, dot, dash, underscore; a fresh id is made when empty)
+
+**`PUT` `/api/secrets/sealed-storage/{env}`**: `mode` (`plain` or `tpm`), `root`? (for `tpm`: only `/var/lib/mcharbor-sealed`, else `400 err.sealed.storage_mode_invalid`)
+
 ## Related
 
 - [Secrets](../../screens/security/secrets.md): the screen, kinds, groups and references
+- [Sealed secret mounts](../../secrets/README.md): what sealed means, backups, the TPM folder
 - [Authentication](./auth.md): `POST /api/auth/sudo`, the step-up window

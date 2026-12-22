@@ -24,6 +24,7 @@ func init() {
 		module.Require(r, mfac.EnrollmentKey)
 		module.Optional(r, usernotice.Key)
 		module.Provide(r, signin.Key)
+		module.Provide(r, signin.PasskeyKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			app := module.Need(s, router.AppKey, &err)
@@ -34,6 +35,9 @@ func init() {
 			}
 			notices, _ := module.Lookup(s, usernotice.Key)
 			MountWithNotices(app, verifier, enrollment, notices)
+			if err := module.Set(s, signin.PasskeyKey, newPasskeyHost(app, notices)); err != nil {
+				return err
+			}
 			return module.Set(s, signin.Key, signin.Recorder(NewSignInRecorder(app, notices)))
 		})
 		return nil

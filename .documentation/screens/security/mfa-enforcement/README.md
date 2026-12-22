@@ -1,5 +1,7 @@
 # Requiring two-factor authentication
 
+A session that began with a [passkey](../passkeys/README.md) meets this requirement by itself.
+
 `/security` → **Password** → **Require two-factor authentication**
 
 Two-factor authentication (TOTP, with one-time recovery codes) is something each user turns on

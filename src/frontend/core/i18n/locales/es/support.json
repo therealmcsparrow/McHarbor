@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "La clave de cifrado de datos procede de ENCRYPTION_KEY.",
-      "auto_generated": "La clave de cifrado de datos se generó en DATA_DIR/.encryption_key. Perder ese archivo supone perder todos los secretos almacenados, y cada nodo de HA generaría la suya. Cópiela en ENCRYPTION_KEY."
+      "auto_generated": "La clave de cifrado de datos se generó en DATA_DIR/.encryption_key. Perder ese archivo supone perder todos los secretos almacenados, y cada nodo de HA generaría la suya. Cópiela en /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "Este nodo está listo para recibir tráfico.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "La clave de cifrado de datos solo existe dentro del directorio de datos",
-    "description": "ENCRYPTION_KEY no está definida, por lo que McHarbor generó DATA_DIR/.encryption_key. Si ese archivo se pierde, todos los secretos almacenados quedan ilegibles, y un segundo nodo generaría una clave distinta. Copie la clave en ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY no está definida, por lo que McHarbor generó DATA_DIR/.encryption_key. Si ese archivo se pierde, todos los secretos almacenados quedan ilegibles, y un segundo nodo generaría una clave distinta. Copie la clave en /run/secrets/mcharbor_master_key.",
     "open": "Abrir diagnósticos",
     "dismiss": "Descartar"
   }

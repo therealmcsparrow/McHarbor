@@ -67,16 +67,21 @@ export function buildAgentInstallCommands({
   // docker socket: install instruction, not server config. The agent has to
   // mount the host's socket to manage it, so the path belongs in the command
   // the operator copies. Nothing here is read back from an API response.
-  const dockerCmd = `IMG=$(curl -fsSL${insecureTls ? ' -k' : ''} -H "Authorization: Bearer ${token}" "${effectiveServerUrl}/api/agent/image/linux/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" | docker load | sed -n 's/^Loaded image: //p' | tail -1)
+  // The token is sealed into the agent's data volume on stdin, so it is in no container's environment and
+  // `docker inspect` cannot show it.
+  const dockerCmd = `TOKEN='${token}'
+IMG=$(curl -fsSL${insecureTls ? ' -k' : ''} -H "Authorization: Bearer $TOKEN" "${effectiveServerUrl}/api/agent/image/linux/$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" | docker load | sed -n 's/^Loaded image: //p' | tail -1)
 docker tag "$IMG" ${agentImage}
 docker rm -f mcharbor-agent 2>/dev/null || true
+printf '%s' "$TOKEN" | docker run --rm -i --entrypoint /usr/local/bin/mcharbor-agent -v mcharbor-agent-data:/var/lib/mcharbor-agent ${agentImage} token seal --stdin --data-dir /var/lib/mcharbor-agent &&
 docker run -d \\
   --name mcharbor-agent \\
   --restart unless-stopped \\
   -p 8788:8788 \\
   -v /var/run/docker.sock:/var/run/docker.sock \\
+  -v mcharbor-agent-data:/var/lib/mcharbor-agent \\
+  -e MCHARBOR_DATA_DIR=/var/lib/mcharbor-agent \\
   -e MCHARBOR_URL=${effectiveServerUrl} \\
-  -e MCHARBOR_AGENT_TOKEN=${token} \\
   -e MCHARBOR_FORCE_TLS=${isHttps ? '1' : '0'} \\
   -e MCHARBOR_INSECURE=${insecureFlag} \\
 ${pinEnvLine}  -e DOCKER_HOST=unix:///var/run/docker.sock \\
@@ -88,7 +93,10 @@ ${transferEnvLines('  -e ')}  ${agentImage}`;
       ? `curl${insecureTls ? ' -k' : ''} -sSL '${effectiveServerUrl}/api/agent/install/${installScript.token}?method=${installMethod}${insecureTls ? '&insecure=1' : ''}' | bash`
       : '';
 
-  const composeFile = `services:
+  // A Compose secret: the token stays in its own file beside the compose file, readable by its owner only.
+  const composeFile = `# First, in the same folder:
+#   (umask 077; printf '%s' '${token}' > mcharbor_agent_token)
+services:
   mcharbor-agent:
     image: ${agentImage}
     container_name: mcharbor-agent
@@ -97,15 +105,20 @@ ${transferEnvLines('  -e ')}  ${agentImage}`;
       - "8788:8788"
     environment:
       MCHARBOR_URL: ${effectiveServerUrl}
-      MCHARBOR_AGENT_TOKEN: ${token}
       MCHARBOR_FORCE_TLS: "${isHttps ? '1' : '0'}"
       MCHARBOR_INSECURE: "${insecureFlag}"
 ${pinComposeLine}      DOCKER_HOST: unix:///var/run/docker.sock
       LOG_LEVEL: info
       MCHARBOR_DATA_DIR: /var/lib/mcharbor-agent
-${transferComposeLines}    volumes:
+${transferComposeLines}    secrets:
+      - mcharbor_agent_token
+    volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - mcharbor-agent-data:/var/lib/mcharbor-agent
+
+secrets:
+  mcharbor_agent_token:
+    file: ./mcharbor_agent_token
 
 volumes:
   mcharbor-agent-data:`;

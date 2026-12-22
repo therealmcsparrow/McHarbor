@@ -17,7 +17,8 @@ import { REVEAL_AUTO_HIDE_SECONDS, REVEAL_REASON_MIN_LENGTH, type Secret } from 
 export function useRevealFlow(isOpen: boolean, secret: Secret | null, approvalId?: string) {
   const reveal = useRevealSecret();
   const { reset: resetReveal } = reveal;
-  const stepUp = useStepUp();
+  // The reveal dialog shows no step-up error of its own, so the toast stays its only surface.
+  const stepUp = useStepUp(false);
 
   const [reason, setReason] = useState('');
   const [value, setValue] = useState('');

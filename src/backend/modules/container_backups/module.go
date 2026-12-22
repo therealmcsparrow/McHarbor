@@ -8,6 +8,7 @@ import (
 
 	backupc "github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 	pluginsc "github.com/therealmcsparrow/mcharbor/core/contracts/plugins"
+	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -28,6 +29,7 @@ func init() {
 		module.Require(r, pluginsc.Key)
 		module.Require(r, ServiceKey)
 		module.Require(r, RecreatorKey)
+		module.Optional(r, sealedc.Key)
 		module.Provide(r, backupc.PlanLookupKey)
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
@@ -37,6 +39,10 @@ func init() {
 			recreator := module.Need(s, RecreatorKey, &err)
 			if err != nil {
 				return err
+			}
+			// Without the secrets module there is no backup key, so sealed volumes cannot be included.
+			if p, ok := module.Lookup(s, sealedc.Key); ok {
+				svc.SetSealedSecrets(p)
 			}
 			if err := module.Set(s, backupc.PlanLookupKey, NewPlanLookup(app.DB)); err != nil {
 				return err

@@ -212,12 +212,12 @@ const ErrAPIKeyPrincipalNotService i18n.MsgCode = "err.api_key.principal_not_ser
 
 // principalMessages holds the six translations of the code above.
 var principalMessages = i18n.Messages{
-	i18n.EN: {ErrAPIKeyPrincipalNotService: "API keys can only be issued for a service account, not for a person"},
-	i18n.NL: {ErrAPIKeyPrincipalNotService: "API-sleutels kunnen alleen worden uitgegeven voor een serviceaccount, niet voor een persoon"},
-	i18n.DE: {ErrAPIKeyPrincipalNotService: "API-Schlüssel können nur für ein Dienstkonto ausgestellt werden, nicht für eine Person"},
-	i18n.ES: {ErrAPIKeyPrincipalNotService: "Las claves API solo se pueden emitir para una cuenta de servicio, no para una persona"},
-	i18n.FR: {ErrAPIKeyPrincipalNotService: "Les clés API ne peuvent être émises que pour un compte de service, pas pour une personne"},
-	i18n.PT: {ErrAPIKeyPrincipalNotService: "As chaves API só podem ser emitidas para uma conta de serviço, não para uma pessoa"},
+	i18n.EN: {ErrAPIKeyPrincipalNotService: "API keys can only be issued for a service account, not for a person"},                         //nolint:gosec // G101: i18n message text, not a credential
+	i18n.NL: {ErrAPIKeyPrincipalNotService: "API-sleutels kunnen alleen worden uitgegeven voor een serviceaccount, niet voor een persoon"}, //nolint:gosec // G101: i18n message text, not a credential
+	i18n.DE: {ErrAPIKeyPrincipalNotService: "API-Schlüssel können nur für ein Dienstkonto ausgestellt werden, nicht für eine Person"},      //nolint:gosec // G101: i18n message text, not a credential
+	i18n.ES: {ErrAPIKeyPrincipalNotService: "Las claves API solo se pueden emitir para una cuenta de servicio, no para una persona"},       //nolint:gosec // G101: i18n message text, not a credential
+	i18n.FR: {ErrAPIKeyPrincipalNotService: "Les clés API ne peuvent être émises que pour un compte de service, pas pour une personne"},    //nolint:gosec // G101: i18n message text, not a credential
+	i18n.PT: {ErrAPIKeyPrincipalNotService: "As chaves API só podem ser emitidas para uma conta de serviço, não para uma pessoa"},          //nolint:gosec // G101: i18n message text, not a credential
 }
 
 // Codes of signed requests: the refusals of a key that requires them, and the one save error.
@@ -314,7 +314,7 @@ var signingMessages = i18n.Messages{
 }
 
 func init() {
-	if err := i18n.ModuleMessages.RegisterModule("api_keys", apikeysMessages, exchangeMessages, principalMessages, signingMessages); err != nil {
+	if err := i18n.ModuleMessages.RegisterModule("api_keys", apikeysMessages, exchangeMessages, principalMessages, signingMessages, workloadMessages); err != nil {
 		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
 	}
 }

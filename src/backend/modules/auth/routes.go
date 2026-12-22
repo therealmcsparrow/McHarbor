@@ -11,6 +11,10 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
 
+// publicReadsPerMinute bounds the two signed-out reads per client address: far above what people sharing
+// one address need, low enough that the database is not free to query.
+const publicReadsPerMinute = 300
+
 // Mount registers auth module routes.
 // Login, logout, and setup are public (no auth middleware).
 // Session is protected (requires auth middleware).
@@ -33,14 +37,20 @@ func MountWithNotices(app *router.AppDeps, verifier MFAVerifier, enrollment MFAE
 }
 
 func mountRoutes(app *router.AppDeps, h *Handler) {
+	// What a page reads before anyone types anything. Every page load asks for the status, so it has its own
+	// allowance: on the login budget, ten quick page loads would refuse the next sign-in.
+	read := middleware.RateLimit(publicReadsPerMinute, app.ClientKey)
+	app.RegisterPublicRoutes(func(r *apispec.Router) {
+		r.With(read).Get("/auth/status", h.HandleStatus)
+		// Ungated on purpose: the setup wizard and the token-based
+		// reset page run logged out and need the rules before the
+		// user types. Complexity metadata only — see the handler.
+		r.With(read).Get("/auth/password-policy", h.HandlePasswordPolicy)
+	})
+
 	// Public auth routes (rate-limited, no auth middleware)
 	app.RegisterAuthRoutes(func(r *apispec.Router) {
 		r.Route("/auth", func(r *apispec.Router) {
-			r.Get("/status", h.HandleStatus)
-			// Ungated on purpose: the setup wizard and the token-based
-			// reset page run logged out and need the rules before the
-			// user types. Complexity metadata only — see the handler.
-			r.Get("/password-policy", h.HandlePasswordPolicy)
 			// Exempt: pre-auth. Both run before a session exists, so there is
 			// no principal for a permission to be checked against.
 			r.Post("/login", h.HandleLogin, apispec.Exempt("pre-auth: no session exists yet"), apispec.Request(loginRequest{}))

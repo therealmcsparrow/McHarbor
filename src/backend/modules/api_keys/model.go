@@ -32,12 +32,15 @@ type APIKey struct {
 	Ephemeral bool `json:"ephemeral"`
 	// RequireSignedRequests refuses a Bearer-only request: each must carry an HMAC signature
 	// made with the signing secret shown once when the flag was turned on.
-	RequireSignedRequests bool    `json:"requireSignedRequests"`
-	ExpiresAt             *string `json:"expiresAt"`
-	LastUsedAt            *string `json:"lastUsedAt"`
-	IsActive              bool    `json:"isActive"`
-	CreatedAt             string  `json:"createdAt"`
-	UpdatedAt             string  `json:"updatedAt"`
+	RequireSignedRequests bool `json:"requireSignedRequests"`
+	// ServicePrincipal marks a key a service principal owns, which is never edited, rotated or
+	// exchanged: it is replaced by minting a new one on the principal's page.
+	ServicePrincipal bool    `json:"servicePrincipal"`
+	ExpiresAt        *string `json:"expiresAt"`
+	LastUsedAt       *string `json:"lastUsedAt"`
+	IsActive         bool    `json:"isActive"`
+	CreatedAt        string  `json:"createdAt"`
+	UpdatedAt        string  `json:"updatedAt"`
 
 	// Status collapses is_active, expiry and deletion into the one word
 	// the table column shows: active, expired, revoked or deleted. The

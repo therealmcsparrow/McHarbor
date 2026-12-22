@@ -133,7 +133,7 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording, 
 			denial, admitErr := admissions.admit(r, keyID)
 			if admitErr != nil {
 				slog.Error("api key middleware: admission check failed", "keyID", keyID, "error", admitErr)
-				response.InternalErrorCode(w, r, i18n.ErrInternalServer)
+				response.InternalErrorCause(w, r, i18n.ErrInternalServer, admitErr) // a sealed vault answers 503, not a generic failure
 				return
 			}
 			if denial != nil {
@@ -149,7 +149,7 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording, 
 			cancel()
 
 			// Load the user
-			user, err := authSvc.ValidateUserByIDContext(r.Context(), userID)
+			user, err := keyOwner(r.Context(), authSvc, admissions, keyID, userID)
 			if err != nil || user == nil {
 				usage.record(r, keyID, apikeyusage.OutcomeOwnerInvalid, http.StatusUnauthorized, started)
 				response.UnauthorizedCode(w, r, i18n.ErrAPIKeyInvalid)
@@ -169,6 +169,25 @@ func APIKeyMiddleware(db *sql.DB, authSvc *auth.Service, usage *UsageRecording, 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+// keyOwner resolves the user a key acts as. A service principal is refused by the ordinary lookup;
+// it is admitted only when a registered workload check vouches for this very key, and then only
+// through the auth service's workload-owner lookup, which accepts nothing but a service principal.
+func keyOwner(ctx context.Context, authSvc *auth.Service, admissions *APIKeyAdmissionRegistry, keyID, userID string) (*auth.User, error) {
+	user, err := authSvc.ValidateUserByIDContext(ctx, userID)
+	if err != nil || user != nil {
+		return user, err
+	}
+	workload, err := admissions.isWorkloadKey(ctx, keyID, userID)
+	if err != nil {
+		slog.Error("api key middleware: workload key check failed", "keyID", keyID, "error", err)
+		return nil, err
+	}
+	if !workload {
+		return nil, nil
+	}
+	return authSvc.ValidateWorkloadKeyOwnerContext(ctx, userID)
 }
 
 // writeDenial answers an admission refusal. Only 401 and 403 are meaningful here; anything

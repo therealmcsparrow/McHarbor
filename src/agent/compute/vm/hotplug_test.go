@@ -462,11 +462,11 @@ func TestClaimedReadsWhetherTheGuestAssignedTheDevicesBARs(t *testing.T) {
 
 	// A device without regions in the report, or one it does not list, is not guessed at.
 	f.ports[DiskPortID(4)] = "disk4"
-	if claimed, _ := newHotplug(f).DiskClaimed(ctx, 4, 0); !claimed {
-		t.Fatal("a device with no reported regions was called unclaimed")
+	if claimed, err := newHotplug(f).DiskClaimed(ctx, 4, 0); !claimed {
+		t.Fatalf("a device with no reported regions was called unclaimed (%v)", err)
 	}
-	if claimed, _ := newHotplug(f).DiskClaimed(ctx, 9, 0); !claimed {
-		t.Fatal("a device missing from the layout was called unclaimed")
+	if claimed, err := newHotplug(f).DiskClaimed(ctx, 9, 0); !claimed {
+		t.Fatalf("a device missing from the layout was called unclaimed (%v)", err)
 	}
 }
 

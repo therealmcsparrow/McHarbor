@@ -32,6 +32,8 @@ var runServer = func(binary string, args []string, g *globals) (int, error) {
 }
 
 type localRestore struct {
+	// The seal files open the vault seal of a sealed export, for restoring single categories of it.
+	sealPassFile, sealRecoveryFile, sealSharesFile                      string
 	server, passFile, keyFile, mode, categories, conflict, whileRunning string
 	passStdin, audit, plan, local                                       bool
 }
@@ -75,6 +77,9 @@ func addRestoreCommand(root *cobra.Command, g *globals) {
 	f.StringVar(&o.mode, "mode", "full", "full, migration or selective")
 	f.StringVar(&o.categories, "categories", "", "selective restore: comma-separated categories (access, environments, automation, stacks, secrets, settings, plugins, other)")
 	f.BoolVar(&o.audit, "include-audit", false, "also restore audit history; the chain continues through a restore anchor")
+	f.StringVar(&o.sealPassFile, "seal-passphrase-file", "", "selective restore of an export made with the vault seal on: file holding the unseal passphrase of that time")
+	f.StringVar(&o.sealRecoveryFile, "seal-recovery-key-file", "", "as --seal-passphrase-file, with the recovery key")
+	f.StringVar(&o.sealSharesFile, "seal-shares-file", "", "as --seal-passphrase-file, with enough key shares, one per line")
 	f.StringVar(&o.conflict, "conflict", "", "selective restore: replace (default) or keep existing rows")
 	f.StringVar(&o.whileRunning, "while-running", "", "restore even though McHarbor answers here; must name the instance id it prints")
 	f.BoolVar(&o.plan, "plan", false, "verify the export and print what would change, then stop")
@@ -91,6 +96,9 @@ func (o localRestore) serverArgs(file string, yes bool) []string {
 	add("--passphrase-file", o.passFile)
 	add("--key-file", o.keyFile)
 	add("--categories", o.categories)
+	add("--seal-passphrase-file", o.sealPassFile)
+	add("--seal-recovery-key-file", o.sealRecoveryFile)
+	add("--seal-shares-file", o.sealSharesFile)
 	add("--conflict", o.conflict)
 	add("--while-running", o.whileRunning)
 	for _, b := range []struct {

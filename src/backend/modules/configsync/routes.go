@@ -23,6 +23,7 @@ func MountWithOptions(app *router.AppDeps, opts Options, kinds ...Kind) {
 	svc.SetRuns(NewRunStore(app.DB))
 	h := NewHandler(app, svc)
 	git := NewGitSync(svc, NewGitStore(app.DB), opts.Git, ownerAuthorizer(app), unattendedAuditor(app))
+	git.sealed = func() bool { return app.Encryption != nil && app.Encryption.Sealed() }
 	gh := &GitHandler{app: app, h: h, git: git}
 	if opts.Git != nil {
 		// goroutine lifecycle: Watch returns when the application's background context ends.

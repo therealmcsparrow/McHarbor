@@ -27,7 +27,7 @@ A caller with `environments.view` alone gets the environment without them.
 **A failed connection test is a 200.** `POST /api/environments/{id}/test` returns a per-step
 report so the dialog can show which step broke, with a rolled-up badge.
 
-**Agents connect outbound.** The agent dials `GET /api/agent/ws?token=…`; McHarbor never
+**Agents connect outbound.** The agent dials `GET /api/agent/ws` with its token in the `Authorization` header; McHarbor never
 opens a connection to the host and no Docker socket is ever exposed. Two routes exist purely
 to bootstrap that: `POST /api/agents/{envId}/install-token` mints a one-time token, and
 `GET /api/agent/install/{token}` serves the install script against it. Both are reachable
@@ -51,7 +51,7 @@ set headers on a handshake. See [Streaming](../conventions/streaming.md).
 |---|---|---|---|---|
 | `GET` | `/api/agent/binary/{os}/{arch}` | — | Serves the agent binary for one platform. Public, like the install script: the same bytes are on the project's GitHub releases | `{os}`, `{arch}` |
 | `GET` | `/api/agent/install/{token}` | — | Serves the install script for a one-time token | `{token}` |
-| `GET` | `/api/agent/ws` | — | Handles the WebSocket connection from a remote agent | `?token=` |
+| `GET` | `/api/agent/ws` | — | Handles the WebSocket connection from a remote agent | `Authorization: Bearer`, or `?token=` from an older agent |
 | `GET` | `/api/agents` | — | Returns status of all agent-type environments | — |
 | `POST` | `/api/agents/direct-transfer-test` | `environments.manage` | Runs a lightweight agent-to-agent connectivity probe | — |
 | `POST` | `/api/agents/install-prereqs` | `environments.manage` | Installs exactly the prerequisites the operator ticked and re-probes, without deploying an agent or minting a token; audited | — |
@@ -65,6 +65,7 @@ set headers on a handshake. See [Streaming](../conventions/streaming.md).
 | `POST` | `/api/agents/{envId}/install-token` | `environments.manage` | Creates a one-time install token for an agent environment | `{envId}` |
 | `GET` | `/api/agents/{envId}/logs` | `environments.view` | Returns the agent's own log lines replayed from its offline buffer, newest first, paginated | `{envId}` |
 | `POST` | `/api/agents/{envId}/redeploy` | `environments.manage` | Repeats the last deployment from what was remembered: same host, user, method and vault credential | `{envId}` |
+| `POST` | `/api/agents/{envId}/rotate-token` | `environments.manage` | Gives the connected agent a new token over its own connection; the old one works until the agent has stored it | `{envId}` |
 | `POST` | `/api/agents/{envId}/regenerate-token` | `environments.manage` | Creates a new token for an agent environment | `{envId}` |
 | `GET` | `/api/agents/{envId}/status` | — | Returns agent status for a specific environment | `{envId}` |
 | `POST` | `/api/compute/console/ticket` | — | Issues a console ticket | — |

@@ -81,7 +81,8 @@
       "swarm": "Swarm-workload",
       "devices": "Gebruikt hostapparaten",
       "mcharbor": "McHarbor of zijn agent",
-      "compose_unmanaged": "Compose-project dat McHarbor niet beheert"
+      "compose_unmanaged": "Compose-project dat McHarbor niet beheert",
+      "sealed_secret_volume": "Koppelt een verzegeld geheimvolume: zet hem op de nieuwe host opnieuw uit vanuit de kluis"
     },
     "severity": {
       "blocking": "Blokkerend",
@@ -109,7 +110,8 @@
       "stack_not_running": "Deze stack draait niet op de oude host",
       "docker_socket": "Deze container koppelt een Docker-socket; na de verhuizing bestuurt hij Docker op de nieuwe host",
       "copy_exceeds_timeout": "Deze kopie zou langer duren dan de langste stap die een uitvoering toestaat; ze kan worden afgebroken",
-      "data_root_move_running": "Voor deze workload loopt een verplaatsing van de datamap; wacht tot die klaar is en plan opnieuw"
+      "data_root_move_running": "Voor deze workload loopt een verplaatsing van de datamap; wacht tot die klaar is en plan opnieuw",
+      "sealed_volume_rematerialised": "Dit verzegelde geheimvolume wordt niet gekopieerd; de stack uitrollen op de nieuwe host maakt het opnieuw aan vanuit de kluis"
     }
   },
   "run": {

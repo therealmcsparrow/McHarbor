@@ -75,6 +75,15 @@ var extraColumns = []Rule{
 	// API-key signing secrets, sealed whole by the api_keys module; a key without signing
 	// stores '', which the sweep's sealed-prefix filter leaves alone.
 	{Table: "api_keys", Keys: []string{"id"}, Value: "signing_secret"},
+	// A rotated agent token waiting for the agent to confirm it.
+	{Table: "agent_token_rotations", Keys: []string{"id"}, Value: "token_enc"},
+	// Sealed-backup passphrases, earlier ones included: a backup made under one restores only while it opens.
+	{Table: "secret_backup_keys", Keys: []string{"id"}, Value: "passphrase_enc"},
+	// Staged imports live 24 hours, long enough for a key change to fall inside.
+	{Table: "import_items", Keys: []string{"id"}, Value: "compose_enc"},
+	{Table: "import_items", Keys: []string{"id"}, Value: "env_enc"},
+	{Table: "import_items", Keys: []string{"id"}, Value: "overrides_enc"},
+	{Table: "import_items", Keys: []string{"id"}, Value: "secret_enc"},
 }
 
 // jsonMapColumns hold a JSON object whose secret fields are sealed per key.
@@ -472,4 +481,9 @@ func hasAll(cols, need []string) bool {
 		}
 	}
 	return true
+}
+
+// LiveRegistry is Registry without the columns this database does not have yet or any more.
+func LiveRegistry(ctx context.Context, database *sql.DB, driver db.Driver) ([]Rule, error) {
+	return existingRules(ctx, database, driver, Registry())
 }

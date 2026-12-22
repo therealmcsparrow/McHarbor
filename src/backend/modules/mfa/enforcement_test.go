@@ -71,3 +71,16 @@ func TestEnforcerEnrollmentOwed(t *testing.T) {
 		t.Fatal("off must not refuse disable")
 	}
 }
+
+// TestPasskeySessionMeetsThePolicy: only the session that began with a passkey is let through; the account
+// still owes enrolment when it signs in with its password.
+func TestPasskeySessionMeetsThePolicy(t *testing.T) {
+	e := &Enforcer{enrollments: fakeEnrollments{}, policy: rbac.NewMFAPolicy(newPolicyDB(t, "all"), nil),
+		strong: func(_ context.Context, sessionID string) (bool, error) { return sessionID == "passkey", nil }}
+	for session, want := range map[string]bool{"passkey": false, "password": true, "": true} {
+		owed, err := e.EnrollmentOwed(auth.WithSessionID(context.Background(), session), &auth.User{ID: "fresh"})
+		if err != nil || owed != want {
+			t.Errorf("session %q: owed = %v, %v; want %v", session, owed, err, want)
+		}
+	}
+}

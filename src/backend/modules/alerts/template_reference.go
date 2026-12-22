@@ -127,6 +127,10 @@ var hostContextKeys = map[string][]TemplateContextKey{
 	sourcePlatform + "/" + conditionSecretExpiring:        secretLifecycleKeys,
 	sourcePlatform + "/" + conditionSecretExpired:         secretLifecycleKeys,
 	sourcePlatform + "/" + conditionSecretLeakFound:       leakFindingsKeys,
+	sourcePlatform + "/" + conditionSealedStorageUnavailable: {
+		{Key: "environment", Description: "Environment id of the sealed root"},
+		{Key: "root", Description: "Folder the sealed root should be mounted at"},
+	},
 }
 
 var secretLifecycleKeys = []TemplateContextKey{

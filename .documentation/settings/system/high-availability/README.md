@@ -40,7 +40,7 @@ with all of the above.
 The template hands the secret, the encryption key, the database connection string and the
 backup key to every node as Docker secrets, not variables:
 `MCHARBOR_SECRET_FILE=/run/secrets/mcharbor_secret`,
-`ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_encryption_key`,
+the master key mounted as `/run/secrets/mcharbor_master_key` (read first, so it needs no variable),
 `MCHARBOR_DB_DSN_FILE=/run/secrets/mcharbor_db_dsn` and
 `BACKUP_ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_backup_key`. The bundled PostgreSQL gets its
 password the same way, through the official image's
@@ -53,10 +53,10 @@ Create the files once and copy them to every node:
 ```bash
 mkdir -p secrets
 openssl rand -base64 48 | tr -d '\n' > secrets/mcharbor_secret
-openssl rand -base64 32 | tr -d '\n' > secrets/mcharbor_encryption_key
+openssl rand -base64 32 | tr -d '\n' > secrets/mcharbor_master_key
 openssl rand -hex 24 | tr -d '\n' > secrets/postgres_password
 printf 'postgres://mcharbor:%s@postgres:5432/mcharbor?sslmode=disable' "$(cat secrets/postgres_password)" > secrets/mcharbor_db_dsn
-chmod 0400 secrets/mcharbor_secret secrets/mcharbor_encryption_key secrets/postgres_password secrets/mcharbor_db_dsn
+chmod 0400 secrets/mcharbor_secret secrets/mcharbor_master_key secrets/postgres_password secrets/mcharbor_db_dsn
 ```
 
 **`secrets/postgres_password` and the password inside `secrets/mcharbor_db_dsn` must be the
@@ -67,7 +67,7 @@ fail to connect. Rotate the database password with `ALTER ROLE` and then update 
 If the password contains `@`, `:`, `/`, `?`, `#` or `%`, URL-encode it in the connection
 string (`openssl rand -hex 24` avoids the problem).
 
-`MCHARBOR_SECRET_HOST_FILE`, `MCHARBOR_ENCRYPTION_KEY_HOST_FILE`, `MCHARBOR_DB_DSN_HOST_FILE`
+`MCHARBOR_SECRET_HOST_FILE`, `MCHARBOR_MASTER_KEY_HOST_FILE`, `MCHARBOR_DB_DSN_HOST_FILE`
 and `POSTGRES_PASSWORD_HOST_FILE` in `ha.env` move the files elsewhere on the host. A node
 refuses to start when a `_FILE` variable and its plain variable are both set, or when the file
 is missing, unreadable or empty.
@@ -78,7 +78,7 @@ database:
 
 ```bash
 printf '%s' "$MCHARBOR_SECRET" > secrets/mcharbor_secret
-printf '%s' "$ENCRYPTION_KEY" > secrets/mcharbor_encryption_key
+printf '%s' "$ENCRYPTION_KEY" > secrets/mcharbor_master_key
 printf '%s' "$POSTGRES_PASSWORD" > secrets/postgres_password
 printf 'postgres://mcharbor:%s@postgres:5432/mcharbor?sslmode=disable' "$POSTGRES_PASSWORD" > secrets/mcharbor_db_dsn
 ```
@@ -92,6 +92,19 @@ use. With the template, the line above builds it from the same password; with yo
 database, copy the `MCHARBOR_DB_DSN` value you run with (and omit the `postgres` service and
 `postgres_password` secret). A missing secret file makes `docker compose up` fail before any
 container starts.
+
+**Clusters already on the template: the key file was renamed.** The template used to mount
+`secrets/mcharbor_encryption_key` and set `ENCRYPTION_KEY_FILE`; it now mounts
+`secrets/mcharbor_master_key`, which McHarbor reads without a variable, and `ha.env` names it
+`MCHARBOR_MASTER_KEY_HOST_FILE`. Before recreating the nodes from the new template, rename the
+file (same bytes, never a new key) and the `ha.env` entry:
+
+```bash
+mv secrets/mcharbor_encryption_key secrets/mcharbor_master_key
+sed -i 's/^MCHARBOR_ENCRYPTION_KEY_HOST_FILE=.*/MCHARBOR_MASTER_KEY_HOST_FILE=.\/secrets\/mcharbor_master_key/' ha.env
+```
+
+A missing `secrets/mcharbor_master_key` makes `docker compose up` fail before any node starts.
 
 ## Settings
 

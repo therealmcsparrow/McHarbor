@@ -38,6 +38,7 @@ mcharbor user [flags]
 * [mcharbor user enable](mcharbor_user_enable.md)	 - Re-enable a disabled user
 * [mcharbor user get](mcharbor_user_get.md)	 - Show a user
 * [mcharbor user list](mcharbor_user_list.md)	 - List users
+* [mcharbor user passkeys](mcharbor_user_passkeys.md)	 - A user's passkeys: list them, or remove one when a device is lost
 * [mcharbor user roles](mcharbor_user_roles.md)	 - List a user's role assignments
 * [mcharbor user sign-ins](mcharbor_user_sign-ins.md)	 - List a user's recent sign-ins and failed attempts: time, address, browser, result
 * [mcharbor user unassign-role](mcharbor_user_unassign-role.md)	 - Remove one role assignment (see user roles)

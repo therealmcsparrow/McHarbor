@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "McHarbor is verzegeld",
+    "description": "Deploys met geheimen, inloggegevens, meldingen en back-ups wachten tot een beheerder het ontzegelt.",
+    "unseal": "Ontzegelen"
+  },
+  "page": {
+    "title": "McHarbor ontzegelen",
+    "sealedDescription": "Opgeslagen geheimen zijn vergrendeld. Voer de wachtzin of de herstelsleutel in om ze te ontgrendelen.",
+    "notSealedDescription": "McHarbor is niet verzegeld. Je kunt inloggen.",
+    "passphrase": "Wachtzin van de verzegeling",
+    "recoveryKey": "Herstelsleutel",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Te veel mislukte pogingen. Probeer het opnieuw over {{time}}.",
+    "submit": "Ontzegelen",
+    "unsealing": "Bezig met ontzegelen…",
+    "useRecoveryKey": "Gebruik in plaats daarvan de herstelsleutel",
+    "usePassphrase": "Gebruik in plaats daarvan de wachtzin",
+    "unsealed": "McHarbor is ontzegeld.",
+    "signIn": "Inloggen",
+    "share": "Uw sleuteldeel",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} van {{need}} sleuteldelen ingevoerd. Het verzoek eindigt om {{until}}.",
+    "shareAccepted": "Uw sleuteldeel is geaccepteerd. De andere houders kunnen nu het hunne invoeren.",
+    "approveDescription": "Een beheerder vraagt de houders om een wijziging van de verzegeling goed te keuren. Voer uw sleuteldeel in om akkoord te gaan.",
+    "submitShare": "Sleuteldeel invoeren",
+    "useShare": "Gebruik in plaats daarvan een sleuteldeel"
+  },
+  "fields": {
+    "currentPassphrase": "Huidige wachtzin van de verzegeling",
+    "recoveryKey": "Herstelsleutel",
+    "useRecoveryKey": "Gebruik in plaats daarvan de herstelsleutel",
+    "usePassphrase": "Gebruik in plaats daarvan de wachtzin",
+    "newPassphrase": "Nieuwe wachtzin",
+    "repeatPassphrase": "Herhaal de nieuwe wachtzin",
+    "length": "{{chars}} tekens (minstens {{min}})",
+    "mismatch": "De twee wachtzinnen zijn niet gelijk",
+    "typeToConfirm": "Typ {{word}} om te bevestigen",
+    "openWith": "Verzegeling openen met",
+    "onePassphrase": "Eén wachtzin",
+    "keyShares": "Sleuteldelen, één per persoon",
+    "shareCount": "Aantal sleuteldelen",
+    "shareThreshold": "Aantal nodig om te ontzegelen",
+    "shareHint": "Elke houder voert het eigen deel in. Zijn meer dan {{spare}} delen en de herstelsleutel kwijt, dan zijn de opgeslagen geheimen verloren.",
+    "askHolders": "Houders om hun deel vragen",
+    "askHint": "Voor deze wijziging zijn {{need}} houders nodig. Vraag hen de ontzegelpagina te openen en hun deel in te voeren.",
+    "progress": "{{have}} van {{need}} sleuteldelen ingevoerd",
+    "complete": "Er zijn genoeg sleuteldelen ingevoerd. U kunt verdergaan.",
+    "cancelRequest": "Verzoek annuleren"
+  },
+  "showOnce": {
+    "warning": "Dit wordt één keer getoond. McHarbor kan het niet opnieuw tonen.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "acknowledge": "Ik heb dit op een veilige plek bewaard",
+    "done": "Klaar",
+    "recoveryTitle": "Je herstelsleutel",
+    "recoveryDescription": "De herstelsleutel ontzegelt McHarbor als de wachtzin kwijt is. Bewaar hem apart van de wachtzin.",
+    "masterTitle": "Hoofdsleutel voor de andere nodes",
+    "masterDescription": "Deze installatie deelt haar database. Zet deze sleutel als ENCRYPTION_KEY_FILE op elke andere node voordat die herstart.",
+    "shareTitle": "Sleuteldeel {{number}} van {{count}}",
+    "shareDescription": "Geef dit deel aan één persoon. Niemand zou genoeg delen moeten hebben om McHarbor alleen te ontzegelen.",
+    "autoTitle": "Bestand voor automatisch ontzegelen voor {{label}}",
+    "autoDescription": "Bewaar deze regel als bestand buiten de datamap dat alleen McHarbor kan lezen (modus 0400). Zet MCHARBOR_UNSEAL_FILE op het pad, of koppel het als /run/secrets/mcharbor_unseal."
+  },
+  "enable": {
+    "title": "Kluisverzegeling aanzetten",
+    "description": "McHarbor maakt een nieuwe hoofdsleutel die alleen in de verzegeling bestaat. Na elke herstart moet iemand ontzegelen voordat opgeslagen geheimen bruikbaar zijn.",
+    "warning": "Raak je zowel de wachtzin als de herstelsleutel kwijt, dan zijn alle opgeslagen geheimen voorgoed verloren.",
+    "skipRecovery": "Geen herstelsleutel maken",
+    "confirm": "Verzegeling aanzetten"
+  },
+  "sealNow": {
+    "title": "Nu verzegelen",
+    "description": "Deze node laat zijn hoofdsleutel los. Deploys met geheimen, inloggegevens en back-ups stoppen tot iemand ontzegelt.",
+    "confirm": "Nu verzegelen"
+  },
+  "disable": {
+    "title": "Kluisverzegeling uitzetten",
+    "description": "De hoofdsleutel wordt teruggeschreven naar de datamap, zodat McHarbor weer ontzegeld start.",
+    "confirm": "Verzegeling uitzetten"
+  },
+  "reset": {
+    "title": "Verzegelingsgegevens resetten",
+    "description": "Stel een nieuwe wachtzin in en maak een nieuwe herstelsleutel met de sleutel die deze node heeft. De oude wachtzin en herstelsleutel werken niet meer.",
+    "warning": "Gebruik dit als de wachtzin kwijt is. Elke beheerder ziet deze actie in het auditlog.",
+    "confirm": "Gegevens resetten"
+  },
+  "passphrase": {
+    "title": "Wachtzin van de verzegeling wijzigen",
+    "description": "De hoofdsleutel verandert niet; alleen de wachtzin die hem opent.",
+    "confirm": "Wachtzin wijzigen"
+  },
+  "settings": {
+    "title": "Instellingen van de verzegeling",
+    "description": "Deze instellingen wijzigen terwijl de verzegeling aan staat vraagt de wachtzin of de herstelsleutel.",
+    "confirm": "Instellingen opslaan",
+    "peerHandover": "Herstarte clusternodes",
+    "peerAutomatic": "Automatisch ontzegelen vanaf een draaiende node",
+    "peerPairing": "Vraag de koppelcode van de node",
+    "peerTradeOff": "Automatisch is handig, maar iedereen met MCHARBOR_SECRET en schrijftoegang tot de database kan de sleutel verkrijgen.",
+    "reset": "Gegevens resetten zonder wachtzin",
+    "resetAllowed": "Toegestaan terwijl ontzegeld",
+    "resetDisallowed": "Niet toegestaan",
+    "resetTradeOff": "Toegestaan is de belangrijkste weg terug na een verloren wachtzin. Het laat een beheerder met step-up de verzegeling ook zonder wachtzin wijzigen."
+  },
+  "stepUp": {
+    "title": "Bevestig dat jij het bent",
+    "description": "Wijzigingen aan de verzegeling vragen je wachtwoord of authenticatiecode. De bevestiging geldt vijf minuten.",
+    "password": "Wachtwoord",
+    "totp": "Authenticatiecode",
+    "submit": "Bevestigen"
+  },
+  "panel": {
+    "title": "Kluisverzegeling",
+    "intro": "Met de verzegeling aan wordt de hoofdsleutel nooit onversleuteld opgeslagen. McHarbor draait na een herstart gewoon door, maar opgeslagen geheimen blijven vergrendeld tot iemand ontzegelt.",
+    "loadFailed": "De status van de kluisverzegeling kon niet worden geladen",
+    "status": "Verzegeling",
+    "mode": "Ontgrendeld met",
+    "recoveryKey": "Herstelsleutel",
+    "recoveryKeySet": "Ingesteld",
+    "recoveryKeyNone": "Geen",
+    "failedAttempts": "Mislukte pogingen",
+    "envelope": "{{kind}}: gemaakt {{created}}, laatst gebruikt {{used}}",
+    "never": "nooit",
+    "offDescription": "De verzegeling staat uit. De hoofdsleutel komt uit ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key of de datamap.",
+    "sharesOf": "{{threshold}} van {{count}} sleuteldelen"
+  },
+  "state": {
+    "disabled": "Uit",
+    "sealed": "Verzegeld",
+    "unsealed": "Ontzegeld"
+  },
+  "mode": {
+    "passphrase": "Wachtzin",
+    "shamir": "Sleuteldelen"
+  },
+  "kind": {
+    "passphrase": "Wachtzin",
+    "recovery": "Herstelsleutel",
+    "shamir": "Sleuteldelen",
+    "auto_file": "Bestand voor automatisch ontzegelen"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE of /run/secrets/mcharbor_master_key staat nog op deze node. Die opent niets actueels, alleen back-ups van voor de verzegeling. Verwijder hem.",
+    "keyFile": "Het oude hoofdsleutelbestand staat nog in de datamap. Verwijder het.",
+    "currentKey": "De HUIDIGE hoofdsleutel staat onversleuteld op deze node, dus wie dat bestand of die variabele heeft, opent elk geheim. Verwijder hem nu.",
+    "previousMaster": "De hoofdsleutel van voor de verzegeling wordt nog bewaard, zodat oudere waarden leesbaar blijven tot ze opnieuw versleuteld zijn.",
+    "dsn": "De verbindingsstring van de database wordt beschermd door een sleutel in de datamap, buiten de verzegeling. Gebruik MCHARBOR_DB_DSN_FILE om hem uit de datamap te houden.",
+    "autoUnchecked": "Op Windows controleert McHarbor niet wie het bestand voor automatisch ontzegelen kan lezen. Beperk de toegang zelf.",
+    "auto": {
+      "missing": "Het bestand voor automatisch ontzegelen bestaat niet.",
+      "not_a_file": "Het pad voor automatisch ontzegelen is geen bestand.",
+      "world_readable": "Iedereen op de host kan het bestand lezen. Zet de modus op 0400.",
+      "wrong_owner": "Het bestand is van een andere gebruiker.",
+      "inside_data_dir": "Het bestand staat in de datamap, naast de gegevens die het beschermt. Verplaats het.",
+      "unreadable": "McHarbor kan het bestand niet lezen.",
+      "malformed": "Het bestand voor automatisch ontzegelen is niet geldig.",
+      "stale_seal": "Het bestand hoort bij een oudere verzegeling. Maak een nieuw bestand.",
+      "revoked": "De sleutel in het bestand is ingetrokken.",
+      "does_not_open": "Het bestand opent de verzegeling niet."
+    },
+    "autoTitle": "Deze node heeft zichzelf bij de laatste start niet ontzegeld"
+  },
+  "actions": {
+    "enable": "Verzegeling aanzetten",
+    "passphrase": "Wachtzin wijzigen",
+    "sealNow": "Nu verzegelen",
+    "reset": "Gegevens resetten",
+    "disable": "Verzegeling uitzetten",
+    "settings": "Instellingen",
+    "reshare": "Sleuteldelen vernieuwen",
+    "rekey": "Hoofdsleutel vervangen"
+  },
+  "reshare": {
+    "title": "Sleuteldelen vernieuwen of de manier van openen wijzigen",
+    "description": "Alle bestaande sleuteldelen, of de wachtzin, werken daarna niet meer. De hoofdsleutel, de herstelsleutel en de bestanden voor automatisch ontzegelen blijven geldig.",
+    "confirm": "Vernieuwen"
+  },
+  "rekey": {
+    "title": "Hoofdsleutel vervangen",
+    "description": "Gebruik dit als een oude wachtzin of sleutel én een kopie van de database gelekt kunnen zijn. Elke wachtzin, elk sleuteldeel, de herstelsleutel en elk bestand voor automatisch ontzegelen worden vervangen, en alle geheimen worden opnieuw versleuteld.",
+    "warning": "Nodes met een bestand voor automatisch ontzegelen blijven na een herstart verzegeld tot ze hun nieuwe bestand hebben.",
+    "confirm": "Sleutel vervangen"
+  },
+  "autoUnseal": {
+    "title": "Sleutels voor automatisch ontzegelen",
+    "intro": "Een node met zo'n bestand ontzegelt zichzelf bij het starten. De verzegeling is dan zo veilig als de plek waar het bestand staat.",
+    "empty": "Geen enkele node kan zichzelf ontzegelen.",
+    "add": "Sleutel toevoegen",
+    "created": "Gemaakt {{created}}, laatst gebruikt {{used}}",
+    "revoke": "Intrekken",
+    "createTitle": "Sleutel voor automatisch ontzegelen toevoegen",
+    "createDescription": "Maak één sleutel per node, zodat u ze afzonderlijk kunt intrekken.",
+    "label": "Naam",
+    "labelPlaceholder": "Bijvoorbeeld de naam van de node",
+    "createConfirm": "Toevoegen",
+    "revokeTitle": "Sleutel {{label}} intrekken?",
+    "revokeDescription": "Een node met dit bestand blijft na de volgende herstart verzegeld tot iemand hem ontzegelt.",
+    "revokeConfirm": "Sleutel intrekken"
+  },
+  "nodes": {
+    "title": "Nodes",
+    "self": "deze node",
+    "stopped": "Draait niet",
+    "handover": "Sleutel overdragen",
+    "handoverTitle": "Node {{node}} ontzegelen?",
+    "handoverDescription": "Deze node geeft zijn sleutel versleuteld door aan {{node}}. Lees de koppelcode op de ontzegelpagina van die node en controleer hem voordat u verdergaat.",
+    "code": "Koppelcode",
+    "confirm": "Overdragen",
+    "yours": "Koppelcode van deze node: {{code}}"
+  }
+}

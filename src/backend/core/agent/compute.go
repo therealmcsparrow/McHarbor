@@ -563,8 +563,8 @@ func requireNetSuccess(reply *WSMessage, what string) error {
 
 // ImageFetch downloads and verifies an image on the host, reporting progress.
 //
-// onProgress is called from a dedicated goroutine whose lifetime is bounded by
-// this call, so it stops when the fetch does.
+// onProgress is called from a goroutine joined before this call returns, after
+// every frame queued ahead of the reply has been delivered.
 func (t *AgentTransport) ImageFetch(
 	ctx context.Context,
 	payload ComputeImagePayload,
@@ -606,20 +606,38 @@ func (t *AgentTransport) ImageFetch(
 		return nil, fmt.Errorf("%w: sending image fetch: %w", ErrAgentSend, err)
 	}
 
-	// The progress pump stops when this function returns, via done. Every
-	// goroutine gets a stop path.
-	done := make(chan struct{})
-	defer close(done)
 	if onProgress != nil {
+		deliver := func(msg *WSMessage) {
+			if msg != nil && msg.ComputeImage != nil {
+				onProgress(msg.ComputeImage)
+			}
+		}
+		done := make(chan struct{})
+		stopped := make(chan struct{})
+		// goroutine lifecycle: ends when this call returns and closes done.
 		go func() {
+			defer close(stopped)
 			for {
 				select {
 				case <-done:
 					return
 				case msg := <-progressCh:
-					if msg != nil && msg.ComputeImage != nil {
-						onProgress(msg.ComputeImage)
-					}
+					deliver(msg)
+				}
+			}
+		}()
+		// The read loop queues a progress frame before the reply that follows it, so
+		// draining after the pump stops hands over every frame that preceded the reply,
+		// and onProgress is never called once this call has returned.
+		defer func() {
+			close(done)
+			<-stopped
+			for {
+				select {
+				case msg := <-progressCh:
+					deliver(msg)
+				default:
+					return
 				}
 			}
 		}()

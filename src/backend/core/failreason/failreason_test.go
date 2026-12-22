@@ -12,6 +12,7 @@ import (
 // Compose prints its progress first and the daemon's refusal last; the operator
 // needs the refusal, not "Container hass-otbr Creating".
 func TestOfPicksTheDaemonsAnswerOverComposeProgress(t *testing.T) {
+	//nolint:revive // the text docker compose prints, kept as it is
 	err := errors.New("starting stack:  Network hass-otbr_default  Creating\n Container hass-otbr  Creating\nError response from daemon: error gathering device information while adding custom device \"/dev/ttyUSB0\": no such file or directory\n Container hass-otbr  Removed\n")
 	got := Of(err)
 	want := `Error response from daemon: error gathering device information while adding custom device "/dev/ttyUSB0": no such file or directory`

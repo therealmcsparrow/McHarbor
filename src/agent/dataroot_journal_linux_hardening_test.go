@@ -117,7 +117,7 @@ func TestRollbackLeavesATargetTheCopyDidNotCreate(t *testing.T) {
 	if opErr == nil || opErr.Code != dataRootCodeTargetExists {
 		t.Fatalf("copy over a folder created in the race = %+v, want %s", opErr, dataRootCodeTargetExists)
 	}
-	if j, _, _ := s.readJournal(testRef); j.Created {
+	if j, _, err := s.readJournal(testRef); err != nil || j.Created {
 		t.Fatal("the journal claims a target the copy did not create")
 	}
 	mustOp(t, s, OpRollback, testRef)
@@ -241,7 +241,7 @@ func TestCopyResumesItsOwnEmptyTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustOp(t, s, OpCopy, copyBody(f))
-	if j, _, _ := s.readJournal(testRef); j.Phase != PhaseCopied || !j.Created {
+	if j, _, err := s.readJournal(testRef); err != nil || j.Phase != PhaseCopied || !j.Created {
 		t.Fatalf("journal after the resumed copy %+v", j)
 	}
 }

@@ -235,6 +235,9 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 			if ringTables[lower] && !inArtifact[lower] && !keepRing {
 				clearOnly = append(clearOnly, name)
 			}
+			if sealTables[lower] && !inArtifact[lower] {
+				clearOnly = append(clearOnly, name)
+			}
 		}
 	}
 	var reenc *reencrypter
@@ -245,7 +248,7 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 		if err != nil {
 			return res, err
 		}
-		r, err := newReencrypter(blobs[KeyEncryption], plan.backupRing, t.EncryptionKey, toRing)
+		r, err := newReencrypter(blobs[KeyEncryption], plan.backupPrevious, plan.backupRing, t.EncryptionKey, toRing)
 		if err != nil {
 			return res, err
 		}
@@ -361,7 +364,12 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 	}
 
 	j := journal{ID: intent.ID, Phase: phaseCommitting, RestoresKeys: plan.RestoresKeys, RestoresSecret: plan.RestoresSecret,
-		RestoresFiles: plan.RestoresFiles, OldKey: base64.StdEncoding.EncodeToString(t.EncryptionKey)}
+		RestoresFiles: plan.RestoresFiles, SealsTarget: plan.SealsTarget}
+	// The old key only re-opens database.json. A sealed instance keeps that under the boot key, and its
+	// master must not be written to the journal.
+	if !t.Sealed {
+		j.OldKey = base64.StdEncoding.EncodeToString(t.EncryptionKey)
+	}
 	if err := writeJournal(t.DataDir, j); err != nil {
 		return res, err
 	}

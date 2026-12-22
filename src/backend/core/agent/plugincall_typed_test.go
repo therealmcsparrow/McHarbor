@@ -26,6 +26,8 @@ import (
 // caller's cancellation is what ends it.
 type familyAgent struct {
 	fail bool
+	// burst sends the progress frames and the reply back to back, with no pause between.
+	burst bool
 
 	mu      sync.Mutex
 	frames  [][]byte
@@ -135,8 +137,9 @@ func (a *familyAgent) serve(t *testing.T) *httptest.Server {
 						return
 					}
 				}
-				// Lets the typed fetch's pump, which does not drain, hand both frames over.
-				time.Sleep(50 * time.Millisecond)
+				if !a.burst {
+					time.Sleep(50 * time.Millisecond)
+				}
 			}
 			out := a.reply(msg)
 			a.mu.Lock()
@@ -391,8 +394,7 @@ func TestCallStreamsImageProgressLikeTheTypedFetch(t *testing.T) {
 	defer cancel()
 	tr, agent := dialFamilyAgent(t, "2026.09.01", false)
 
-	// The typed fetch calls onProgress from its own pump goroutine, which is not joined before
-	// ImageFetch returns, so typed is shared with that goroutine and read only under mu.
+	// onProgress runs on the fetch's pump goroutine, so typed is shared with it and read under mu.
 	var mu sync.Mutex
 	var typed []string
 	if _, err := tr.ImageFetch(ctx, typedFetch, func(p *ComputeImagePayload) {
@@ -560,5 +562,31 @@ func TestCallStripsWhatTheTypedCallsNeverSend(t *testing.T) {
 	}
 	if string(sentPool["operation"]) != `"stats"` {
 		t.Errorf("pool operation on the wire = %s, want the host's stats", sentPool["operation"])
+	}
+}
+
+// TestImageFetchDeliversEveryQueuedProgressFrame pins the drain: with the callback stalled on
+// the first frame, the reply and the rest of the burst arrive while the pump is busy, and
+// ImageFetch must still hand every frame over before it returns.
+func TestImageFetchDeliversEveryQueuedProgressFrame(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tr, agent := dialFamilyAgent(t, "2026.09.01", false)
+	agent.burst = true
+
+	release := make(chan struct{})
+	time.AfterFunc(150*time.Millisecond, func() { close(release) })
+	var got []int
+	if _, err := tr.ImageFetch(ctx, typedFetch, func(p *ComputeImagePayload) {
+		if len(got) == 0 {
+			<-release
+		}
+		got = append(got, p.Percent)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// got is read without a lock: ImageFetch joined the pump, which is what this test holds.
+	if len(got) != 2 || got[0] != 30 || got[1] != 70 {
+		t.Fatalf("progress delivered before ImageFetch returned = %v, want [30 70]", got)
 	}
 }

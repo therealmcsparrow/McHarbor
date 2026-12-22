@@ -175,7 +175,15 @@ func (t *AgentTransport) awaitCancelledCompose(w *composeWaiter, emit func(strin
 		case chunk := <-w.output:
 			emit(chunk)
 		case <-w.result:
-			return
+			// Both channels can be ready at once; the output queued before the result still goes out.
+			for {
+				select {
+				case chunk := <-w.output:
+					emit(chunk)
+				default:
+					return
+				}
+			}
 		case <-timer.C:
 			t.logger.Warn("agent did not confirm a cancelled compose run", "env", t.conn.EnvID)
 			return
@@ -810,17 +818,20 @@ type AgentTransport struct {
 	// computeStreams carries progress frames for long agent operations
 	// (image fetch, clone, migration) to whoever is showing the progress
 	// dialog.
-	computeStreams      map[string]chan *WSMessage
-	hostLogWaiters      map[string]chan *WSMessage
-	hostOSInfoWaiters   map[string]chan *WSMessage
-	hostUpdateWaiters   map[string]chan *WSMessage
-	hostServiceWaiters  map[string]chan *WSMessage
-	hostLinkWaiters     map[string]chan *WSMessage
-	hostTerminalWaiters map[string]chan *WSMessage
-	transferWaiters     map[string]chan *WSMessage
-	agentUpdateWaiters  map[string]chan *WSMessage
-	transferDiagnostics map[string]*TransferAuthDiagnostic
-	transferReceivers   map[string]*TransferReceiverMarker
+	computeStreams     map[string]chan *WSMessage
+	hostLogWaiters     map[string]chan *WSMessage
+	hostOSInfoWaiters  map[string]chan *WSMessage
+	hostUpdateWaiters  map[string]chan *WSMessage
+	hostServiceWaiters map[string]chan *WSMessage
+	tokenRotateWaiters map[string]chan *WSMessage
+	// sealedStorageWaiters serves sealed_storage_setup and sealed_storage_status replies.
+	sealedStorageWaiters map[string]chan *WSMessage
+	hostLinkWaiters      map[string]chan *WSMessage
+	hostTerminalWaiters  map[string]chan *WSMessage
+	transferWaiters      map[string]chan *WSMessage
+	agentUpdateWaiters   map[string]chan *WSMessage
+	transferDiagnostics  map[string]*TransferAuthDiagnostic
+	transferReceivers    map[string]*TransferReceiverMarker
 	// relayTaps routes frames for sessions another node runs through this
 	// connection to that node's relay instead of to the maps above.
 	relayTaps map[string]RelayTap
@@ -844,32 +855,34 @@ type AgentTransport struct {
 // NewAgentTransport creates a new transport for the given agent connection.
 func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger, opts ...TransportOption) *AgentTransport {
 	t := &AgentTransport{
-		conn:                conn,
-		db:                  db,
-		pending:             make(map[string]*pendingReq),
-		execSessions:        make(map[string]*ExecSession),
-		composeWaiters:      make(map[string]*composeWaiter),
-		buildxWaiters:       make(map[string]*buildxWaiter),
-		dataRootWaiters:     make(map[string]*dataRootWaiter),
-		hostStatsWaiters:    make(map[string]chan *WSMessage),
-		pruneWaiters:        make(map[string]chan *WSMessage),
-		snapshotWaiters:     make(map[string]chan *WSMessage),
-		computeWaiters:      make(map[string]chan *WSMessage),
-		consoleSessions:     make(map[string]*ConsoleSession),
-		computeStreams:      make(map[string]chan *WSMessage),
-		hostLogWaiters:      make(map[string]chan *WSMessage),
-		hostOSInfoWaiters:   make(map[string]chan *WSMessage),
-		hostUpdateWaiters:   make(map[string]chan *WSMessage),
-		hostServiceWaiters:  make(map[string]chan *WSMessage),
-		hostLinkWaiters:     make(map[string]chan *WSMessage),
-		hostTerminalWaiters: make(map[string]chan *WSMessage),
-		transferWaiters:     make(map[string]chan *WSMessage),
-		agentUpdateWaiters:  make(map[string]chan *WSMessage),
-		transferDiagnostics: make(map[string]*TransferAuthDiagnostic),
-		transferReceivers:   make(map[string]*TransferReceiverMarker),
-		relayTaps:           make(map[string]RelayTap),
-		logger:              logger,
-		done:                make(chan struct{}),
+		conn:                 conn,
+		db:                   db,
+		pending:              make(map[string]*pendingReq),
+		execSessions:         make(map[string]*ExecSession),
+		composeWaiters:       make(map[string]*composeWaiter),
+		buildxWaiters:        make(map[string]*buildxWaiter),
+		dataRootWaiters:      make(map[string]*dataRootWaiter),
+		hostStatsWaiters:     make(map[string]chan *WSMessage),
+		pruneWaiters:         make(map[string]chan *WSMessage),
+		snapshotWaiters:      make(map[string]chan *WSMessage),
+		computeWaiters:       make(map[string]chan *WSMessage),
+		consoleSessions:      make(map[string]*ConsoleSession),
+		computeStreams:       make(map[string]chan *WSMessage),
+		hostLogWaiters:       make(map[string]chan *WSMessage),
+		hostOSInfoWaiters:    make(map[string]chan *WSMessage),
+		hostUpdateWaiters:    make(map[string]chan *WSMessage),
+		hostServiceWaiters:   make(map[string]chan *WSMessage),
+		tokenRotateWaiters:   make(map[string]chan *WSMessage),
+		sealedStorageWaiters: make(map[string]chan *WSMessage),
+		hostLinkWaiters:      make(map[string]chan *WSMessage),
+		hostTerminalWaiters:  make(map[string]chan *WSMessage),
+		transferWaiters:      make(map[string]chan *WSMessage),
+		agentUpdateWaiters:   make(map[string]chan *WSMessage),
+		transferDiagnostics:  make(map[string]*TransferAuthDiagnostic),
+		transferReceivers:    make(map[string]*TransferReceiverMarker),
+		relayTaps:            make(map[string]RelayTap),
+		logger:               logger,
+		done:                 make(chan struct{}),
 	}
 	for _, opt := range opts {
 		opt(t)
@@ -2092,6 +2105,24 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 				case ch <- &msg:
 				default:
 					t.logger.Warn("agent host service response dropped", "id", msg.ID)
+				}
+			}
+
+		case MsgTokenRotateResponse:
+			t.deliverTokenRotate(&msg)
+
+		case MsgSealedStorageSetupResult, MsgSealedStorageStatusResult:
+			if msg.SealedStorage == nil {
+				continue
+			}
+			t.mu.Lock()
+			ch := t.sealedStorageWaiters[msg.ID]
+			t.mu.Unlock()
+			if ch != nil {
+				select {
+				case ch <- &msg:
+				default:
+					t.logger.Warn("agent sealed storage reply dropped", "id", msg.ID)
 				}
 			}
 

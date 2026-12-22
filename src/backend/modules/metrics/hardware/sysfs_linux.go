@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -65,7 +66,7 @@ func readInventory(ctx context.Context) Inventory {
 	interfaceByPCI, offBusNICs, netOK := readNetInterfaces()
 
 	gpus, nics, pciOK := readPCIDevices(interfaceByPCI)
-	adapters := append(nics, offBusNICs...)
+	adapters := slices.Concat(nics, offBusNICs)
 	adapters = append(adapters, unseenVMBusNICs(adapters)...)
 
 	inv.GPUs = gpus

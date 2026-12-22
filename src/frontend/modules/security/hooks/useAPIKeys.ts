@@ -34,6 +34,8 @@ export type APIKey = {
   ephemeral: boolean;
   /** Refuses Bearer-only requests: each must be HMAC-signed with the key's signing secret. */
   requireSignedRequests: boolean;
+  /** Owned by a service principal: never edited or rotated, only replaced on the principal's page. */
+  servicePrincipal?: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
   isActive: boolean;

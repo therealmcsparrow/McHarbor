@@ -229,30 +229,30 @@ func (t *RootTree) Resolve(containerPath string) (string, error) {
 // following symlinks as the container would, strictly confined to the root. When
 // create is set the missing directories are made; otherwise present reports whether
 // the directory exists. A parent that is not a directory is ErrUnsafeArchive.
-func (t *RootTree) parentDir(rel string, create bool) (real string, present bool, err error) {
+func (t *RootTree) parentDir(rel string, create bool) (hostPath string, present bool, err error) {
 	dir := path.Dir(rel)
 	if dir == "." {
 		return t.root, true, nil
 	}
-	real, err = t.resolve("/"+dir, true)
+	hostPath, err = t.resolve("/"+dir, true)
 	if err != nil {
 		return "", false, err
 	}
 	if create {
-		if err := t.mkdirAll(real); err != nil {
+		if err := t.mkdirAll(hostPath); err != nil {
 			return "", false, err
 		}
 	}
-	info, err := os.Lstat(real)
+	info, err := os.Lstat(hostPath)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		return real, false, nil
+		return hostPath, false, nil
 	case err != nil:
 		return "", false, fmt.Errorf("lxc: reading %s: %w", dir, err)
 	case !info.IsDir():
 		return "", false, fmt.Errorf("%w: %s lies beneath the non-directory %s", ErrUnsafeArchive, rel, dir)
 	}
-	return real, true, nil
+	return hostPath, true, nil
 }
 
 // resolve is Resolve with an optional strict mode in which a ".." that would climb
@@ -312,21 +312,21 @@ func splitPath(p string) []string { return strings.Split(filepath.ToSlash(p), "/
 
 // Exists reports whether containerPath resolves to something inside the rootfs.
 func (t *RootTree) Exists(containerPath string) bool {
-	real, err := t.Resolve(containerPath)
+	hostPath, err := t.Resolve(containerPath)
 	if err != nil {
 		return false
 	}
-	_, err = os.Lstat(real)
+	_, err = os.Lstat(hostPath)
 	return err == nil
 }
 
 // ReadFile reads a regular file, at most limit bytes of it; a missing file reads as "".
 func (t *RootTree) ReadFile(containerPath string, limit int64) (string, error) {
-	real, err := t.Resolve(containerPath)
+	hostPath, err := t.Resolve(containerPath)
 	if err != nil {
 		return "", err
 	}
-	file, err := os.OpenFile(real, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	file, err := os.OpenFile(hostPath, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
@@ -348,11 +348,11 @@ func (t *RootTree) ReadFile(containerPath string, limit int64) (string, error) {
 // WriteFile creates a regular file, replacing whatever was at the final component,
 // and makes its missing parents. Everything is owned by the container's root.
 func (t *RootTree) WriteFile(containerPath, content string, mode os.FileMode) error {
-	real, err := t.prepare(containerPath)
+	hostPath, err := t.prepare(containerPath)
 	if err != nil {
 		return err
 	}
-	file, err := os.OpenFile(real, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+	file, err := os.OpenFile(hostPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
 		return fmt.Errorf("lxc: creating %s: %w", containerPath, err)
 	}
@@ -361,10 +361,10 @@ func (t *RootTree) WriteFile(containerPath, content string, mode os.FileMode) er
 	if writeErr != nil || closeErr != nil {
 		return fmt.Errorf("lxc: writing %s: %w", containerPath, errors.Join(writeErr, closeErr))
 	}
-	if err := t.own(real); err != nil {
+	if err := t.own(hostPath); err != nil {
 		return err
 	}
-	if err := os.Chmod(real, mode); err != nil {
+	if err := os.Chmod(hostPath, mode); err != nil {
 		return fmt.Errorf("lxc: setting the mode of %s: %w", containerPath, err)
 	}
 	return nil
@@ -372,17 +372,17 @@ func (t *RootTree) WriteFile(containerPath, content string, mode os.FileMode) er
 
 // Symlink creates a symlink at containerPath, replacing whatever was at it.
 func (t *RootTree) Symlink(containerPath, target string) error {
-	real, err := t.prepare(containerPath)
+	hostPath, err := t.prepare(containerPath)
 	if err != nil {
 		return err
 	}
 	if SymlinkEscapes(strings.TrimPrefix(containerPath, "/"), target) {
 		return fmt.Errorf("%w: symlink %s -> %s points outside the rootfs", ErrUnsafeArchive, containerPath, target)
 	}
-	if err := os.Symlink(target, real); err != nil {
+	if err := os.Symlink(target, hostPath); err != nil {
 		return fmt.Errorf("lxc: creating symlink %s: %w", containerPath, err)
 	}
-	return t.own(real)
+	return t.own(hostPath)
 }
 
 // prepare resolves the parent of containerPath, creates what is missing, removes
@@ -399,24 +399,24 @@ func (t *RootTree) prepare(containerPath string) (string, error) {
 	if err := t.mkdirAll(parent); err != nil {
 		return "", err
 	}
-	real := filepath.Join(parent, path.Base(clean))
-	if info, err := os.Lstat(real); err == nil {
+	hostPath := filepath.Join(parent, path.Base(clean))
+	if info, err := os.Lstat(hostPath); err == nil {
 		if info.IsDir() {
 			return "", fmt.Errorf("%w: %s is a directory", ErrUnsafeArchive, containerPath)
 		}
-		if err := os.Remove(real); err != nil {
+		if err := os.Remove(hostPath); err != nil {
 			return "", fmt.Errorf("lxc: replacing %s: %w", containerPath, err)
 		}
 	}
-	return real, nil
+	return hostPath, nil
 }
 
-// mkdirAll creates the directories between the rootfs and real, which Resolve
+// mkdirAll creates the directories between the rootfs and hostPath, which Resolve
 // already confined to it.
-func (t *RootTree) mkdirAll(real string) error {
-	rel, err := filepath.Rel(t.root, real)
+func (t *RootTree) mkdirAll(hostPath string) error {
+	rel, err := filepath.Rel(t.root, hostPath)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return fmt.Errorf("%w: %s is outside the rootfs", ErrUnsafeArchive, real)
+		return fmt.Errorf("%w: %s is outside the rootfs", ErrUnsafeArchive, hostPath)
 	}
 	current := t.root
 	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
@@ -437,7 +437,7 @@ func (t *RootTree) mkdirAll(real string) error {
 	return nil
 }
 
-func (t *RootTree) own(real string) error {
+func (t *RootTree) own(hostPath string) error {
 	uid, err := t.shift.UID(0)
 	if err != nil {
 		return err
@@ -446,8 +446,8 @@ func (t *RootTree) own(real string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Lchown(real, uid, gid); err != nil {
-		return fmt.Errorf("lxc: owning %s: %w", real, err)
+	if err := os.Lchown(hostPath, uid, gid); err != nil {
+		return fmt.Errorf("lxc: owning %s: %w", hostPath, err)
 	}
 	return nil
 }

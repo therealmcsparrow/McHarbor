@@ -18,7 +18,7 @@ const (
 
 // scimMessages holds the six translations of every code above.
 var scimMessages = i18n.Messages{
-	i18n.EN: {
+	i18n.EN: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Invalid SCIM filter",
 		ErrSCIMTokenInvalid:      "Invalid SCIM token",
 		MsgSCIMEndpointRemoved:   "SCIM endpoint removed",
@@ -26,7 +26,7 @@ var scimMessages = i18n.Messages{
 		ErrSCIMEndpointNameTaken: "That SCIM endpoint name is already taken",
 		MsgSCIMSynced:            "SCIM synchronization complete",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Ongeldig SCIM-filter",
 		ErrSCIMTokenInvalid:      "Ongeldig SCIM-token",
 		MsgSCIMEndpointRemoved:   "SCIM-eindpunt verwijderd",
@@ -34,7 +34,7 @@ var scimMessages = i18n.Messages{
 		ErrSCIMEndpointNameTaken: "Die naam voor het SCIM-eindpunt is al in gebruik",
 		MsgSCIMSynced:            "SCIM-synchronisatie voltooid",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Ungültiger SCIM-Filter",
 		ErrSCIMTokenInvalid:      "Ungültiges SCIM-Token",
 		MsgSCIMEndpointRemoved:   "SCIM-Endpunkt entfernt",
@@ -42,7 +42,7 @@ var scimMessages = i18n.Messages{
 		ErrSCIMEndpointNameTaken: "Dieser Name für den SCIM-Endpunkt ist bereits vergeben",
 		MsgSCIMSynced:            "SCIM-Synchronisierung abgeschlossen",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Filtro SCIM no válido",
 		ErrSCIMTokenInvalid:      "Token SCIM no válido",
 		MsgSCIMEndpointRemoved:   "Punto de conexión SCIM eliminado",
@@ -50,7 +50,7 @@ var scimMessages = i18n.Messages{
 		ErrSCIMEndpointNameTaken: "Ese nombre de punto de conexión SCIM ya está en uso",
 		MsgSCIMSynced:            "Sincronización SCIM completada",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Filtre SCIM invalide",
 		ErrSCIMTokenInvalid:      "Jeton SCIM invalide",
 		MsgSCIMEndpointRemoved:   "Point de terminaison SCIM supprimé",
@@ -58,7 +58,7 @@ var scimMessages = i18n.Messages{
 		ErrSCIMEndpointNameTaken: "Ce nom de point de terminaison SCIM est déjà utilisé",
 		MsgSCIMSynced:            "Synchronisation SCIM terminée",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrSCIMFilterInvalid:     "Filtro SCIM inválido",
 		ErrSCIMTokenInvalid:      "Token SCIM inválido",
 		MsgSCIMEndpointRemoved:   "Ponto final SCIM removido",

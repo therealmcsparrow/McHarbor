@@ -115,6 +115,19 @@ const (
 	MsgHostServiceRequest  = "host_service_request"  // Server->Agent: one systemd operation
 	MsgHostServiceResponse = "host_service_response" // Agent->Server: its result
 
+	// Agent token rotation: the agent stores the new token before it answers, and McHarbor accepts both
+	// tokens until then. Needs CapabilityTokenRotate.
+	MsgTokenRotateRequest  = "token_rotate_request"  //nolint:gosec // G101: a message name, not a credential. Server->Agent: store this token
+	MsgTokenRotateResponse = "token_rotate_response" // Agent->Server: stored, or why not
+
+	// Sealed secret storage on the host: set up the TPM-unlocked LUKS2 root the
+	// sealed volumes live under, or report its real state. Native Linux agents
+	// only; any other agent answers with ErrorCode "unsupported".
+	MsgSealedStorageSetup        = "sealed_storage_setup"         // Server->Agent: run the embedded setup script
+	MsgSealedStorageSetupResult  = "sealed_storage_setup_result"  // Agent->Server: {ok, error}
+	MsgSealedStorageStatus       = "sealed_storage_status"        // Server->Agent: read the sealed root's state
+	MsgSealedStorageStatusResult = "sealed_storage_status_result" // Agent->Server: what the host reports
+
 	// Host links: an operator-named macvlan child on the host itself, so the
 	// host can reach guests and containers on a macvlan network. One pair
 	// carries ensure and remove, selected by HostLinkPayload.Op.
@@ -570,6 +583,7 @@ type WSMessage struct {
 	HostUpdate      *HostUpdatePayload         `json:"hostUpdate,omitempty"`
 	HostUpdateChunk *HostUpdateChunkPayload    `json:"hostUpdateChunk,omitempty"`
 	HostService     *HostServicePayload        `json:"hostService,omitempty"`
+	SealedStorage   *SealedStoragePayload      `json:"sealedStorage,omitempty"`
 	HostLink        *HostLinkPayload           `json:"hostLink,omitempty"`
 	AgentUpdate     *AgentUpdatePayload        `json:"agentUpdate,omitempty"`
 	Offline         *OfflineBatchPayload       `json:"offline,omitempty"`
@@ -586,7 +600,24 @@ type WSMessage struct {
 	Buildx          *BuildxPayload             `json:"buildx,omitempty"`
 	Podman          *PodmanPayload             `json:"podman,omitempty"`
 	DataRoot        *DataRootPayload           `json:"dataRoot,omitempty"`
+	TokenRotate     *TokenRotatePayload        `json:"tokenRotate,omitempty"`
 }
+
+// TokenRotatePayload carries a new agent token to the agent, and its answer back without the token.
+type TokenRotatePayload struct {
+	Token     string `json:"token,omitempty"`
+	Success   bool   `json:"success,omitempty"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// TokenRotatePayload.ErrorCode values. With the first two the agent changed nothing; after "failed" it may
+// have stored the token, so McHarbor keeps accepting both.
+const (
+	TokenRotateErrUnsupported   = "unsupported"
+	TokenRotateErrNotPersistent = "not_persistent"
+	TokenRotateErrFailed        = "failed"
+)
 
 // ComposePayload carries an agent-side docker compose command.
 type ComposePayload struct {
@@ -739,6 +770,8 @@ const (
 	// CapabilityDataRootMove: copy, verify, seal, delete, rollback and journal are served, so
 	// later data-root work gates on this report instead of another core/agent constant.
 	CapabilityDataRootMove = "data_root_move"
+	// CapabilityTokenRotate: the agent can store a new token sent over its own connection.
+	CapabilityTokenRotate = "token_rotate"
 )
 
 // TransferPayload carries direct agent-to-agent transfer control metadata.
@@ -3005,4 +3038,42 @@ type CTProcess struct {
 	Command     string  `json:"command,omitempty"`
 	CPUPercent  float64 `json:"cpuPercent,omitempty"`
 	MemoryBytes int64   `json:"memoryBytes,omitempty"`
+}
+
+// SealedStorageCapability is the AuthPayload.Capabilities entry a native Linux
+// agent on a systemd host sends when it can set up and verify sealed storage.
+const SealedStorageCapability = "sealed_storage"
+
+// SealedStorageErrUnsupported is the ErrorCode of an agent that cannot touch
+// the host: a containerised agent, a host without systemd, or not Linux.
+const SealedStorageErrUnsupported = "unsupported"
+
+// SealedStorageErrInvalid is the ErrorCode of a root or size the agent refused.
+const SealedStorageErrInvalid = "invalid"
+
+// SealedStorageErrBusy is the ErrorCode of a setup refused because another one is still running
+// on the host: two runs at once could rebuild the image under each other.
+const SealedStorageErrBusy = "busy"
+
+// SealedStoragePayload carries both sealed storage messages. A setup request
+// sets Root and SizeBytes and is answered with OK or Error; a status request
+// sets Root and is answered with the checks, each read from the host itself.
+type SealedStoragePayload struct {
+	Root      string `json:"root"`
+	SizeBytes int64  `json:"sizeBytes,omitempty"`
+	OK        bool   `json:"ok,omitempty"`
+	Error     string `json:"error,omitempty"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	// TPM2Present is a TPM 2.0 device the host can enrol against.
+	TPM2Present bool `json:"tpm2Present,omitempty"`
+	// LUKSOpen is the sealed root's LUKS2 image opened as its dm-crypt device.
+	LUKSOpen bool `json:"luksOpen,omitempty"`
+	// TPMKeyslot is a systemd-tpm2 token enrolled in that image's header.
+	TPMKeyslot bool `json:"tpmKeyslot,omitempty"`
+	// Mounted is that dm-crypt device mounted at Root.
+	Mounted bool `json:"mounted,omitempty"`
+	// BeforeDocker is Root's mount unit ordered before docker.service.
+	BeforeDocker bool `json:"beforeDocker,omitempty"`
+	// Marker is the setup script's marker file present at Root.
+	Marker bool `json:"marker,omitempty"`
 }

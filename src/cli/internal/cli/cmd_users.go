@@ -104,6 +104,7 @@ func addUserCommands(root *cobra.Command, g *globals) {
 	}
 	signIns.Flags().IntVar(&signInLimit, "limit", 25, "newest sign-ins to show (1-1000)")
 	u.AddCommand(signIns)
+	u.AddCommand(userPasskeysCommand(g))
 	var env, stack string
 	assign := &cobra.Command{
 		Use: "assign-role <user-id> <role-id>", Short: "Give a user a role, globally or scoped to an environment or stack", Args: cobra.ExactArgs(2),

@@ -9,7 +9,7 @@ import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import { ErrorState } from '@resources/components/ui/ErrorState';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { Label } from '@resources/components/ui/Label';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Skeleton } from '@resources/components/ui/Skeleton';
@@ -71,13 +71,7 @@ function DeleteCopyDialog({ envId, item, onClose }: { envId: string; item: DataR
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="data-root-delete-totp">{t('dataRoot.move.stepUpTotp')}</Label>
-          <Input
-            id="data-root-delete-totp"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={totpCode}
-            onChange={(e) => setTotpCode(e.target.value)}
-          />
+          <StepUpCodeInput id="data-root-delete-totp" value={totpCode} onValueChange={setTotpCode} />
         </div>
         {remove.isError && (
           <p

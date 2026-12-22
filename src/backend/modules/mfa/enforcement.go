@@ -21,11 +21,17 @@ type enrollmentLookup interface {
 type Enforcer struct {
 	enrollments enrollmentLookup
 	policy      *rbac.MFAPolicy
+	// strong reports a session that began with a passkey, which is two factors in one; nil means none.
+	strong func(ctx context.Context, sessionID string) (bool, error)
 }
 
 // NewEnforcer returns an Enforcer reading enrolment from svc and the requirement from policy.
 func NewEnforcer(svc *Service, policy *rbac.MFAPolicy) *Enforcer {
-	return &Enforcer{enrollments: svc, policy: policy}
+	e := &Enforcer{enrollments: svc, policy: policy}
+	if svc != nil && svc.db != nil {
+		e.strong = auth.NewService(svc.db).StrongSession
+	}
+	return e
 }
 
 // Required reports whether the policy covers user, enrolled or not. It is what refuses
@@ -37,7 +43,8 @@ func (e *Enforcer) Required(ctx context.Context, user *auth.User) (bool, error) 
 	return e.policy.AppliesTo(ctx, user.ID)
 }
 
-// EnrollmentOwed reports whether user is covered by the policy and has not enrolled.
+// EnrollmentOwed reports whether user is covered by the policy, has not enrolled, and did not sign this
+// session in with a passkey.
 // API-key requests are never held: a key is its own credential, not a password session.
 func (e *Enforcer) EnrollmentOwed(ctx context.Context, user *auth.User) (bool, error) {
 	if e == nil || user == nil || rbac.APIKeyFromContext(ctx) != nil {
@@ -51,5 +58,16 @@ func (e *Enforcer) EnrollmentOwed(ctx context.Context, user *auth.User) (bool, e
 	if err != nil {
 		return false, err
 	}
-	return !enabled, nil
+	if enabled || e.strong == nil {
+		return !enabled, nil
+	}
+	session := auth.SessionIDFromContext(ctx)
+	if session == "" {
+		return true, nil
+	}
+	strong, err := e.strong(ctx, session)
+	if err != nil {
+		return false, err
+	}
+	return !strong, nil
 }

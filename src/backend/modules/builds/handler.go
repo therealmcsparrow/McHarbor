@@ -18,6 +18,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // maxWebhookBody bounds an inbound delivery; a push payload is far smaller.
@@ -427,6 +428,9 @@ func (h *Handler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		GiteaSignature: r.Header.Get("X-Gitea-Signature"),
 		GitLabToken:    r.Header.Get("X-Gitlab-Token"),
 	})
+	if unseal.Refuse(w, r, err) {
+		return
+	}
 	if err != nil {
 		if !errors.Is(err, ErrWebhookSignature) && !errors.Is(err, ErrNotFound) {
 			h.app.Logger.Error("builds: verifying a webhook failed", "error", err, "definition", id)

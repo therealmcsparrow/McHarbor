@@ -45,7 +45,10 @@ func seedEnvironments(ctx context.Context, conn *sql.DB, enc *encryption.Service
 		if err != nil {
 			return nil, fmt.Errorf("encrypting demo agent token: %w", err)
 		}
-		hash := enc.StableHash(token)
+		hash, err := enc.StableHashChecked(token)
+		if err != nil {
+			return nil, fmt.Errorf("fingerprinting demo agent token: %w", err)
+		}
 		var existing string
 		err = conn.QueryRowContext(ctx, "SELECT id FROM environments WHERE id = ?", id).Scan(&existing)
 		switch {

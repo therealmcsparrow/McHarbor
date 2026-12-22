@@ -118,7 +118,7 @@ var containersMessages = i18n.Messages{
 		ErrContainerFileModeInvalid:   "Invalid file mode",
 		ErrContainerUpdateCheckFailed: "Failed to check for container image updates",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrContainerListFailed:        "Kan containers niet ophalen",
 		ErrContainerCreateFailed:      "Kan container niet aanmaken",
 		ErrContainerRemoveFailed:      "Kan container niet verwijderen",
@@ -172,7 +172,7 @@ var containersMessages = i18n.Messages{
 		ErrContainerFileModeInvalid:   "Ongeldige bestandsmodus",
 		ErrContainerUpdateCheckFailed: "Kan container image updates niet controleren",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrContainerListFailed:        "Container konnten nicht aufgelistet werden",
 		ErrContainerCreateFailed:      "Container konnte nicht erstellt werden",
 		ErrContainerRemoveFailed:      "Container konnte nicht entfernt werden",
@@ -226,7 +226,7 @@ var containersMessages = i18n.Messages{
 		ErrContainerFileModeInvalid:   "Ungültiger Dateimodus",
 		ErrContainerUpdateCheckFailed: "Überprüfung auf Container-Image-Updates fehlgeschlagen",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrContainerListFailed:        "No se pudieron enumerar los contenedores",
 		ErrContainerCreateFailed:      "No se pudo crear el contenedor",
 		ErrContainerRemoveFailed:      "No se pudo eliminar el contenedor",
@@ -280,7 +280,7 @@ var containersMessages = i18n.Messages{
 		ErrContainerFileModeInvalid:   "Modo de archivo no válido",
 		ErrContainerUpdateCheckFailed: "No se pudieron verificar las actualizaciones de la imagen del contenedor",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrContainerListFailed:        "Échec de la liste des conteneurs",
 		ErrContainerCreateFailed:      "Échec de la création du conteneur",
 		ErrContainerRemoveFailed:      "Échec de la suppression du conteneur",
@@ -334,7 +334,7 @@ var containersMessages = i18n.Messages{
 		ErrContainerFileModeInvalid:   "Mode de fichier invalide",
 		ErrContainerUpdateCheckFailed: "Échec de la vérification des mises à jour de l'image du conteneur",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrContainerListFailed:        "Falha ao listar contêineres",
 		ErrContainerCreateFailed:      "Falha ao criar contêiner",
 		ErrContainerRemoveFailed:      "Falha ao remover o contêiner",

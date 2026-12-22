@@ -114,20 +114,25 @@ func TestConcurrentRequestsWakeTheStackOnce(t *testing.T) {
 	h := g.wakeHandler()
 	var wg sync.WaitGroup
 	codes := make(chan int, 30)
+	var sent sync.WaitGroup
 	for i := 0; i < 30; i++ {
 		wg.Add(1)
+		sent.Add(1)
 		accept := "application/json"
 		if i%3 == 0 {
 			accept = "text/html"
 		}
 		go func() {
 			defer wg.Done()
-			rec := httptest.NewRecorder()
-			h.HandleWake(rec, wakeRequest(token, accept))
+			rec, req := httptest.NewRecorder(), wakeRequest(token, accept)
+			sent.Done()
+			h.HandleWake(rec, req)
 			codes <- rec.Code
 		}()
 	}
-	time.Sleep(50 * time.Millisecond)
+	// The token ends when the stack is awake, so a request that arrives after that is rightly a 404.
+	sent.Wait()
+	time.Sleep(500 * time.Millisecond)
 	close(g.sleeper.gate)
 	wg.Wait()
 	close(codes)

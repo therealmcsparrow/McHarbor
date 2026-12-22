@@ -145,7 +145,10 @@ func (s *Service) migrateToAgent(
 	if err != nil {
 		return nil, fmt.Errorf("encrypting agent token: %w", err)
 	}
-	hash := s.enc.StableHash(resolved)
+	hash, err := s.enc.StableHashChecked(resolved)
+	if err != nil {
+		return nil, fmt.Errorf("fingerprinting agent token: %w", err)
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 
 	// The row keeps its current connection here even for an immediate

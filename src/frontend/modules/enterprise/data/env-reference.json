@@ -450,10 +450,10 @@
       "scope": "server",
       "section": "secrets",
       "defaultValue": "—",
-      "description": "The same key inline, for deployments without Docker secrets",
+      "description": "",
       "sensitive": true,
       "restartRequired": true,
-      "documented": true,
+      "documented": false,
       "inCode": true,
       "sources": ["src/backend/modules/cluster/cluster.go"]
     },

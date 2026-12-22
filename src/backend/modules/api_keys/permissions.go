@@ -9,11 +9,14 @@ import "github.com/therealmcsparrow/mcharbor/core/rbac"
 // rbac.ModulePermissions, so deleting this module removes them from the catalog too.
 const (
 	PermAPIKeysView rbac.Permission = "api_keys.view"
+	// PermAPIKeysWorkloadManage guards the trust policies that let a CI token mint a key.
+	PermAPIKeysWorkloadManage rbac.Permission = "api_keys.workload.manage"
 )
 
 // permissionEntries is the catalog half of the constants above.
 var permissionEntries = []rbac.PermissionEntry{
 	{Key: PermAPIKeysView, Category: "api_keys", Action: "view", Description: "List API keys and their grants", Scope: "account"},
+	{Key: PermAPIKeysWorkloadManage, Category: "api_keys", Action: "workload.manage", Description: "Create, edit and delete the workload identity trust policies that let CI jobs exchange an OIDC token for a short-lived API key", Scope: "global"},
 }
 
 func init() {

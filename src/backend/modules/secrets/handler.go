@@ -6,6 +6,7 @@ package secrets
 import (
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -614,7 +615,7 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 		Details:    "scope=" + sec.Scope + " path=" + path + approval + " reason=" + reason,
 	})
 
-	value, err := h.service.Reveal(r.Context(), id)
+	value, err := h.service.Reveal(r.Context(), id) //nolint:contextcheck // r carries revealCtx, set above from r.Context()
 	if err != nil {
 		if !respondPolicyError(w, r, err) {
 			h.respondServiceError(w, r, "reveal", err, ErrSecretRevealFailed)
@@ -640,16 +641,22 @@ func (h *Handler) HandleReveal(w http.ResponseWriter, r *http.Request) {
 // The session id is the cookie value, never a parameter, so there is nothing
 // here for a caller to spoof.
 func (h *Handler) requireSudo(r *http.Request) error {
-	if h.app.AuthService == nil {
+	return requireSudoWindow(r, h.app.AuthService, h.app.Logger)
+}
+
+// requireSudoWindow is the step-up check the reveal handler and the sealed-mount port share;
+// a nil auth service means auth is not wired (tests), which passes.
+func requireSudoWindow(r *http.Request, authSvc *auth.Service, logger *slog.Logger) error {
+	if authSvc == nil {
 		return nil
 	}
 	cookie, err := r.Cookie(auth.SessionCookie)
 	if err != nil || cookie.Value == "" {
 		return auth.ErrSudoRequired
 	}
-	ok, err := h.app.AuthService.HasSudoWindow(r.Context(), cookie.Value, auth.SudoScopeSecretsReveal)
+	ok, err := authSvc.HasSudoWindow(r.Context(), cookie.Value, auth.SudoScopeSecretsReveal)
 	if err != nil {
-		h.app.Logger.Error("secrets: checking step-up window failed", "error", err)
+		logger.Error("secrets: checking step-up window failed", "error", err)
 		return auth.ErrSudoRequired
 	}
 	if !ok {

@@ -238,6 +238,8 @@
     "never": "Jamais",
     "agentInfo": "Informations sur les agents",
     "regenerateToken": "Régénérer le jeton",
+    "rotateToken": "Renouveler le jeton",
+    "rotateTokenHelp": "Donne automatiquement un nouveau jeton à l'agent connecté. L'ancien fonctionne jusqu'à ce que l'agent ait enregistré le nouveau.",
     "hostname": "Nom d'hôte",
     "hostIp": "IP de l'hôte",
     "os": "OS",
@@ -857,6 +859,7 @@
         "persist": "Persister le résultat"
       }
     },
+    "agentTokenRotated": "Jeton de l'agent renouvelé",
     "tokenRegenerated": "Jeton régénéré — copiez-le maintenant",
     "agentDeployed": "Déploiement de l'agent lancé",
     "agentDeployFailed": "Échec du déploiement de l'agent",

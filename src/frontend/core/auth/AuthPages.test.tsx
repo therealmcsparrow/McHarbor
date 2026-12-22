@@ -1,6 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +44,7 @@ vi.mock('./useAuth', () => ({
 
 vi.mock('react-router', () => ({
   Navigate: ({ to }: { to: string }) => <div data-testid="navigate">{to}</div>,
+  Link: ({ to, children }: { to: string } & ComponentProps<'a'>) => <a href={to}>{children}</a>,
   useNavigate: () => routerMock.navigate,
   useSearchParams: () => [routerMock.searchParams],
 }));
@@ -172,6 +174,38 @@ describe('LoginPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     expect(window.location.href).toBe('/api/identity-providers/google-main/authorize');
+  });
+
+  it('sends a sealed single sign-on to the unseal page', async () => {
+    routerMock.searchParams = new URLSearchParams('error=sealed');
+    renderWithProviders(<LoginPage />);
+
+    expect(await screen.findByText(/McHarbor is sealed, so single sign-on is not available/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to the unseal page' })).toHaveAttribute('href', '/unseal');
+  });
+
+  it('links the unseal page when the seal blocks the second factor, and not for a wrong code', async () => {
+    const submitCode = async () => {
+      fireEvent.change(screen.getByLabelText('Authentication code'), { target: { value: '123456' } });
+      fireEvent.submit(screen.getByLabelText('Authentication code').closest('form')!);
+    };
+    authMock.state.login.mockResolvedValueOnce({ success: false, mfaRequired: true, challengeId: 'c1', error: '' });
+    authMock.state.verifyMFA
+      .mockResolvedValueOnce({ success: false, sealed: true, challengeId: 'c1', error: 'Sealed: unseal first' })
+      .mockResolvedValueOnce({ success: false, sealed: false, challengeId: 'c1', error: 'Wrong code' });
+    renderWithProviders(<LoginPage />);
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'carlo' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Sign In' }).closest('form')!);
+    await screen.findByLabelText('Authentication code');
+
+    await submitCode();
+    expect(await screen.findByText('Sealed: unseal first')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to the unseal page' })).toHaveAttribute('href', '/unseal');
+
+    await submitCode();
+    expect(await screen.findByText('Wrong code')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Go to the unseal page' })).toBeNull();
   });
 
   it('shows login failure from the store', async () => {

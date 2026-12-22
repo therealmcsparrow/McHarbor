@@ -255,7 +255,9 @@ func (s *Service) activeRow(ctx context.Context) (*licenseRow, error) {
 	}
 
 	key, err := s.enc.Decrypt(sealed)
-	if err != nil {
+	// Tier, term and seats are plain columns: a sealed install stays licensed, only without its key.
+	// Every caller that sends the key reads InstanceID first, which refuses while sealed.
+	if err != nil && !errors.Is(err, encryption.ErrVaultSealed) {
 		return nil, fmt.Errorf("decrypting licence key: %w", err)
 	}
 	r.key = key
@@ -321,7 +323,7 @@ func (s *Service) Detail(ctx context.Context) (Detail, error) {
 		return Detail{}, err
 	}
 	instanceID, err := s.InstanceID(ctx)
-	if err != nil {
+	if err != nil && !errors.Is(err, encryption.ErrVaultSealed) {
 		return Detail{}, err
 	}
 

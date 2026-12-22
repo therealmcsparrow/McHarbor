@@ -16,7 +16,7 @@ import {
 import { FormField } from '@resources/components/ui/FormField';
 import { Textarea } from '@resources/components/ui/Textarea';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { type Secret } from '../types';
 import { useRevealFlow } from '../hooks/useRevealFlow';
 import { formatCountdown, useRevealGate } from '../hooks/useRevealGate';
@@ -105,13 +105,11 @@ export function RevealSecretDialog({ open: isOpen, onOpenChange, secret }: Revea
                     />
                   </FormField>
                   <FormField label={t('reveal.totp')}>
-                    <Input
+                    <StepUpCodeInput
                       variant="outline"
                       value={totpCode}
-                      onChange={(evt) => setTotpCode(evt.target.value)}
+                      onValueChange={setTotpCode}
                       placeholder="123456"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
                     />
                   </FormField>
                 </>

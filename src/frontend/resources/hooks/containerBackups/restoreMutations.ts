@@ -60,14 +60,18 @@ export function useRestoreContainerBackup(containerId: string) {
   const { t } = useTranslation('containers');
 
   return useMutation({
-    mutationFn: ({ id, secretKey, restoreItems }: ContainerBackupRestoreInput) =>
+    mutationFn: ({ id, secretKey, restoreItems, sealedPassphrase, skipSealed }: ContainerBackupRestoreInput) =>
       api
         .post<ContainerBackupRun>(`/container-backups/runs/${id}/restore`, {
           ...(secretKey?.trim() ? { secretKey: secretKey.trim() } : {}),
           restoreItems,
+          ...(sealedPassphrase ? { sealedPassphrase } : {}),
+          ...(skipSealed ? { skipSealed: true } : {}),
         })
         .then(assertSuccess),
     meta: { success: () => t('backups.toast.restoreStarted') },
+    // The typed sealed passphrase is in the variables; it must not linger in the MutationCache.
+    gcTime: 0,
     onSuccess: (run) => {
       const queryKey = ['container-backup-runs', envId, containerId] as const;
       queryClient.setQueryData<ContainerBackupRun[]>(queryKey, (current = []) => [

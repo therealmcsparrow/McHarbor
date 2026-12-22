@@ -48,6 +48,8 @@ func runSubcommand(name string, args []string) (int, bool) {
 		run, what = settings.RunBackupSecretHelper, "backup secret helper"
 	case "restore-local":
 		return runRestoreLocal(args, os.Stdin, os.Stdout, os.Stderr), true
+	case "seal-reset":
+		return runSealReset(args, os.Stdin, os.Stdout, os.Stderr), true
 	default:
 		// A module's child-process entry (helpermode.Prefix names), registered from its init().
 		if fn, ok := helpermode.Lookup(name); ok {

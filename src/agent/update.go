@@ -157,7 +157,7 @@ func (a *Agent) downloadFromMcHarbor(ctx context.Context, rawURL, dir, pattern, 
 		return "", 0, fmt.Errorf("building download request: %w", err)
 	}
 	req.Header.Set("User-Agent", "mcharbor-agent/"+agentVersion)
-	req.Header.Set("Authorization", "Bearer "+a.cfg.AgentToken)
+	req.Header.Set("Authorization", "Bearer "+a.token())
 	// The agent's own client, not http.DefaultClient: McHarbor is commonly
 	// reached on a LAN address its certificate does not cover, and that has
 	// already been accepted once for the connection carrying this very request.

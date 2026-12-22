@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from '@resources/components/ui/Dialog';
 import { ErrorState } from '@resources/components/ui/ErrorState';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { Label } from '@resources/components/ui/Label';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Skeleton } from '@resources/components/ui/Skeleton';
@@ -264,13 +264,7 @@ export function DataRootMoveSheet({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="data-root-move-totp">{t('dataRoot.move.stepUpTotp')}</Label>
-            <Input
-              id="data-root-move-totp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value)}
-            />
+            <StepUpCodeInput id="data-root-move-totp" value={totpCode} onValueChange={setTotpCode} />
           </div>
           {start.isError && (
             <p

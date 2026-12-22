@@ -31,5 +31,5 @@ mcharbor token [flags]
 ### SEE ALSO
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
-* [mcharbor token exchange](mcharbor_token_exchange.md)	 - Trade the current API key for a short-lived, narrower one and print it
+* [mcharbor token exchange](mcharbor_token_exchange.md)	 - Trade the current API key, or a CI job's OIDC token, for a short-lived key and print it
 

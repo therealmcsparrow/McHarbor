@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Variável de ambiente ENCRYPTION_KEY",
-    "file": "Arquivo de chave de ENCRYPTION_KEY_FILE",
+    "file": "Arquivo de chave de mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Arquivo de chave no diretório de dados"
   },
   "ringReason": {
     "pending_switch": "Esta instalação ainda usa o formato de chave antigo. Mude para o anel de chaves para poder girar chaves.",
-    "key_check_failed": "A chave mestra deste nó não corresponde à que selou o anel de chaves. Confira se ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE é a chave usada pelos outros nós."
+    "key_check_failed": "A chave mestra deste nó não corresponde à que selou o anel de chaves. Confira se ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou /run/secrets/mcharbor_master_key é a chave usada pelos outros nós."
   },
   "keyFile": {
     "title": "A chave mestra está no diretório de dados",

@@ -181,7 +181,7 @@ function Get-SanityFiles {
   foreach ($p in $Paths) {
     if ([System.IO.Path]::IsPathRooted($p)) { $full = $p } else { $full = Join-Path $Root $p }
     if (-not (Test-Path -LiteralPath $full)) { continue }
-    $item = Get-Item -LiteralPath $full
+    $item = Get-Item -LiteralPath $full -Force
     if ($item.PSIsContainer) {
       $key = $item.FullName.ToLowerInvariant() + '|' + ($ExcludeDirs -join ',')
       if (-not $script:SanityTreeCache.ContainsKey($key)) {

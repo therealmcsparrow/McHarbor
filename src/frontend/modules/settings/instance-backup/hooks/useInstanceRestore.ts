@@ -22,6 +22,9 @@ export type RestoreCategory = (typeof RESTORE_CATEGORIES)[number] | 'audit';
 
 export type RestoreSource = { exportId?: string; uploadId?: string };
 
+/** Opens the vault seal a sealed export was made under; exactly one field is sent. */
+export type SealCredential = { passphrase?: string; recoveryKey?: string; shares?: string[] };
+
 export type RestoreInput = {
   source: RestoreSource;
   passphrase?: string;
@@ -30,6 +33,7 @@ export type RestoreInput = {
   categories?: string[];
   includeAudit: boolean;
   conflict?: Conflict;
+  sealCredential?: SealCredential;
 };
 
 export type TablePlan = { name: string; targetRows: number; artifactRows: number; exists: boolean };
@@ -88,12 +92,15 @@ export function useUploadExport() {
 
 export function usePlanRestore() {
   return useMutation({
+    // The variables hold passphrases; drop them from the cache as soon as the dialog lets go.
+    gcTime: 0,
     mutationFn: (input: RestoreInput) => api.post<RestorePlan>('/instance-backups/restore/plan', input).then(refusalOf),
   });
 }
 
 export function useStartRestore() {
   return useMutation({
+    gcTime: 0,
     mutationFn: (input: RestoreInput) => api.post<RestoreStatus>('/instance-backups/restore', input).then(refusalOf),
   });
 }

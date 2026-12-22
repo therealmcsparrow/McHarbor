@@ -13,6 +13,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	pushc "github.com/therealmcsparrow/mcharbor/core/contracts/push"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
@@ -29,6 +30,8 @@ type Handler struct {
 	sources *Sources
 	// push reaches approvers away from a desk; nil sends nothing.
 	push pushc.Notifier
+	// issuers names who issued a service principal's key; nil refuses every keyed on-behalf vote.
+	issuers apikeysc.VouchedKeyIssuers
 	// sudo reports the caller's live secrets step-up window; nil reads the session cookie. A test seam.
 	sudo func(r *http.Request) (bool, error)
 	// stepUpSudo reports the caller's live step-up window for a scope; nil reads the session cookie. A test seam.
@@ -73,6 +76,8 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "separation_of_duties"})
 	case errors.Is(err, ErrApproverLacksPerm):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrRBACPermissionDenied, reasonData{Reason: "approver_permission"})
+	case errors.Is(err, ErrOnBehalfIssuer):
+		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "on_behalf_key_issuer"})
 	case errors.Is(err, ErrOnBehalfServiceOnly):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "on_behalf_service_only"})
 	case errors.Is(err, ErrOnBehalfUnknownUser), errors.Is(err, ErrOnBehalfNotPerson), errors.Is(err, ErrOnBehalfUnavailable):
@@ -80,6 +85,8 @@ func (h *Handler) writeError(w http.ResponseWriter, r *http.Request, op string, 
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "on_behalf_rejected"})
 	case errors.Is(err, ErrNotRequester):
 		response.ErrCodeWithData(w, r, http.StatusForbidden, i18n.ErrForbidden, reasonData{Reason: "not_requester"})
+	case errors.Is(err, ErrAccountVoteLimit):
+		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "service_account_vote_limit"})
 	case errors.Is(err, ErrAlreadyDecided):
 		response.ErrCodeWithData(w, r, http.StatusConflict, i18n.ErrForbidden, reasonData{Reason: "already_decided"})
 	case errors.Is(err, ErrNotPending):
@@ -175,7 +182,7 @@ func (h *Handler) auditRule(r *http.Request, action string, rule *Rule) {
 		EntityType:    "approval_rule",
 		EntityID:      rule.ID,
 		EntityName:    rule.Category,
-		Details:       fmt.Sprintf("enabled=%t required=%d approver=%s expiry_minutes=%d", rule.Enabled, rule.RequiredApprovers, rule.ApproverPermission, rule.ExpiryMinutes),
+		Details:       fmt.Sprintf("enabled=%t required=%d approver=%s expiry_minutes=%d one_vote_per_service_account=%t", rule.Enabled, rule.RequiredApprovers, rule.ApproverPermission, rule.ExpiryMinutes, rule.OneVotePerServiceAccount),
 		EnvironmentID: env,
 	})
 }
@@ -184,7 +191,7 @@ func (h *Handler) auditRule(r *http.Request, action string, rule *Rule) {
 func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	h.syncSources(r)
 	page, perPage := response.ParsePagination(r)
-	items, total, err := h.svc.List(r.Context(), r.URL.Query().Get("status"), "", page, perPage)
+	items, total, err := h.svc.List(r.Context(), r.URL.Query().Get("status"), "", page, perPage, keyFence(r)...)
 	if err != nil {
 		h.writeError(w, r, "list", err)
 		return
@@ -200,7 +207,7 @@ func (h *Handler) HandleListMine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, perPage := response.ParsePagination(r)
-	items, total, err := h.svc.List(r.Context(), r.URL.Query().Get("status"), user.ID, page, perPage)
+	items, total, err := h.svc.List(r.Context(), r.URL.Query().Get("status"), user.ID, page, perPage, keyFence(r)...)
 	if err != nil {
 		h.writeError(w, r, "list mine", err)
 		return
@@ -218,6 +225,10 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	req, err := h.svc.Get(r.Context(), chi.URLParam(r, "id"))
 	if err != nil {
 		h.writeError(w, r, "get", err)
+		return
+	}
+	if !insideFence(req, keyFence(r)) {
+		response.NotFoundCode(w, r, i18n.ErrNotFound)
 		return
 	}
 	if req.RequesterID != user.ID && user.ID != "system" {
@@ -265,7 +276,12 @@ func (h *Handler) HandleDecide(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		approver = decider{id: person.ID, name: person.Username, onBehalf: true}
-		via = &Via{ID: user.ID, Name: user.Username}
+		issuers, err := h.keyIssuers(r)
+		if err != nil {
+			h.writeError(w, r, "decide key issuers", err)
+			return
+		}
+		via = &Via{ID: user.ID, Name: user.Username, Issuers: issuers}
 	}
 	if err := h.checkSubjectDecision(r, chi.URLParam(r, "id"), via != nil); err != nil {
 		h.writeError(w, r, "decide step-up", err)
@@ -358,6 +374,10 @@ func (h *Handler) resolveOnBehalf(r *http.Request, caller *auth.User, username s
 func (h *Handler) auditOnBehalfDecisionRefused(r *http.Request, err error, decidedBy, via string) {
 	var reason string
 	switch {
+	case errors.Is(err, ErrOnBehalfIssuer):
+		reason = "on_behalf_key_issuer"
+	case errors.Is(err, ErrAccountVoteLimit):
+		reason = "service_account_vote_limit"
 	case errors.Is(err, ErrSelfApproval):
 		reason = "separation_of_duties"
 	case errors.Is(err, ErrApproverLacksPerm):

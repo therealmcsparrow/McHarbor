@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Melden Sie sich mit Fingerabdruck, Gesicht, PIN oder einem Sicherheitsschlüssel statt mit Ihrem Passwort an. Ihr Passwort funktioniert weiterhin.",
+    "empty": "Sie haben noch keine Passkeys.",
+    "unavailable": "Passkeys funktionieren unter dieser Adresse nicht. Sie brauchen https und die Webadresse, die ein Administrator unter Einstellungen → Sicherheit festgelegt hat."
+  },
+  "add": {
+    "action": "Passkey hinzufügen",
+    "title": "Passkey hinzufügen",
+    "description": "Bestätigen Sie, dass Sie es sind. Danach fragt Ihr Browser nach Fingerabdruck, Gesicht, PIN oder Sicherheitsschlüssel.",
+    "name": "Name",
+    "namePlaceholder": "Zum Beispiel: Arbeitslaptop",
+    "submit": "Weiter",
+    "cancelled": "Es wurde kein Passkey erstellt. Versuchen Sie es erneut, wenn Sie bereit sind."
+  },
+  "remove": {
+    "title": "{{name}} entfernen?",
+    "description": "Er funktioniert sofort nicht mehr. Bestätigen Sie, dass Sie es sind.",
+    "submit": "Passkey entfernen"
+  },
+  "list": {
+    "synced": "Synchronisiert",
+    "otherAddress": "Andere Webadresse",
+    "added": "Hinzugefügt {{date}}",
+    "lastUsed": "zuletzt verwendet {{date}}",
+    "neverUsed": "nie verwendet",
+    "remove": "{{name}} entfernen"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys, mit denen sich dieser Benutzer anmeldet. Entfernen Sie einen, wenn ein Gerät verloren ging.",
+    "empty": "Dieser Benutzer hat keine Passkeys.",
+    "removeDescription": "Der Benutzer kann sich damit nicht mehr anmelden. Bereits offene Sitzungen bleiben offen; beenden Sie sie auf dem Tab Sitzungen."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Lassen Sie Benutzer sich mit einem Passkey statt mit dem Passwort anmelden. Ein Passkey gehört zu einer Webadresse.",
+    "label": "Webadresse von McHarbor",
+    "help": "Muss https mit einem Hostnamen sein; eine IP-Adresse funktioniert nicht. Leer lassen, um Passkeys auszuschalten.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "{{address}} verwenden",
+    "strands_one": "{{count}} Passkey funktioniert dann nicht mehr, weil er zum aktuellen Hostnamen gehört.",
+    "strands_other": "{{count}} Passkeys funktionieren dann nicht mehr, weil sie zum aktuellen Hostnamen gehören."
+  },
+  "toast": {
+    "added": "Passkey hinzugefügt",
+    "removed": "Passkey entfernt",
+    "saved": "Passkey-Adresse gespeichert"
+  }
+}

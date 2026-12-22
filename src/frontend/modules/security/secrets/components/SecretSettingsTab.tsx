@@ -14,12 +14,13 @@ import {
 } from '@resources/components/ui/Dialog';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { FormField } from '@resources/components/ui/FormField';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { Switch } from '@resources/components/ui/Switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { PERM } from '@core/auth/permissionKeys';
+import { BackupKeyPanel } from '@resources/components/secrets/BackupKeyPanel';
 import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { useSecretSettings, useStepUp, useUpdateSecretSettings } from '@resources/hooks/useSecrets';
 
@@ -89,6 +90,7 @@ export function SecretSettingsTab() {
         </Tooltip>
       </div>
       {gate.denied && <p className="text-xs text-muted-foreground">{gate.reason}</p>}
+      <BackupKeyPanel />
       {!confirming && update.isError && (
         <p role="alert" className="text-xs text-destructive">
           {update.error.message}
@@ -106,14 +108,7 @@ export function SecretSettingsTab() {
               <PasswordInput id={`${ids}-pw`} value={password} onChange={(e) => setPassword(e.target.value)} />
             </FormField>
             <FormField label={t('reveal.totp')} htmlFor={`${ids}-totp`}>
-              <Input
-                id={`${ids}-totp`}
-                variant="outline"
-                value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value)}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-              />
+              <StepUpCodeInput id={`${ids}-totp`} variant="outline" value={totpCode} onValueChange={setTotpCode} />
             </FormField>
             {failure && (
               <p role="alert" className="text-xs break-words text-destructive">

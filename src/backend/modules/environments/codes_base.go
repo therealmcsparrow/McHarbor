@@ -62,7 +62,7 @@ var environmentsBaseMessages = i18n.Messages{
 		ErrEnvInvalidAutoUpdate:      "Auto-update venstertijden moeten HH:MM (24-uur) formaat gebruiken",
 		ErrEnvInvalidAutoUpdateDays:  "Auto-update dagen moeten een komma-gescheiden lijst zijn van mon,tue,wed,thu,fri,sat,sun",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrEnvUpdateFailed:           "Umgebung konnte nicht aktualisiert werden",
 		ErrEnvNameRequired:           "Umgebungsname ist erforderlich",
 		ErrEnvConnRequired:           "Verbindungstyp ist erforderlich",
@@ -79,7 +79,7 @@ var environmentsBaseMessages = i18n.Messages{
 		ErrEnvInvalidAutoUpdate:      "Auto-Update-Fensterzeiten mussen im HH:MM (24-Stunden) Format sein",
 		ErrEnvInvalidAutoUpdateDays:  "Auto-Update-Tage mussen eine kommagetrennte Liste von mon,tue,wed,thu,fri,sat,sun sein",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrEnvUpdateFailed:           "No se pudo actualizar el entorno",
 		ErrEnvNameRequired:           "El nombre del entorno es obligatorio.",
 		ErrEnvConnRequired:           "Se requiere tipo de conexión",
@@ -96,7 +96,7 @@ var environmentsBaseMessages = i18n.Messages{
 		ErrEnvInvalidAutoUpdate:      "Las horas de la ventana de auto-actualización deben usar el formato HH:MM (24 horas)",
 		ErrEnvInvalidAutoUpdateDays:  "Los días de auto-actualización deben ser una lista separada por comas de mon,tue,wed,thu,fri,sat,sun",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrEnvUpdateFailed:           "Échec de la mise à jour de l'environnement",
 		ErrEnvNameRequired:           "Le nom de l'environnement est obligatoire",
 		ErrEnvConnRequired:           "Le type de connexion est requis",
@@ -113,7 +113,7 @@ var environmentsBaseMessages = i18n.Messages{
 		ErrEnvInvalidAutoUpdate:      "Les heures de la fenêtre de mise à jour automatique doivent utiliser le format HH:MM (24 heures)",
 		ErrEnvInvalidAutoUpdateDays:  "Les jours de mise à jour automatique doivent être une liste séparée par des virgules de mon,tue,wed,thu,fri,sat,sun",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrEnvUpdateFailed:           "Falha ao atualizar ambiente",
 		ErrEnvNameRequired:           "O nome do ambiente é obrigatório",
 		ErrEnvConnRequired:           "O tipo de conexão é obrigatório",

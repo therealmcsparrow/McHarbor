@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "La clé de chiffrement des données provient de ENCRYPTION_KEY.",
-      "auto_generated": "La clé de chiffrement des données a été générée dans DATA_DIR/.encryption_key. Perdre ce fichier fait perdre tous les secrets stockés, et chaque nœud HA générerait la sienne. Copiez-la dans ENCRYPTION_KEY."
+      "auto_generated": "La clé de chiffrement des données a été générée dans DATA_DIR/.encryption_key. Perdre ce fichier fait perdre tous les secrets stockés, et chaque nœud HA générerait la sienne. Copiez-la dans /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "Ce nœud est prêt à recevoir du trafic.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "La clé de chiffrement des données n'existe que dans le répertoire de données",
-    "description": "ENCRYPTION_KEY n'est pas défini, McHarbor a donc généré DATA_DIR/.encryption_key. Si ce fichier est perdu, tous les secrets stockés deviennent illisibles, et un second nœud générerait une clé différente. Copiez la clé dans ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY n'est pas défini, McHarbor a donc généré DATA_DIR/.encryption_key. Si ce fichier est perdu, tous les secrets stockés deviennent illisibles, et un second nœud générerait une clé différente. Copiez la clé dans /run/secrets/mcharbor_master_key.",
     "open": "Ouvrir les diagnostics",
     "dismiss": "Ignorer"
   }

@@ -188,7 +188,11 @@ func TestComputePurgeRefusesWhileAFileIsOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = fh.Close() }()
+	defer func() {
+		if err := fh.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 	out, err := f.purge(t, f.old, false)
 	wantRefusal(t, out, err, purgeCodeInUse)
 }

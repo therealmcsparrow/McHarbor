@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "De gegevensversleutelingssleutel komt uit ENCRYPTION_KEY.",
-      "auto_generated": "De gegevensversleutelingssleutel is gegenereerd in DATA_DIR/.encryption_key. Als dat bestand verloren gaat, gaat elk opgeslagen geheim verloren, en elke HA-node zou zijn eigen sleutel genereren. Kopieer hem naar ENCRYPTION_KEY."
+      "auto_generated": "De gegevensversleutelingssleutel is gegenereerd in DATA_DIR/.encryption_key. Als dat bestand verloren gaat, gaat elk opgeslagen geheim verloren, en elke HA-node zou zijn eigen sleutel genereren. Kopieer hem naar /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "Deze node is klaar om verkeer te verwerken.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "De gegevensversleutelingssleutel bestaat alleen in de datamap",
-    "description": "ENCRYPTION_KEY is niet ingesteld, dus McHarbor heeft DATA_DIR/.encryption_key gegenereerd. Als dat bestand verloren gaat, is elk opgeslagen geheim onleesbaar, en een tweede node zou een andere sleutel genereren. Kopieer de sleutel naar ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY is niet ingesteld, dus McHarbor heeft DATA_DIR/.encryption_key gegenereerd. Als dat bestand verloren gaat, is elk opgeslagen geheim onleesbaar, en een tweede node zou een andere sleutel genereren. Kopieer de sleutel naar /run/secrets/mcharbor_master_key.",
     "open": "Diagnostiek openen",
     "dismiss": "Negeren"
   }

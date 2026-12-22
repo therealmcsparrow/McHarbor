@@ -61,6 +61,9 @@ type Manifest struct {
 	Blobs           []BlobInventory  `json:"blobs"`
 	Key             KeyInfo          `json:"key"`
 	Note            string           `json:"note,omitempty"`
+	// Sealed means the vault seal was on: the export holds no master key, and what it restores opens only
+	// with a seal credential that was valid when it was made.
+	Sealed bool `json:"sealed,omitempty"`
 }
 
 // BlobInventory is one file or key carried in the export, named by its

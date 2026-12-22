@@ -18,12 +18,16 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
   if (version === '2026.12.03') {
     return [
       {
-        titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
-        descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
+        titleKey: 'whatsNew.2026_12_03.vaultSeal.title',
+        descriptionKey: 'whatsNew.2026_12_03.vaultSeal.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.principalApiKeys.title',
-        descriptionKey: 'whatsNew.2026_12_03.principalApiKeys.description',
+        titleKey: 'whatsNew.2026_12_03.passkeys.title',
+        descriptionKey: 'whatsNew.2026_12_03.passkeys.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
+        descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
       },
       {
         titleKey: 'whatsNew.2026_12_03.approveOnBehalf.title',
@@ -48,6 +52,14 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
       {
         titleKey: 'whatsNew.2026_12_03.signedRequests.title',
         descriptionKey: 'whatsNew.2026_12_03.signedRequests.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.sealedMounts.title',
+        descriptionKey: 'whatsNew.2026_12_03.sealedMounts.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.workloadIdentity.title',
+        descriptionKey: 'whatsNew.2026_12_03.workloadIdentity.description',
       },
     ];
   }

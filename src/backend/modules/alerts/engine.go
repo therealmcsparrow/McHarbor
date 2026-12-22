@@ -686,9 +686,10 @@ func (n *notifier) deliverChannels(ctx context.Context, rule Alert, in deliveryI
 				return
 			}
 			if _, err := n.dispatcher.SendChannel(ctx, corenotify.ChannelRequest{
-				ChannelID: target.ChannelID,
-				Title:     title,
-				Message:   message,
+				ChannelID:        target.ChannelID,
+				Title:            title,
+				Message:          message,
+				DelayWhileSealed: true,
 			}); err != nil {
 				// The provider's own error text never leaves this
 				// process: a failing webhook can echo its URL, token

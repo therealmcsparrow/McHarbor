@@ -7,10 +7,12 @@ import (
 	"context"
 
 	dr "github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	sealedc "github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	stacksc "github.com/therealmcsparrow/mcharbor/core/contracts/stacks"
 	wfc "github.com/therealmcsparrow/mcharbor/core/contracts/workflows"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // ServiceKey names the service Mount built, for the composition root's adapters that
@@ -25,8 +27,10 @@ func init() {
 	module.Register(module.New("stacks", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Optional(r, dr.Key)
+		module.Optional(r, sealedc.Key)
 		module.Optional(r, wfc.Key)
 		module.Optional(r, HubKey)
+		module.Optional(r, unseal.Key)
 		module.Provide(r, ServiceKey)
 		module.Provide(r, stacksc.Key)
 		module.Provide(r, stacksc.ComposeKey)
@@ -59,6 +63,9 @@ func init() {
 			if !ok {
 				hub = NewDeployHub()
 			}
+			if p, ok := module.Lookup(s, sealedc.Key); ok {
+				setSealedSecrets(p)
+			}
 			svc := Mount(app, WithDeployHub(hub))
 			registerLeakSources(svc)
 			if res, ok := module.Lookup(s, dr.Key); ok {
@@ -90,7 +97,9 @@ func init() {
 			if err := module.Set(s, stacksc.RehomerKey, NewRehomer(svc)); err != nil {
 				return err
 			}
-			maintainAtRest(ctx, app)
+			// The sweep encrypts env vars; on a sealed node it runs after the unseal instead.
+			gate, _ := module.Lookup(s, unseal.Key)
+			unseal.RunNowOrOnUnseal(ctx, gate, "stacks.atrest", func(ctx context.Context) { maintainAtRest(ctx, app) })
 			mounted = svc
 			return nil
 		})

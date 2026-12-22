@@ -1939,6 +1939,13 @@ func composeChildEnv(envVars map[string]string) []string {
 }
 
 func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPath string, envVars map[string]string, envID string) *ComposeResult {
+	// A McHarbor-initiated (re)create never mounts a sealed volume another owner holds; a stop, start
+	// or down is left alone, so a running stack never depends on this check.
+	if refusesSealedRecreate(args) {
+		if err := s.checkSealedVolumes(ctx, projectPath, envID); err != nil {
+			return &ComposeResult{Success: false, Error: s.deploySecretError(ctx, err)}
+		}
+	}
 	// Resolve ${secret:NAME} references here, above the agent branch, so one
 	// call site covers local and agent deployments both. Moving it below the
 	// branch — or duplicating it into runAgentDockerCompose — is how an agent
@@ -1947,7 +1954,7 @@ func (s *Service) runDockerCompose(ctx context.Context, args []string, projectPa
 	//
 	// The resolved values live in this local variable and are never written
 	// back to the database, logged, or returned in a response.
-	resolved, composeFile, err := s.resolveSecrets(ctx, projectPath, envVars, envID)
+	resolved, composeFile, err := s.resolveSecretsFor(ctx, projectPath, envVars, envID, refusesSealedRecreate(args))
 	if err != nil {
 		return &ComposeResult{Success: false, Error: s.deploySecretError(ctx, err)}
 	}
@@ -3345,6 +3352,14 @@ func (s *Service) CheckImageUpdates(ctx context.Context, envID string, stackName
 func (s *Service) resolveSecrets(
 	ctx context.Context, projectPath string, envVars map[string]string, envID string,
 ) (map[string]string, string, error) {
+	return s.resolveSecretsFor(ctx, projectPath, envVars, envID, true)
+}
+
+// resolveSecretsFor is resolveSecrets that writes secret files only when materialise is set: a stop,
+// down or sleep needs none, and must not depend on the sealed root being unlocked.
+func (s *Service) resolveSecretsFor(
+	ctx context.Context, projectPath string, envVars map[string]string, envID string, materialise bool,
+) (map[string]string, string, error) {
 	composeFile := "docker-compose.yml"
 	if s.resolver == nil || len(envVars) == 0 {
 		return envVars, composeFile, nil
@@ -3388,6 +3403,9 @@ func (s *Service) resolveSecrets(
 		return resolved, composeFile, nil
 	}
 
+	if !materialise {
+		return envVars, composeFile, nil
+	}
 	planner, ok := s.resolver.(secretFilePlanner)
 	if !ok {
 		return nil, "", fmt.Errorf("file-based secret injection is unavailable")
@@ -3418,10 +3436,16 @@ func (s *Service) resolveSecrets(
 		return nil, "", fmt.Errorf("could not determine an image to seed the secret volume from")
 	}
 
-	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files)
+	at, err := sealedAtRest(ctx, envID)
 	if err != nil {
 		return nil, "", err
 	}
+	at = withClearHelperImage(ctx, cli, at)
+	volumeName, err := docker.MaterialiseSecretVolume(ctx, cli, resourceID, image, plan.Files, at)
+	if err != nil {
+		return nil, "", err
+	}
+	clearRematerialiseMark(ctx, envID, volumeName)
 
 	generated, err := writeSecretComposeFile(projectPath, composeFile, volumeName)
 	if err != nil {
@@ -3573,7 +3597,7 @@ func (s *Service) removeSecretVolume(ctx context.Context, st *Stack) {
 		slog.Warn("removing stack secret volume: no docker client", "stack", st.Name, "error", err)
 		return
 	}
-	if err := docker.RemoveSecretVolume(ctx, cli, st.ID); err != nil {
+	if err := docker.RemoveSecretVolume(ctx, cli, st.ID, sealedDeleteImage(cli)); err != nil {
 		slog.Warn("removing stack secret volume failed", "stack", st.Name, "error", err)
 	}
 }

@@ -81,7 +81,8 @@
       "swarm": "Carga do Swarm",
       "devices": "Usa dispositivos do host",
       "mcharbor": "O McHarbor ou o seu agente",
-      "compose_unmanaged": "Projeto Compose que o McHarbor não gere"
+      "compose_unmanaged": "Projeto Compose que o McHarbor não gere",
+      "sealed_secret_volume": "Monta um volume de segredos selado: volte a implementá-lo no novo anfitrião a partir do cofre"
     },
     "severity": {
       "blocking": "Bloqueante",
@@ -109,7 +110,8 @@
       "stack_not_running": "Esta stack não está a correr no host antigo",
       "docker_socket": "Este contentor monta um socket do Docker; depois de mudado, controla o Docker no novo host",
       "copy_exceeds_timeout": "Esta cópia demoraria mais do que o passo mais longo que uma execução permite; pode ser interrompida",
-      "data_root_move_running": "Está a decorrer uma mudança da raiz de dados para esta carga; aguarde que termine e planeie de novo"
+      "data_root_move_running": "Está a decorrer uma mudança da raiz de dados para esta carga; aguarde que termine e planeie de novo",
+      "sealed_volume_rematerialised": "Este volume de segredos selado não é copiado; implementar a stack no novo anfitrião recria-o a partir do cofre"
     }
   },
   "run": {

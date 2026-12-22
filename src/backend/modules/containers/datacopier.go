@@ -69,6 +69,12 @@ func (c dataCopier) Copy(ctx context.Context, spec containersc.CopySpec, progres
 	if err != nil {
 		return containersc.CopyResult{}, err
 	}
+	if err := refuseSealedSource(ctx, srcCli, spec.From); err != nil {
+		return containersc.CopyResult{}, err
+	}
+	if err := refuseSealedSource(ctx, dstCli, spec.To); err != nil {
+		return containersc.CopyResult{}, err
+	}
 	srcImg, err := helperctr.Resolve(ctx, srcCli)
 	if err != nil {
 		return containersc.CopyResult{}, err
@@ -147,6 +153,9 @@ func (c dataCopier) run(ctx context.Context, envID string, src containersc.Sourc
 	}
 	cli, err := c.svc.getClient(ctx, envID)
 	if err != nil {
+		return "", err
+	}
+	if err := refuseSealedSource(ctx, cli, src); err != nil {
 		return "", err
 	}
 	img, err := helperctr.Resolve(ctx, cli)

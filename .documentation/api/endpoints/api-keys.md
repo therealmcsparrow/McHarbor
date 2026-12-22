@@ -87,6 +87,16 @@ audited as `signature_refused` on `api_key` with the reason only. See
 [Signed API requests](../../how-to/signed-requests/README.md) for the canonical string and
 examples.
 
+**Workload identity trades a CI token for a key.** `POST /api/auth/workload/exchange` takes
+`{"token", "policy"?, "ttlMinutes"?}` without any credential: the CI system's OIDC ID token is
+checked against the issuer's published keys and the trust policies under
+`/api/api-keys/workload-policies`, and a short-lived key owned by the matching policy's service
+account is returned once. It is rate-limited to 30 calls per minute per client address and
+audited as `apikey.workload_exchange`; a verified token no policy accepts is audited as
+`apikey.workload_exchange_refused`. Changing a policy revokes the keys it minted. A key a policy
+minted is refused by `POST /api/api-keys/exchange` (`403 err.api_key.exchange_not_allowed`). See
+[OIDC workload identity](../../how-to/ci-tokens/README.md#oidc-workload-identity-no-stored-secret-at-all).
+
 **Clearing usage history is a retention decision, not a key action.** That is why
 `DELETE /api/api-keys/usage` is gated by `settings.manage` and deliberately leaves live and
 revoked credentials alone: an operator clearing history is saying "forget what happened", not
@@ -98,16 +108,25 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 |---|---|---|---|---|
 | `GET` | `/api/api-keys` | `api_keys.view` or `api_keys.manage` | Returns API keys | — |
 | `POST` | `/api/api-keys` | `api_keys.manage` | Creates a new API key for the caller | — |
-| `POST` | `/api/users/{id}/api-keys` | `users.manage` and `api_keys.manage`, both global | Creates a key for a service principal, checked against the principal's own permissions; the secret is returned once. A person's account answers 400. Audited as `api_key.created_for_principal` | `{id}` |
+| `POST` | `/api/users/{id}/api-keys` | `users.manage`, `api_keys.manage` and `approvals.decide`, all global; session and `api_keys.on_behalf` step-up | Creates an on-behalf approval key (`approvals.view`, `approvals.decide` only, no role) for a service principal allowed them; for any other principal `410 err.api_key.principal_keys_retired`, since its key could never authenticate. A person's account answers 400, an unknown id 404. Audited as `api_key.created_for_principal` (warning) | `{id}` |
+| `GET` | `/api/users/{id}/api-keys/on-behalf` | `users.manage` and `api_keys.manage`, both global | Whether the principal may hold on-behalf approval keys | `{id}` |
+| `PUT` | `/api/users/{id}/api-keys/on-behalf` | as above, plus `approvals.decide` (global), session and `api_keys.on_behalf` step-up | Allows them; refused for a workload identity principal. Audited as `api_key.on_behalf_enabled` (warning) | `{id}` |
+| `DELETE` | `/api/users/{id}/api-keys/on-behalf` | as above, plus session and step-up | Stops them and revokes the principal's keys. Audited as `api_key.on_behalf_disabled` (warning) | `{id}` |
 | `GET` | `/api/users/{id}/api-keys` | `users.manage` and `api_keys.manage`, both global | Lists a service principal's keys, without secrets | `{id}` |
 | `DELETE` | `/api/users/{id}/api-keys/{keyId}` | `users.manage` and `api_keys.manage`, both global | Revokes an active key of a service principal, or deletes one already revoked; another account's key answers 404 | `{id}`, `{keyId}` |
 | `POST` | `/api/api-keys/exchange` | none; exempt as self-service, Bearer key only | Mints a short-lived child of the calling key, never wider than it; the new secret is returned once | — |
+| `GET` | `/api/api-keys/workload-policies` | `api_keys.view` or `api_keys.workload.manage` | Lists the workload identity trust policies | — |
+| `GET` | `/api/api-keys/workload-policies/options` | `api_keys.workload.manage`, global | Returns the roles, environments and permissions the caller may put on a policy, and `defaultAudience` (this server's address as the caller reached it) | — |
+| `POST` | `/api/api-keys/workload-policies` | `api_keys.workload.manage`, global; a browser session with an `api_keys.workload_policy` step-up window, never an API key | Creates a trust policy and its service account. Audited as `api_key.workload_policy_created` | — |
+| `PUT` | `/api/api-keys/workload-policies/{policyId}` | `api_keys.workload.manage`, global; session and step-up as above | Replaces a trust policy and revokes every live key it minted. Audited as `api_key.workload_policy_updated` | `{policyId}` |
+| `DELETE` | `/api/api-keys/workload-policies/{policyId}` | `api_keys.workload.manage`, global; session and step-up as above | Deletes a trust policy, revokes its keys and disables its service account. Audited as `api_key.workload_policy_deleted` | `{policyId}` |
+| `POST` | `/api/auth/workload/exchange` | none; exempt as pre-auth, the CI token is the credential | Exchanges a CI system's OIDC token for a short-lived key; the secret is returned once | — |
 | `GET` | `/api/api-keys/options` | `api_keys.manage` | Returns the roles, environments, and permissions the caller may put on a key | — |
 | `DELETE` | `/api/api-keys/usage` | `settings.manage` | Destroys all usage history and every deleted-key tombstone | — |
 | `DELETE` | `/api/api-keys/{id}` | `api_keys.manage` | Deactivates an active API key the caller may manage, and permanently deletes one that is already revoked | `{id}` |
 | `GET` | `/api/api-keys/{id}` | `api_keys.view` or `api_keys.manage` | Returns one key's full access picture: assigned roles and what each grants, explicit grants, the configured union, and what the key can actually do once the owner's rights are applied | `{id}` |
-| `PATCH` | `/api/api-keys/{id}` | `api_keys.manage` | Changes name and grants of a key the caller may manage | `{id}` |
-| `POST` | `/api/api-keys/{id}/rotate` | `api_keys.manage` | Replaces an active key with a new secret carrying the same grants and revokes the old one; the new secret is returned once | `{id}` |
+| `PATCH` | `/api/api-keys/{id}` | `api_keys.manage` | Changes name and grants of a key the caller may manage. A service principal's key answers `409 err.api_key.principal_key_immutable` | `{id}` |
+| `POST` | `/api/api-keys/{id}/rotate` | `api_keys.manage` | Replaces an active key with a new secret carrying the same grants and revokes the old one; the new secret is returned once. A service principal's key answers `409 err.api_key.principal_key_immutable` | `{id}` |
 | `GET` | `/api/api-keys/{id}/usage` | `api_keys.view` or `api_keys.manage` | Returns the request-count graph plus its summary | `{id}` |
 | `GET` | `/api/api-keys/{id}/usage/events` | `api_keys.view` or `api_keys.manage` | Returns one page of the request history | `{id}` |
 
@@ -119,6 +138,10 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 **`PATCH` `/api/api-keys/{id}`**: `name`?, `roleIds`, `scopes`, `environmentIds`, `allowedCidrs`? (omitted leaves the list; `[]` clears it), `requireSignedRequests`? (omitted leaves the flag; turning it on returns `signingSecret` once)
 
 **`POST` `/api/api-keys/exchange`**: `ttlMinutes`?, `name`?, `roleIds`?, `scopes`?, `environmentIds`?, `allowedCidrs`? (an omitted list is inherited; the body may be empty)
+
+**`POST`/`PUT` `/api/api-keys/workload-policies`**: `name`, `description`?, `issuerPreset` (`github`, `gitlab` or `custom`), `issuer`? (filled from the preset), `audience`? (this server's address when empty), `claimRules` (`[{"claim", "pattern"}]`), `roleIds`, `scopes`?, `environmentIds`?, `ttlMinutes`? (15), `maxTokenAgeMinutes`? (60, at most 360), `enabled`? (true)
+
+**`POST` `/api/auth/workload/exchange`**: `token`, `policy`?, `ttlMinutes`?
 
 ## Related
 

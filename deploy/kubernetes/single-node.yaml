@@ -138,7 +138,7 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/component: server
       annotations:
-        checksum/config: 75612e60d85abfdbee52a8df05bee965e447f34b356b31499d7873f50c48864f
+        checksum/config: 86eee7a8e5a54f470f3c8ecf5b04d57104918a5ce558926a2ca467d991ef6919
     spec:
       serviceAccountName: mcharbor
       automountServiceAccountToken: false
@@ -185,18 +185,6 @@ spec:
               value: "https://$(POD_NAME).mcharbor-nodes.$(POD_NAMESPACE).svc.cluster.local:8705"
             - name: SELF_SIGNED_SAN_EXTRA
               value: "$(POD_NAME).mcharbor-nodes.$(POD_NAMESPACE).svc.cluster.local,mcharbor.$(POD_NAMESPACE).svc,mcharbor.$(POD_NAMESPACE).svc.cluster.local"
-            - name: MCHARBOR_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: mcharbor-secrets
-                  key: mcharbor-secret
-                  optional: true
-            - name: ENCRYPTION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: mcharbor-secrets
-                  key: encryption-key
-                  optional: true
           startupProbe:
             httpGet:
               path: /api/livez
@@ -233,20 +221,26 @@ spec:
               mountPath: /app/data
             - name: tmp
               mountPath: /tmp
-            - name: backup-key
+            - name: mcharbor-secrets
               mountPath: /run/secrets
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
-        - name: backup-key
-          secret:
-            secretName: mcharbor-secrets
+        - name: mcharbor-secrets
+          projected:
             defaultMode: 0440
-            optional: true
-            items:
-              - key: backup-key
-                path: mcharbor_backup_key
+            sources:
+              - secret:
+                  name: mcharbor-secrets
+                  optional: true
+                  items:
+                    - key: mcharbor-secret
+                      path: mcharbor_secret
+                    - key: encryption-key
+                      path: mcharbor_master_key
+                    - key: backup-key
+                      path: mcharbor_backup_key
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Retain
     whenScaled: Retain

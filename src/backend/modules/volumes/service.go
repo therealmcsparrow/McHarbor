@@ -85,6 +85,7 @@ func (s *Service) List(ctx context.Context, envID string) ([]VolumeSummary, erro
 			Labels:     v.Labels,
 			Scope:      v.Scope,
 			Options:    v.Options,
+			Sealed:     docker.IsSealedVolume(v.Labels),
 			RefCount:   refCounts[v.Name],
 			UsedBy:     usedBy[v.Name],
 		}

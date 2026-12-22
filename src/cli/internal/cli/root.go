@@ -260,6 +260,7 @@ func NewRoot(stdout, stderr io.Writer) (*cobra.Command, *globals) {
 	addSecretSourceCommands(root, g)
 	addImportCommands(root, g)
 	addEncryptionCommands(root, g)
+	addSealCommands(root, g)
 	addPluginDevCommands(root, g)
 	addTUICommand(root, g)
 	addRestoreCommand(root, g)

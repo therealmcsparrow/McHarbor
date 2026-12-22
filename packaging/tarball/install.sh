@@ -84,30 +84,109 @@ protect_go_runtimes() {
     echo "AVX-512 CPU: Docker and containerd will start with GODEBUG=cpu.avx512f=off,cpu.avx512vl=off from their next restart."
 }
 
-pin_encryption_key() {
-    key_env=/etc/mcharbor/encryption-key.env
-    if [ -f "$key_env" ]; then
+master_key_path=/etc/mcharbor/master.key
+key_env=/etc/mcharbor/encryption-key.env
+key_backup=""
+
+write_master_key() {
+    tmp="$master_key_path.tmp.$$"
+    old_umask="$(umask)"
+    umask 077
+    printf '%s' "$1" > "$tmp"
+    umask "$old_umask"
+    chown mcharbor:mcharbor "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$master_key_path"
+    [ "$(cat "$master_key_path")" = "$1" ]
+}
+
+write_key_env() {
+    tmp="$key_env.tmp.$$"
+    old_umask="$(umask)"
+    umask 077
+    {
+        if [ -f "$key_env" ]; then
+            grep -vE '^(ENCRYPTION_KEY|MCHARBOR_MASTER_KEY_FILE)=' "$key_env" || true
+        fi
+        printf 'MCHARBOR_MASTER_KEY_FILE=%s\n' "$master_key_path"
+    } > "$tmp"
+    umask "$old_umask"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$key_env"
+}
+
+migrate_encryption_key() {
+    value="$(sed -n 's/^ENCRYPTION_KEY=//p' "$key_env" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")"
+    if [ -z "$value" ]; then
+        if [ -s "$master_key_path" ]; then
+            chown mcharbor:mcharbor "$master_key_path"
+            chmod 600 "$master_key_path"
+        elif grep -q '^MCHARBOR_MASTER_KEY_FILE=' "$key_env"; then
+            echo "warning: $key_env points at $master_key_path, which is missing or empty; restore it from your backup" >&2
+        fi
         return 0
     fi
-    if grep -qE '^(ENCRYPTION_KEY|ENCRYPTION_KEY_FILE)=.' /etc/mcharbor/mcharbor.env 2>/dev/null; then
+    if [ -s "$master_key_path" ] && [ "$(cat "$master_key_path")" != "$value" ]; then
+        echo "warning: $master_key_path already holds a different key; $key_env was left unchanged" >&2
+        return 0
+    fi
+    key_backup="$key_env.pre-master-key"
+    cp -p "$key_env" "$key_backup"
+    if ! write_master_key "$value"; then
+        rm -f "$master_key_path.tmp.$$"
+        rm -f "$key_backup"
+        key_backup=""
+        echo "warning: could not write $master_key_path; $key_env was left unchanged" >&2
+        return 0
+    fi
+    write_key_env
+    echo "Data encryption key moved from $key_env to $master_key_path (the same key). The previous file is kept as $key_backup until McHarbor has started on the new one."
+}
+
+pin_encryption_key() {
+    if [ -f "$key_env" ]; then
+        migrate_encryption_key
+        return 0
+    fi
+    if grep -qE '^(ENCRYPTION_KEY|ENCRYPTION_KEY_FILE|MCHARBOR_MASTER_KEY_FILE)=.' /etc/mcharbor/mcharbor.env 2>/dev/null; then
+        return 0
+    fi
+    if [ -s "$master_key_path" ]; then
+        write_key_env
         return 0
     fi
     key_file=/var/lib/mcharbor/.encryption_key
     if [ -f "$key_file" ]; then
         if [ "$(wc -c < "$key_file" | tr -d ' ')" != "32" ]; then
-            echo "warning: $key_file is not a 32-byte key; ENCRYPTION_KEY was not pinned" >&2
+            echo "warning: $key_file is not a 32-byte key; the master key was not pinned" >&2
             return 0
         fi
         key="$(base64 < "$key_file" | tr -d '\n')"
     else
         key="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
     fi
-    old_umask="$(umask)"
-    umask 077
-    printf 'ENCRYPTION_KEY=%s\n' "$key" > "$key_env"
-    umask "$old_umask"
-    chmod 600 "$key_env"
-    echo "Data encryption key pinned in $key_env. Back that file up: without it, stored secrets cannot be decrypted."
+    if ! write_master_key "$key"; then
+        echo "error: could not write $master_key_path" >&2
+        return 1
+    fi
+    write_key_env
+    echo "Data encryption key pinned in $master_key_path. Back that file up: without it, stored secrets cannot be decrypted."
+}
+
+finish_key_migration() {
+    [ -n "$key_backup" ] || return 0
+    if ! command -v systemctl >/dev/null 2>&1; then
+        echo "Delete $key_backup once McHarbor has started with $master_key_path."
+        return 0
+    fi
+    sleep 10
+    restarts="$(systemctl show -p NRestarts --value mcharbor.service 2>/dev/null || echo 0)"
+    if systemctl is-active --quiet mcharbor.service && [ "${restarts:-0}" = "0" ]; then
+        rm -f "$key_backup"
+        echo "McHarbor started with $master_key_path; removed $key_backup."
+    else
+        echo "warning: McHarbor did not start cleanly after the key move. $key_backup is kept; to go back: mv $key_backup $key_env && systemctl restart mcharbor" >&2
+    fi
 }
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -181,6 +260,7 @@ if command -v systemctl >/dev/null 2>&1; then
     systemctl enable mcharbor.service
     started="$(date '+%Y-%m-%d %H:%M:%S')"
     systemctl restart mcharbor.service
+    finish_key_migration
     echo "McHarbor installed. Service status:"
     systemctl --no-pager status mcharbor.service || true
 
@@ -203,6 +283,7 @@ if command -v systemctl >/dev/null 2>&1; then
         echo "  journalctl -u mcharbor | grep 'setup token' | tail -n 1"
     fi
 else
+    finish_key_migration
     echo "McHarbor installed at /opt/mcharbor, but no systemd was found on this host."
     echo "Supervise it manually: run /opt/mcharbor/mcharbor as the mcharbor user,"
     echo "with working directory /opt/mcharbor and EnvironmentFile /etc/mcharbor/mcharbor.env."

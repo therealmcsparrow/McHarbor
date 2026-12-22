@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Inicie sessão com a impressão digital, o rosto, um PIN ou uma chave de segurança em vez da palavra-passe. A palavra-passe continua a funcionar.",
+    "empty": "Ainda não tem passkeys.",
+    "unavailable": "As passkeys não funcionam neste endereço. Precisam de https e do endereço web que um administrador definiu em Definições → Segurança."
+  },
+  "add": {
+    "action": "Adicionar passkey",
+    "title": "Adicionar uma passkey",
+    "description": "Confirme que é você. Depois, o navegador pede a impressão digital, o rosto, o PIN ou a chave de segurança.",
+    "name": "Nome",
+    "namePlaceholder": "Por exemplo: portátil do trabalho",
+    "submit": "Continuar",
+    "cancelled": "Não foi criada nenhuma passkey. Tente novamente quando quiser."
+  },
+  "remove": {
+    "title": "Remover {{name}}?",
+    "description": "Deixa de funcionar de imediato. Confirme que é você.",
+    "submit": "Remover passkey"
+  },
+  "list": {
+    "synced": "Sincronizada",
+    "otherAddress": "Outro endereço web",
+    "added": "Adicionada {{date}}",
+    "lastUsed": "última utilização {{date}}",
+    "neverUsed": "nunca usada",
+    "remove": "Remover {{name}}"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys com que este utilizador inicia sessão. Remova uma se um dispositivo se perder.",
+    "empty": "Este utilizador não tem passkeys.",
+    "removeDescription": "O utilizador deixa de poder iniciar sessão com ela. As sessões já abertas continuam abertas; termine-as no separador Sessões."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Permita que os utilizadores iniciem sessão com uma passkey em vez da palavra-passe. Uma passkey pertence a um só endereço web.",
+    "label": "Endereço web do McHarbor",
+    "help": "Tem de ser https com um nome de anfitrião; um endereço IP não funciona. Deixe vazio para desligar as passkeys.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "Usar {{address}}",
+    "strands_one": "{{count}} passkey deixa de funcionar, porque pertence ao nome de anfitrião atual.",
+    "strands_other": "{{count}} passkeys deixam de funcionar, porque pertencem ao nome de anfitrião atual."
+  },
+  "toast": {
+    "added": "Passkey adicionada",
+    "removed": "Passkey removida",
+    "saved": "Endereço das passkeys guardado"
+  }
+}

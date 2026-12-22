@@ -20,10 +20,12 @@ import (
 // Config holds agent configuration loaded from environment variables.
 type Config struct {
 	McHarborURL string `env:"MCHARBOR_URL,required"`
-	AgentToken  string `env:"MCHARBOR_AGENT_TOKEN,required"`
-	DockerHost  string `env:"DOCKER_HOST" envDefault:"unix:///var/run/docker.sock"`
-	LogLevel    string `env:"LOG_LEVEL" envDefault:"info"`
-	Insecure    bool   `env:"MCHARBOR_INSECURE" envDefault:"false"`
+	// AgentToken is not read from the environment directly: resolveAgentToken
+	// fills it from a token file, the seal, or MCHARBOR_AGENT_TOKEN, in that order.
+	AgentToken string
+	DockerHost string `env:"DOCKER_HOST" envDefault:"unix:///var/run/docker.sock"`
+	LogLevel   string `env:"LOG_LEVEL" envDefault:"info"`
+	Insecure   bool   `env:"MCHARBOR_INSECURE" envDefault:"false"`
 	// Pin is the SHA-256 fingerprint of the server certificate this agent
 	// will accept, in either the colon-separated or the bare hex form. It
 	// is the safe answer to a privately-issued certificate: unlike
@@ -104,6 +106,12 @@ func main() {
 		runDataRootCLI(args)
 	}
 
+	// Token sealing runs without the rest of the configuration, so an operator can
+	// seal or inspect the token before MCHARBOR_URL is set.
+	if args, ok := tokenCLIArgs(os.Args); ok {
+		runTokenCLI(args)
+	}
+
 	cfg := Config{}
 	if err := env.Parse(&cfg); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to load config: %v\n", err)
@@ -142,6 +150,17 @@ func main() {
 		}
 	}
 
+	tokenHost := newTokenHost()
+	resolveCtx, resolveCancel := context.WithTimeout(context.Background(), tokenCLITimeout)
+	token, err := resolveAgentToken(resolveCtx, tokenHost, cfg.DataDir)
+	resolveCancel()
+	if err != nil {
+		logger.Error("no usable agent token", "error", err)
+		os.Exit(1)
+	}
+	cfg.AgentToken = token.Token
+	logTokenSource(logger, token)
+
 	sweepOrphanTemps(os.TempDir(), time.Now(), logger)
 	sweepComposeRuns(cfg.DataDir, time.Now(), logger)
 
@@ -157,6 +176,12 @@ func main() {
 	}()
 
 	agent := NewAgent(cfg, logger)
+	agent.tokenHost = &tokenHost
+	if token.NeedsSeal() {
+		agent.SetAuthenticatedHook(func(ctx context.Context) {
+			adoptAgentToken(ctx, tokenHost, cfg.DataDir, token, logger)
+		})
+	}
 	if cfg.OfflineBufferEnabled {
 		if buffer := openOfflineBuffer(cfg, agent, logger); buffer != nil {
 			agent.SetOfflineBuffer(buffer)

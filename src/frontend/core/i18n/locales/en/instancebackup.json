@@ -130,6 +130,17 @@
     "other": "Everything else"
   },
   "restore": {
+    "seal": {
+      "help": "Enter what opened the vault seal when this export was made. It is used for this restore only and never stored.",
+      "kind": "Open the seal with",
+      "kinds": {
+        "passphrase": "Unseal passphrase",
+        "recoveryKey": "Recovery key",
+        "shares": "Key shares"
+      },
+      "sharesPlaceholder": "One share per line",
+      "submit": "Open and check again"
+    },
     "open": "Restore",
     "title": "Restore an instance export",
     "description": "Choose the export and its key. The whole file is checked before anything is changed.",
@@ -167,6 +178,7 @@
     "reasons": {
       "key_required": "Enter the passphrase or choose the key file.",
       "key_both": "Use a passphrase or a key file, not both.",
+      "seal_credential": "That does not open the vault seal this export was made under.",
       "wrong_key": "That passphrase or key file does not open this export.",
       "unreadable": "The export cannot be read.",
       "not_export": "This file is not a McHarbor instance export.",
@@ -203,6 +215,8 @@
     "refusals": {
       "newer_schema": "This export comes from a newer McHarbor. Upgrade this instance first.",
       "key_pinned": "ENCRYPTION_KEY is set in this server's environment, so the export's key cannot take its place. Remove it or set it to the export's key, then restart.",
+      "sealed_export": "This export was made with the vault seal on, so single categories need a passphrase, recovery key or key shares from that time.",
+      "target_sealed": "McHarbor is sealed. Unseal it before restoring single categories.",
       "secret_pinned": "MCHARBOR_SECRET is set in this server's environment, so the export's audit secret cannot take its place.",
       "nothing_selected": "Nothing would be restored. Choose at least one category.",
       "bad_mode": "Choose what to restore.",
@@ -211,6 +225,8 @@
     },
     "warnings": {
       "different_key": "This export was made on an instance with a different key. Encrypted values are converted to this instance's key as they are restored.",
+      "starts_sealed": "The restored instance starts sealed. You need the passphrase, shares or recovery key that were valid when this export was made.",
+      "seal_turns_off": "This export comes from an install without the vault seal, so restoring it turns the seal off here.",
       "metrics_excluded": "Metrics history is not in this export and starts again from empty.",
       "sessions_end": "Everyone is signed out.",
       "fingerprints_reissue": "Some agent tokens or SCIM bearer tokens in this export cannot be re-keyed for this instance. Issue them again after the restore, or those agents and SCIM clients cannot connect."

@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -25,6 +26,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // Handler holds dependencies for agent HTTP handlers.
@@ -50,9 +52,28 @@ func NewHandler(app *router.AppDeps) *Handler {
 	}
 }
 
+// agentAuthHeader answers an agent that sent its token in the Authorization header; the agent's own copy of
+// the name is in src/agent/agent.go.
+const agentAuthHeader = "X-McHarbor-Agent-Auth"
+
+// handshakeToken reads the token of an agent's handshake: from the Authorization header, or from ?token= for
+// an agent that predates it. A URL ends up in proxy and access logs, a header normally does not.
+func handshakeToken(r *http.Request) (token string, inHeader bool) {
+	if bearer, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		if bearer = strings.TrimSpace(bearer); bearer != "" {
+			return bearer, true
+		}
+	}
+	return r.URL.Query().Get("token"), false
+}
+
 // HandleAgentWS handles the WebSocket connection from a remote agent.
 func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
-	token := r.URL.Query().Get("token")
+	token, inHeader := handshakeToken(r)
+	if inHeader {
+		// Tells the agent its header was read, so a refusal is final and it need not try the URL.
+		w.Header().Set(agentAuthHeader, "header")
+	}
 	if token == "" {
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
 		return
@@ -61,6 +82,9 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 	// Validate token
 	envID, err := h.service.ValidateAgentToken(r.Context(), token)
 	if err != nil {
+		if unseal.Refuse(w, r, err) {
+			return
+		}
 		h.app.Logger.Warn("agent: invalid token", "error", err)
 		telemetry.AgentHandshakeRejected("token")
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
@@ -423,10 +447,64 @@ func (h *Handler) HandleRegenerateToken(w http.ResponseWriter, r *http.Request) 
 	}
 
 	h.app.Logger.Info("agent token regenerated", "env", envID, "user", user.Username)
+	h.app.AuditLog.Log(r, audit.Entry{Action: "agent_token.regenerated", Severity: "warning", EntityType: "environment", EntityID: envID,
+		Details: "the token was shown once; the previous one stopped working"})
 	// The fingerprint travels with the token because the dialog that shows the
 	// token also renders every install snippet, and those need the pin.
 	pinFingerprint, _ := h.service.tlsPinning()
 	response.OK(w, map[string]string{"token": token, "caFingerprint": pinFingerprint})
+}
+
+// HandleRotateToken replaces a connected agent's token over its own connection. The token is never shown:
+// only the agent and the database hold it.
+func (h *Handler) HandleRotateToken(w http.ResponseWriter, r *http.Request) {
+	user := auth.RequireAuth(r)
+	if user == nil {
+		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
+		return
+	}
+	envID := chi.URLParam(r, "envId")
+	entry := audit.Entry{Action: "agent_token.rotated", Severity: "warning", EntityType: "environment", EntityID: envID}
+	err := h.service.RotateToken(r.Context(), envID)
+	if err == nil {
+		h.app.AuditLog.Log(r, entry)
+		response.OKMsg(w, r, MsgAgentTokenRotated)
+		return
+	}
+	h.app.Logger.Warn("agent token rotation failed", "env", envID, "error", err)
+	entry.Action, entry.Details = "agent_token.rotate_failed", "reason="+rotateFailure(err)
+	h.app.AuditLog.Log(r, entry)
+	switch {
+	case errors.Is(err, errRotateOffline):
+		response.ConflictCode(w, r, ErrAgentRotateOffline)
+	case errors.Is(err, errRotateBusy):
+		response.ConflictCode(w, r, ErrAgentRotateBusy)
+	case errors.Is(err, coreagent.ErrTokenRotateUnsupported):
+		response.ConflictCode(w, r, ErrAgentRotateUnsupported)
+	case errors.Is(err, errRotateNotPersistent):
+		response.ConflictCode(w, r, ErrAgentRotateNotPersistent)
+	case errors.Is(err, errRotateUnconfirmed):
+		response.ErrCodeCause(w, r, http.StatusBadGateway, ErrAgentRotateUnconfirmed, err)
+	default:
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+	}
+}
+
+// rotateFailure is the fixed audit reason of a failed rotation; the error text stays in the server log.
+func rotateFailure(err error) string {
+	switch {
+	case errors.Is(err, errRotateOffline):
+		return "offline"
+	case errors.Is(err, errRotateBusy):
+		return "busy"
+	case errors.Is(err, coreagent.ErrTokenRotateUnsupported):
+		return "unsupported"
+	case errors.Is(err, errRotateNotPersistent):
+		return "not_persistent"
+	case errors.Is(err, errRotateUnconfirmed):
+		return "unconfirmed"
+	}
+	return "internal"
 }
 
 // HandleDirectTransferTest runs a lightweight agent-to-agent connectivity probe.

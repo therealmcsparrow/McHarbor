@@ -82,6 +82,7 @@ save without it.
 | [HTTPS](./https.md) | The local certificate authority, fingerprint verification, rotation and agent pinning |
 | [Sign-in history](./sign-in-history/README.md) | Every sign-in and failed attempt with address and browser, the new-location notice, and `security.signin_history_days` |
 | [Requiring two-factor authentication](./mfa-enforcement/README.md) | `security.mfa_required` (off, administrators, everyone), the forced-enrolment screen, the server-side hold and the recovery path |
+| [Passkeys](./passkeys/README.md) | Signing in with a passkey instead of a password |
 | [Installing the root CA](./install-root-ca.md) | Getting the root trusted on every platform, browser and device, and removing it again |
 | [Secrets](./secrets.md) | The credential vault: file mode, references, rotation, reveal and the step-up window |
 | [SCIM provisioning](./scim/README.md) | Dry runs, the sync preview, token rotation and the sync history |

@@ -170,6 +170,16 @@ export function useCreateInstallToken() {
   });
 }
 
+/** Gives a connected agent a new token over its own connection; nobody sees the token. */
+export function useRotateAgentToken() {
+  const { t } = useTranslation('environments');
+
+  return useMutation({
+    mutationFn: (envId: string) => api.post(`/agents/${envId}/rotate-token`).then(assertSuccess),
+    meta: { success: () => t('toast.agentTokenRotated') },
+  });
+}
+
 export function useRegenerateToken() {
   const queryClient = useQueryClient();
   const { t } = useTranslation('environments');

@@ -28,6 +28,7 @@ import (
 // u-carol are approvers, u-mallory holds nothing, svc is a service principal.
 type onBehalfFixture struct {
 	*fixture
+	h    *Handler
 	mux  http.Handler
 	rbac *rbac.Service
 }
@@ -57,11 +58,11 @@ func newOnBehalfFixture(t *testing.T) *onBehalfFixture {
 
 	h := &Handler{
 		app: &router.AppDeps{DB: f.db, Logger: slog.Default(), AuditLog: audit.NewLogger(f.db, "s"), Root: f.root, RBACService: ob.rbac},
-		svc: f.svc,
+		svc: f.svc, issuers: fakeIssuers{},
 	}
 	mux := chi.NewRouter()
 	mux.Post("/api/approvals/{id}/decide", h.HandleDecide)
-	ob.mux = mux
+	ob.h, ob.mux = h, mux
 	return ob
 }
 
@@ -222,9 +223,10 @@ func TestOnBehalfStaysInsideKeyScopes(t *testing.T) {
 	}
 }
 
+// With the per-account limit lifted on the rule, two people may both vote through one principal.
 func TestOnBehalfCountsAsDistinctApprover(t *testing.T) {
 	ob := newOnBehalfFixture(t)
-	ob.rule(t, CategoryContainerRemove, 2)
+	ob.unlimitedRule(t, 2)
 	id := ob.held(t, "u-alice")
 
 	rec := ob.decideAs(t, "svc", id, `{"approve":true,"note":"ok","onBehalfOf":"BOB"}`)
@@ -530,7 +532,7 @@ func TestOnBehalfDecisionRefusalsAreAudited(t *testing.T) {
 // The audit detail is a record a reviewer reads field by field, so a free-text note cannot be allowed to pose as one.
 func TestOnBehalfAuditNoteCannotSpoofFields(t *testing.T) {
 	ob := newOnBehalfFixture(t)
-	ob.rule(t, CategoryContainerRemove, 2)
+	ob.unlimitedRule(t, 2)
 	id := ob.held(t, "u-alice")
 	if rec := ob.decideAs(t, "svc", id, `{"approve":true,"note":"x via=evil decided_by=carol","onBehalfOf":"bob"}`); rec.Code != http.StatusOK {
 		t.Fatalf("decide: %d %s", rec.Code, rec.Body.String())

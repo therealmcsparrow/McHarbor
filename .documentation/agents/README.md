@@ -30,6 +30,7 @@ through the mounted Docker socket.
 | [Prerequisites](./prerequisites/README.md) | What the host needs, which way the network has to work, and what the agent will be able to do once it is there |
 | [Installation](./installation/README.md) | The three install paths (script, container, binary), the systemd unit, and verifying it connected |
 | [Configuration](./configuration/README.md) | Every agent environment variable, and the host-side settings that govern all agents at once |
+| [Token storage](./token/README.md) | Where the agent reads its token from, the seal it keeps, the `mcharbor-agent token` command, and what the seal does and does not protect |
 | [Protocol](./protocol/README.md) | How the connection works, every message family the agent serves, and the hazards worth knowing |
 | [Operations](./operations/README.md) | Tokens, updates, licence seats, diagnostics and logs |
 | [Releases](./releases/README.md) | McHarbor's own store of agent releases: sources, signature and checksum verification, what is served when, container updates without a registry, and the mirror contract |
@@ -47,7 +48,8 @@ The things an operator actually does over SSH, and where each is written down:
 | Restart a native agent | [Operations → Restarting a native agent](./operations/README.md#restarting-a-native-agent) |
 | Change a variable (URL, token, log level, transfer listener) | [Configuration → Changing a variable on the host](./configuration/README.md#changing-a-variable-on-the-host-from-the-terminal) |
 | Turn the detail up while debugging | `LOG_LEVEL=debug` through a drop-in; see [Configuration](./configuration/README.md#changing-a-variable-on-the-host-from-the-terminal) |
-| Rotate a token | [Operations → Tokens](./operations/README.md#tokens): regenerate in McHarbor, then reinstall |
+| Rotate a token | [Operations → Tokens](./operations/README.md#tokens): **Rotate token** in McHarbor |
+| Get the token out of the unit or compose file | [Token storage](./token/README.md#moving-an-existing-install-off-mcharbor_agent_token) |
 | Update the agent | [Operations → Updating agents](./operations/README.md#updating-agents): centrally, not by hand |
 | Get a new agent version into McHarbor | [Releases](./releases/README.md): download, verify, make it the target |
 | Uninstall | [Installation → Uninstalling](./installation/README.md#uninstalling) |

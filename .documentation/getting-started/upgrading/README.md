@@ -42,15 +42,18 @@ converted values become unreadable.
 ## HA clusters on the Compose template
 
 The `docker-compose.ha.yml` template reads the session secret, the encryption key and the
-database connection string from Docker secrets (`MCHARBOR_SECRET_FILE`, `ENCRYPTION_KEY_FILE`,
-`MCHARBOR_DB_DSN_FILE`) instead of variables. Before recreating a cluster from the new
+database connection string from Docker secrets (`MCHARBOR_SECRET_FILE`, the master key at
+`/run/secrets/mcharbor_master_key`, `MCHARBOR_DB_DSN_FILE`) instead of variables. Before recreating a cluster from the new
 template, write the values it **already runs with** into `secrets/mcharbor_secret`,
-`secrets/mcharbor_encryption_key` and `secrets/mcharbor_db_dsn`, remove `MCHARBOR_SECRET` and
+`secrets/mcharbor_master_key` and `secrets/mcharbor_db_dsn`, remove `MCHARBOR_SECRET` and
 `ENCRYPTION_KEY` from `ha.env`, and only then run `docker compose up -d`. New values end every
 session and leave the database unreadable; a missing file stops `up` before any node starts; a
 node given both a variable and its `_FILE` form refuses to start. The commands are on
 [Shared keys as Docker secrets](../../settings/system/high-availability/README.md#shared-keys-as-docker-secrets).
 A cluster that keeps its own compose file is unaffected until it adopts the `_FILE` forms.
+A cluster already on the template renames `secrets/mcharbor_encryption_key` to
+`secrets/mcharbor_master_key` and `MCHARBOR_ENCRYPTION_KEY_HOST_FILE` to
+`MCHARBOR_MASTER_KEY_HOST_FILE` in `ha.env` before recreating (same file, same key).
 
 The bundled PostgreSQL follows the same pattern: the template now sets
 `POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password` instead of `POSTGRES_PASSWORD`, and
@@ -71,6 +74,18 @@ container starts. The same change applies to
 string from `secrets/mcharbor_db_dsn`: create both files as described on
 [External database](../deployment/compose.md#external-database), then remove `POSTGRES_PASSWORD`
 and `MCHARBOR_DB_DSN` from its `.env`.
+
+## Native installs: the master key moves to a file
+
+On a deb, rpm or tarball install the upgrade moves the `ENCRYPTION_KEY=` value from
+`/etc/mcharbor/encryption-key.env` into `/etc/mcharbor/master.key` (0600, the same key) and
+points `MCHARBOR_MASTER_KEY_FILE` at it, keeping a copy of the old file until the service has
+started. Nothing to do by hand; back up `/etc/mcharbor/master.key` afterwards. Details and the
+way back are on [Native Linux install](../installation/native-linux.md#4-configuration).
+
+The Compose examples under `deploy/compose/` and the Helm chart now read the session secret and
+the master key from files as well; see [Compose](../deployment/compose.md#secrets-on-disk) and
+[Kubernetes](../deployment/kubernetes.md) for moving an existing deployment.
 
 ## What happens to plugins
 

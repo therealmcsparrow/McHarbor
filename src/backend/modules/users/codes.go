@@ -74,7 +74,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "The user must reset their password at next sign-in",
 		MsgUserSessionRevoked:             "Session revoked",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Kan gebruikers niet ophalen",
 		ErrUserCreateFailed:               "Kan gebruiker niet aanmaken",
 		ErrUserCreateNoDefault:            "Er is geen standaardrol geconfigureerd",
@@ -106,7 +106,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "De gebruiker moet bij de volgende aanmelding het wachtwoord opnieuw instellen",
 		MsgUserSessionRevoked:             "Sessie ingetrokken",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Benutzer konnten nicht aufgelistet werden",
 		ErrUserCreateFailed:               "Benutzer konnte nicht erstellt werden",
 		ErrUserCreateNoDefault:            "Es ist keine Standardrolle konfiguriert",
@@ -138,7 +138,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "Der Benutzer muss das Passwort bei der nächsten Anmeldung zurücksetzen",
 		MsgUserSessionRevoked:             "Sitzung widerrufen",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "No se pudieron enumerar los usuarios",
 		ErrUserCreateFailed:               "No se pudo crear el usuario",
 		ErrUserCreateNoDefault:            "No hay un rol predeterminado configurado",
@@ -170,7 +170,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "El usuario deberá restablecer su contraseña en el próximo inicio de sesión",
 		MsgUserSessionRevoked:             "Sesión revocada",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Échec de la liste des utilisateurs",
 		ErrUserCreateFailed:               "Échec de la création de l'utilisateur",
 		ErrUserCreateNoDefault:            "Aucun rôle par défaut n’est configuré",
@@ -202,7 +202,7 @@ var usersMessages = i18n.Messages{
 		MsgUserForceReset:                 "L’utilisateur devra réinitialiser son mot de passe à la prochaine connexion",
 		MsgUserSessionRevoked:             "Session révoquée",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrUserListFailed:                 "Falha ao listar usuários",
 		ErrUserCreateFailed:               "Falha ao criar usuário",
 		ErrUserCreateNoDefault:            "Não existe um perfil predefinido configurado",
@@ -236,8 +236,21 @@ var usersMessages = i18n.Messages{
 	},
 }
 
+// ErrUserWorkloadPrincipalRoles refuses a role change on a workload identity principal.
+const ErrUserWorkloadPrincipalRoles i18n.MsgCode = "err.user_role.workload_principal"
+
+// workloadMessages holds the six translations of the code above.
+var workloadMessages = i18n.Messages{
+	i18n.EN: {ErrUserWorkloadPrincipalRoles: "This account belongs to a workload identity trust policy; change its roles by editing the policy under Security → API keys"},
+	i18n.NL: {ErrUserWorkloadPrincipalRoles: "Dit account hoort bij een vertrouwensbeleid voor workload-identiteit; wijzig de rollen door het beleid te bewerken onder Beveiliging → API-sleutels"},
+	i18n.DE: {ErrUserWorkloadPrincipalRoles: "Dieses Konto gehört zu einer Vertrauensrichtlinie für Workload-Identität; ändern Sie seine Rollen, indem Sie die Richtlinie unter Sicherheit → API-Schlüssel bearbeiten"},
+	i18n.ES: {ErrUserWorkloadPrincipalRoles: "Esta cuenta pertenece a una política de confianza de identidad de carga de trabajo; cambie sus roles editando la política en Seguridad → Claves API"},
+	i18n.FR: {ErrUserWorkloadPrincipalRoles: "Ce compte appartient à une politique de confiance d'identité de charge de travail ; modifiez ses rôles en éditant la politique sous Sécurité → Clés API"},
+	i18n.PT: {ErrUserWorkloadPrincipalRoles: "Esta conta pertence a uma política de confiança de identidade de carga de trabalho; altere as funções editando a política em Segurança → Chaves API"},
+}
+
 func init() {
-	if err := i18n.ModuleMessages.RegisterModule("users", usersMessages); err != nil {
+	if err := i18n.ModuleMessages.RegisterModule("users", usersMessages, workloadMessages); err != nil {
 		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
 	}
 }

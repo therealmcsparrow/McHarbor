@@ -109,6 +109,10 @@ func (r *Reloader) reloadLocked(ctx context.Context) error {
 	defer cancel()
 	r.last = r.now()
 	r.reloads++
+	// A sealed vault has no master to unwrap with; the unseal sequence loads the ring itself.
+	if r.enc.Sealed() {
+		return nil
+	}
 	keys, err := r.store.Keys(ctx)
 	if err != nil {
 		return err

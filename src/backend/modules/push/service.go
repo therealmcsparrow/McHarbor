@@ -127,12 +127,33 @@ func (s *Service) Start(ctx context.Context) {
 			case <-s.done:
 				return
 			case j := <-s.queue:
+				if !s.waitUnsealed(ctx) {
+					return
+				}
 				sendCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 				s.deliver(sendCtx, j.n, j.aud)
 				cancel()
 			}
 		}
 	}()
+}
+
+// sealedPoll is how often a waiting worker looks whether the vault was unsealed.
+var sealedPoll = 2 * time.Second
+
+// waitUnsealed holds the worker while subscriptions cannot be read, so queued notifications go out late
+// instead of being lost; false means the service stops.
+func (s *Service) waitUnsealed(ctx context.Context) bool {
+	for s.enc.Sealed() {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-s.done:
+			return false
+		case <-time.After(sealedPoll):
+		}
+	}
+	return true
 }
 
 // Stop ends the worker after the delivery in flight.

@@ -164,7 +164,7 @@ answers `404` rather than `401`.
 | Group | Auth | Rate limit | Examples |
 |---|---|---|---|
 | **public** | none | none | `/api/health`, `/api/about`, `/api/scim/v2/*` (own bearer token), the agent transfer endpoints (own `Authorization` token), the GitOps PR webhook (signature-verified) |
-| **auth** | none | 10/min | `/api/auth/login`, `/api/auth/setup`, `/api/auth/status`, `/api/auth/password/*`, `/api/identity-providers/{id}/authorize`, `/api/database/setup/*`, `/api/agent/ws` |
+| **auth** | none | 10/min | `/api/auth/login`, `/api/auth/setup`, `/api/auth/password/*`, `/api/identity-providers/{id}/authorize`, `/api/database/setup/*`, `/api/agent/ws` |
 | **protected** | session or API key | none | Everything else, the large majority of the 516 routes |
 
 "Public" never means unauthenticated in the security sense. Every public route authenticates

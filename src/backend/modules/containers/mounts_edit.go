@@ -12,6 +12,7 @@ import (
 
 	"github.com/moby/moby/api/types/container"
 
+	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/secrets"
 )
 
@@ -72,6 +73,9 @@ func validateMountEdits(mounts []MountEdit) error {
 				return fmt.Errorf("%w: unknown propagation %q", ErrInvalidMount, m.Propagation)
 			}
 		case "volume":
+			if docker.IsSecretVolumeName(source) {
+				return fmt.Errorf("mount %d: %w", i, ErrSealedMountEdit)
+			}
 			if !volumeNameRe.MatchString(source) {
 				return fmt.Errorf("%w: volume name %q is not valid", ErrInvalidMount, m.Source)
 			}

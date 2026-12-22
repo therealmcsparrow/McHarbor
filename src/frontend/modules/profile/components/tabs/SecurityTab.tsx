@@ -12,6 +12,7 @@ import { Label } from '@resources/components/ui/Label';
 import { PasswordRequirements } from '@resources/components/ui/PasswordRequirements';
 import { usePasswordPolicy } from '@core/auth/usePasswordPolicy';
 import { isPasswordValid } from '@core/auth/passwordPolicy';
+import { Slot } from '@core/module/Slot';
 import { MFASettingsPanel } from '../MFASettingsPanel';
 import { SessionsManager } from '@resources/components/SessionsManager';
 import { SignInHistory } from '@resources/components/SignInHistory';
@@ -169,6 +170,7 @@ export function SecurityTab({ identityProviderLocked }: SecurityTabProps) {
       </section>
 
       <MFASettingsPanel className="mc-glass rounded-lg p-6" />
+      <Slot name="profile.security" />
     </div>
   );
 }

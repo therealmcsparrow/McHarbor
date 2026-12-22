@@ -80,6 +80,26 @@ func Mount(app *router.AppDeps, proposer approvalsc.Proposer) {
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/", h.HandleCreate, apispec.Scoped(), apispec.Request(coresecrets.CreateRequest{}), apispec.Response(coresecrets.Secret{}), apispec.Describe("With generate=true, data is instead {secret, value}: the generated value is returned once, here only."))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsManage)).Post("/generate", h.HandleGenerate, apispec.Request(coresecrets.GenerateRequest{}))
 
+			// Sealed mounts: the route gate checks the key, the handler (AuthorizeSealed) adds the
+			// step-up window and refuses API keys, and every view is audited before it is read.
+			sh := newSealedHandler(app)
+			r.With(rbac.RequirePermission(app.RBACService, PermSecretsMountView)).Get("/sealed/{owner}/files", sh.HandleSealedFiles, apispec.Scoped(), apispec.Response([]SealedFile{}),
+				apispec.Describe("Names and sizes of a sealed mount's files; needs a step-up window, refuses API keys, audited as secret_mount_view."))
+			r.With(rbac.RequirePermission(app.RBACService, PermSecretsMountView)).Get("/sealed/{owner}/content", sh.HandleSealedContent, apispec.Scoped(), apispec.Query("path", "The file, relative to the mount."), apispec.Response(SealedFileContent{}),
+				apispec.Describe("One sealed file's content; needs a step-up window, refuses API keys, rate limited, audited as secret_mount_view before it is read."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsBackupKeyManage)).Get("/backup-key", sh.HandleBackupKeyStatus, apispec.Response(BackupKeyStatus{}),
+				apispec.Describe("The active backup key's id, setter and time; never the passphrase. Metadata only: no step-up window, API keys allowed."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsBackupKeyManage)).Put("/backup-key", sh.HandleSetBackupKey, apispec.Request(BackupKeyRequest{}), apispec.Response(BackupKeyStatus{}),
+				apispec.Describe("Sets a new backup passphrase; earlier keys still restore. 409 err.sealed.backup_key_duplicate on a used key id."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Get("/sealed-storage/{env}", sh.HandleSealedStorage, apispec.Response(SealedStorageState{}),
+				apispec.Describe("Where the environment keeps sealed volumes and whether the TPM opt-in is available. Metadata only: no step-up window, API keys allowed."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Put("/sealed-storage/{env}", sh.HandleSetSealedStorage, apispec.Request(SealedStorageRequest{}), apispec.Response(SealedStorageState{}),
+				apispec.Describe("Changes the storage mode and marks every sealed volume there for rematerialisation at its next deploy; tpm is refused on hosts without it."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Post("/sealed-storage/{env}/setup", sh.HandleSealedStorageSetup, apispec.Request(SealedStorageSetupRequest{}), apispec.Response(SealedStorageState{}),
+				apispec.Describe("Has the native agent create the TPM-unlocked sealed root (LUKS2 image, TPM2 enrolment, unlock before docker.service, marker), then verifies it. Destructive host action: step-up window, refuses API keys, audited as sealed_storage_setup before the agent runs. 409 err.sealed.setup_needs_agent without a native agent. Does not change the storage mode."))
+			r.With(rbac.RequireGlobalPermission(app.RBACService, PermSecretsSealedStorageManage)).Post("/sealed-storage/{env}/verify", sh.HandleSealedStorageVerify, apispec.Request(SealedStorageVerifyRequest{}), apispec.Response(SealedStorageState{}),
+				apispec.Describe("Checks the sealed root and stores verification.state: verified (native agent saw every check), manual (only the marker seen) or failed. Informational: never blocks a deploy or start. No step-up window, API keys allowed."))
+
 			r.Route("/{id}", func(r *apispec.Router) {
 				r.Use(rbac.PinEnvToResource(h.secretEnvironment))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermSecretsView)).Get("/", h.HandleGet, apispec.Response(coresecrets.Secret{}))

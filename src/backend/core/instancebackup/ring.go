@@ -22,6 +22,10 @@ import (
 // ringKeysTable holds the wrapped data and HMAC keys (modules/encryptionkeys owns its schema).
 const ringKeysTable = "encryption_keys"
 
+// sealTables hold the vault seal. An export without them must not leave the replaced instance's seal
+// standing around a master key the restore swaps out.
+var sealTables = map[string]bool{"seal_config": true, "seal_envelopes": true}
+
 // ringTables are the key ring and its re-encryption bookkeeping. A full restore brings them
 // together with the export's master key; when the export has none (a pre-release backup) the
 // target's are cleared, since they are wrapped with a master key the restore replaces.
@@ -30,10 +34,12 @@ var ringTables = map[string]bool{
 }
 
 // selectiveExcluded are never copied by a selective restore: the ring tables, which only open
-// with their own master key, and cluster_state, whose key-check digest is keyed by the ring's
+// with their own master key; the vault seal, whose rows are the only wraps of the target's own master
+// key, so replacing them would lose it; and cluster_state, whose key-check digest is keyed by the ring's
 // HMAC key and would stop the target from starting.
 var selectiveExcluded = map[string]bool{
 	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "cluster_state": true,
+	"seal_config": true, "seal_envelopes": true,
 }
 
 // vaultCells names, per vault column, the column holding the secret id its value is bound to.
@@ -174,7 +180,7 @@ func targetRing(ctx context.Context, database *sql.DB, driver coredb.Driver) ([]
 // master key, which a full restore puts in place); no ring, or one that does not load, is false.
 func ringOpensWith(ctx context.Context, t Target, master []byte) (bool, error) {
 	keys, err := targetRing(ctx, t.DB, t.Driver)
-	if err != nil || len(keys) == 0 {
+	if err != nil || len(keys) == 0 || len(master) == 0 {
 		return false, err
 	}
 	enc, err := encryption.New("", base64.StdEncoding.EncodeToString(master))
@@ -188,10 +194,15 @@ func ringOpensWith(ctx context.Context, t Target, master []byte) (bool, error) {
 // export's master key and ring, to the target's; either may have no ring (a pre-release instance).
 type reencrypter struct{ from, to *encryption.Service }
 
-func newReencrypter(fromKey []byte, fromRing []encryption.WrappedKey, toKey []byte, toRing []encryption.WrappedKey) (*reencrypter, error) {
+func newReencrypter(fromKey, fromPrevious []byte, fromRing []encryption.WrappedKey, toKey []byte, toRing []encryption.WrappedKey) (*reencrypter, error) {
 	f, err := encryption.New("", base64.StdEncoding.EncodeToString(fromKey))
 	if err != nil {
 		return nil, fmt.Errorf("loading the export's key: %w", err)
+	}
+	if len(fromPrevious) > 0 {
+		if err := f.SetPreviousMaster(fromPrevious); err != nil {
+			return nil, fmt.Errorf("loading the export's previous key: %w", err)
+		}
 	}
 	if len(fromRing) > 0 {
 		if err := f.LoadRing(fromRing); err != nil {

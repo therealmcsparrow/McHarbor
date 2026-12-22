@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "A chave de criptografia de dados vem de ENCRYPTION_KEY.",
-      "auto_generated": "A chave de criptografia de dados foi gerada em DATA_DIR/.encryption_key. Perder esse arquivo faz perder todos os segredos armazenados, e cada nó de HA geraria a sua própria. Copie-a para ENCRYPTION_KEY."
+      "auto_generated": "A chave de criptografia de dados foi gerada em DATA_DIR/.encryption_key. Perder esse arquivo faz perder todos os segredos armazenados, e cada nó de HA geraria a sua própria. Copie-a para /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "Este nó está pronto para receber tráfego.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "A chave de criptografia de dados existe apenas dentro do diretório de dados",
-    "description": "ENCRYPTION_KEY não está definida, então o McHarbor gerou DATA_DIR/.encryption_key. Se esse arquivo for perdido, todos os segredos armazenados ficam ilegíveis, e um segundo nó geraria uma chave diferente. Copie a chave para ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY não está definida, então o McHarbor gerou DATA_DIR/.encryption_key. Se esse arquivo for perdido, todos os segredos armazenados ficam ilegíveis, e um segundo nó geraria uma chave diferente. Copie a chave para /run/secrets/mcharbor_master_key.",
     "open": "Abrir diagnósticos",
     "dismiss": "Dispensar"
   }

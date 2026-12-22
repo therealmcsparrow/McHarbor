@@ -10,8 +10,10 @@ import { MfaForm, ResetRequestForm } from './LoginForms';
 import { LoginAlerts } from './LoginAlerts';
 import { SignInOptions } from './SignInOptions';
 import { LoginPasswordForm } from './LoginPasswordForm';
+import { PasskeyButton } from './PasskeyButton';
 import { formatCountdown, useLockoutCountdown } from './useLockoutCountdown';
 import { useAuth, type OIDCProvider } from './useAuth';
+import type { LoginResult } from './authTypes';
 import { useBrandLogo } from '@resources/hooks/useBranding';
 import { safeReturnTo } from './returnTo';
 
@@ -25,7 +27,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [revealPassword, setRevealPassword] = useState(false);
   const [searchParams] = useSearchParams();
-  const [error, setError] = useState(() => (searchParams.get('error') === 'oidc_failed' ? t('login.oidcError') : ''));
+  const redirectError =
+    searchParams.get('error') === 'oidc_failed'
+      ? t('login.oidcError')
+      : searchParams.get('error') === 'sealed'
+        ? t('login.sealedError')
+        : '';
+  const [error, setError] = useState(redirectError);
+  // The vault seal, not the credentials, stopped this sign-in: only the unseal page helps.
+  const [sealed, setSealed] = useState(searchParams.get('error') === 'sealed');
   const [loading, setLoading] = useState(false);
   const [lockoutUntil, setLockoutUntil] = useState<number | undefined>(undefined);
   // Non-null once the password cleared but a second factor is owed.
@@ -45,19 +55,24 @@ export default function LoginPage() {
   const { remaining: lockoutRemaining, done: lockoutDone } = useLockoutCountdown(lockoutUntil);
 
   useEffect(() => {
-    if (searchParams.get('error') === 'oidc_failed') {
-      toast.error(t('login.oidcError'));
-    }
-  }, [searchParams, t]);
+    if (redirectError) toast.error(redirectError);
+  }, [redirectError]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    setSealed(false);
     setLockoutUntil(undefined);
     setLoading(true);
 
     const result = directoryId ? await login(username, password, directoryId) : await login(username, password);
     setLoading(false);
+    finishLogin(result);
+  }
+
+  function finishLogin(result: LoginResult) {
+    setError('');
+    setLockoutUntil(undefined);
 
     if (!result.success && result.mfaRequired && result.challengeId) {
       setMfaChallengeId(result.challengeId);
@@ -95,6 +110,7 @@ export default function LoginPage() {
     e.preventDefault();
     if (!mfaChallengeId) return;
     setError('');
+    setSealed(false);
     setLoading(true);
 
     const result = await verifyMFA(mfaChallengeId, mfaCode.trim());
@@ -122,6 +138,7 @@ export default function LoginPage() {
       return;
     }
 
+    setSealed(Boolean('sealed' in result && result.sealed));
     const msg = result.error || t('login.mfaFailed');
     setError(msg);
     toast.error(msg);
@@ -181,7 +198,7 @@ export default function LoginPage() {
           </p>
 
           {view !== 'reset' && (
-            <LoginAlerts locked={locked} disabled={disabled} error={shownError} countdown={countdown} />
+            <LoginAlerts locked={locked} disabled={disabled} error={shownError} sealed={sealed} countdown={countdown} />
           )}
 
           {view === 'reset' ? (
@@ -213,6 +230,8 @@ export default function LoginPage() {
               countdown={countdown}
             />
           )}
+
+          {view === 'password' && !directoryId && <PasskeyButton disabled={submitDisabled} onResult={finishLogin} />}
 
           {view === 'password' && (
             <SignInOptions

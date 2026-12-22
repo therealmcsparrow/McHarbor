@@ -45,13 +45,35 @@ describe('AgentTokenDialog', () => {
     const dockerCommand = screen.getByText((content) => content.includes('docker run -d')).textContent ?? '';
 
     expect(dockerCommand).toContain(AgentDockerImage);
-    expect(dockerCommand).toContain('Authorization: Bearer agt_test');
+    expect(dockerCommand).toContain("TOKEN='agt_test'");
+    expect(dockerCommand).toContain('Authorization: Bearer $TOKEN');
     expect(dockerCommand).toContain('https://mcharbor.example.test/api/agent/image/linux/');
     expect(dockerCommand).not.toContain('ghcr.io');
     expect(dockerCommand).not.toContain('docker pull');
     expect(dockerCommand).toContain('MCHARBOR_URL=https://mcharbor.example.test');
-    expect(dockerCommand).toContain('MCHARBOR_AGENT_TOKEN=agt_test');
+    // The image's entrypoint is an init, so the agent has to be named.
+    expect(dockerCommand).toMatch(/--entrypoint \/usr\/local\/bin\/mcharbor-agent .* token seal --stdin/);
     expect(dockerCommand).not.toMatch(/\s+mcharbor-agent\s*$/);
+  });
+
+  it('puts the token in no environment variable, unit file or compose service', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const seen: string[] = [];
+    for (const tab of ['Docker run', 'Compose', 'Binary']) {
+      await user.click(screen.getByRole('tab', { name: tab }));
+      seen.push(...Array.from(document.querySelectorAll('pre, code'), (el) => el.textContent ?? ''));
+    }
+    const all = seen.join('\n');
+    expect(all).toContain('file: ./mcharbor_agent_token');
+    expect(all).toContain('[Service]');
+    expect(all).not.toContain('MCHARBOR_AGENT_TOKEN');
+    // Every place that still holds the token hands it to the agent, a file or a shell variable.
+    for (const line of all.split('\n').filter((l) => l.includes('agt_test'))) {
+      expect(line.trim()).toMatch(
+        /^(TOKEN='agt_test'|#? *\(umask 077; printf|printf '%s' 'agt_test' \| mcharbor-agent token seal|agt_test$)/,
+      );
+    }
   });
 
   it('copies the generated token from the dialog', async () => {

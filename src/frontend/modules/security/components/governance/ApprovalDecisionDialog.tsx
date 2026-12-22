@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApprovalCategoryLabel } from '../../hooks/useApprovalCategoryLabel';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { MutationConfirmDialog } from '@resources/components/ui/MutationConfirmDialog';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Textarea } from '@resources/components/ui/Textarea';
@@ -82,16 +82,12 @@ export function ApprovalDecisionDialog({ request, approve, onOpenChange }: Appro
             <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.password')}</span>
             <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">{t('governance.approvals.totp')}</span>
-            <Input
-              variant="outline"
-              value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value)}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-            />
-          </label>
+          <div className="block space-y-1">
+            <label htmlFor="approval-totp" className="text-xs font-medium text-muted-foreground">
+              {t('governance.approvals.totp')}
+            </label>
+            <StepUpCodeInput id="approval-totp" variant="outline" value={totpCode} onValueChange={setTotpCode} />
+          </div>
         </div>
       )}
     </MutationConfirmDialog>

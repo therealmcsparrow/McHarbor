@@ -46,7 +46,7 @@ func connect(t *testing.T, hostKey string, obs *coreagent.FrameObserver) (*corea
 		tr := coreagent.NewAgentTransport(&coreagent.AgentConnection{EnvID: "env-demo", Version: auth.Auth.AgentVersion, Build: auth.Auth.AgentBuild, Capabilities: auth.Auth.Capabilities, Conn: conn}, nil, logger, coreagent.WithFrameObserver(obs))
 		ready <- tr
 		if err := tr.ReadLoopContext(r.Context()); err != nil {
-			t.Log(err)
+			logger.Debug("demo agent read loop ended", "error", err)
 		}
 	}))
 	t.Cleanup(srv.Close)

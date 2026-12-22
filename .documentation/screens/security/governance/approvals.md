@@ -169,6 +169,12 @@ A [service principal](../service-principals/README.md) can send `onBehalfOf`, a 
 username, with `POST /api/approvals/{id}/decide`. The vote then counts as that person's. The
 main use is Home Assistant approving from a phone.
 
+The integration calls with an API key of that service principal, which works only once an admin
+has allowed the principal [on-behalf approval keys](../service-principals/README.md#on-behalf-approval-keys)
+and created a key there. Such a key carries only `approvals.view` and `approvals.decide`, so it can
+list pending requests and decide them, and nothing else. Stopping on-behalf keys on the principal
+revokes it at once.
+
 ```json
 { "approve": true, "note": "ok", "onBehalfOf": "alice" }
 ```
@@ -179,15 +185,31 @@ McHarbor checks the person, the principal and the API key together:
   environment.
 - The principal's own permissions bound the vote as well, and the key's scopes still gate the route.
 - Neither the person nor the principal may be the requester.
+- The requester may not have issued the key: not its creator, not the admin who allowed on-behalf
+  keys on the principal, and, for a workload identity key, not the author or last editor of the
+  trust policy. That person could otherwise name any approver for their own request.
+- A key limited to some environments lists and opens only requests in those environments, and
+  requests that name none.
 - The person must not have voted already.
+- By default a service principal stands behind at most one approval per request, whether it votes for
+  a person or as itself. A rule that needs two approvers then always needs one that does not come
+  through the same key. A deny is never limited.
+
+**One approval per service account** is a setting on the approval rule, shown once the rule needs more
+than one approver, and it is on unless you switch it off (`oneVotePerServiceAccount: false`, or
+`mcharbor approvals rules create --allow-many-votes-per-account`). Switch it off when, for example, two
+people in a household should both approve through Home Assistant. A held request keeps the setting it was
+created with. Requests no rule governs, such as a two-person secret reveal, always have the limit.
 
 | Answer | Reason in `data.reason` | When |
 |---|---|---|
 | 403 | `on_behalf_service_only` | The caller is not a service principal |
 | 403 | `on_behalf_rejected` | The username is unknown, belongs to a service principal, or belongs to a user who is inactive, disabled or locked |
 | 403 | `separation_of_duties` | The person or the principal filed the request |
+| 403 | `on_behalf_key_issuer` | The requester issued the key that carries the vote |
 | 403 | `approver_permission` | The person, or the principal, lacks the permission |
 | 409 | `already_decided` | The person already voted |
+| 409 | `service_account_vote_limit` | The service principal already stands behind an approval on this request, and the rule allows one |
 
 Every username the principal may not name gets the same `on_behalf_rejected`, so a caller
 cannot find out which usernames exist. The audit row keeps the real reason.
@@ -209,6 +231,7 @@ parked step-up call's `approval.request` and `approval.execute` rows name its
 An on-behalf decision is audited with both names (`decided_by` and `via`). A refused one is
 audited as `approval.on_behalf_refused` (warning) with the reason: `on_behalf_service_only`,
 `unknown_user`, `on_behalf_not_person`, `on_behalf_user_unavailable`, `separation_of_duties`,
+`on_behalf_key_issuer`, `service_account_vote_limit`,
 `approver_permission` or `already_decided`.
 
 ## What goes wrong

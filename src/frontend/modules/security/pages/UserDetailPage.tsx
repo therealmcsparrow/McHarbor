@@ -19,6 +19,7 @@ import { ErrorState } from '@resources/components/ui/ErrorState';
 import { HeaderBreadcrumb } from '@resources/layout/HeaderBreadcrumb';
 import type { BreadcrumbSibling } from '@resources/layout/Breadcrumb';
 import { useHeaderSlot } from '@resources/stores/headerSlot';
+import { Slot } from '@core/module/Slot';
 import { useTabFromUrl } from '@resources/hooks/useTabFromUrl';
 import { StatusIndicator } from '@resources/components/ui/StatusIndicator';
 import { useUser, useUsers, useUserGroups, useUserRoles } from '@resources/hooks/useUsers';
@@ -144,7 +145,12 @@ export default function UserDetailPage() {
         {activeTab === 'roles' && <UserRolesTab userId={user.id} />}
         {activeTab === 'permissions' && <UserOverridesTab userId={user.id} userDisplayName={itemName} />}
         {activeTab === 'sessions' && <UserSessionsTab userId={user.id} />}
-        {activeTab === 'account' && <UserAccountTab user={user} />}
+        {activeTab === 'account' && (
+          <div className="space-y-6">
+            <UserAccountTab user={user} />
+            <Slot name="user.account" props={{ userId: user.id }} />
+          </div>
+        )}
       </div>
 
       <ResetPasswordDialog open={resetOpen} onOpenChange={setResetOpen} userId={user.id} username={user.username} />

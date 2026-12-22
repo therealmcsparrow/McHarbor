@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Meld je aan met je vingerafdruk, gezicht, pincode of een beveiligingssleutel in plaats van je wachtwoord. Je wachtwoord blijft werken.",
+    "empty": "Je hebt nog geen passkeys.",
+    "unavailable": "Passkeys werken niet op dit adres. Ze vereisen https en het webadres dat een beheerder heeft ingesteld onder Instellingen → Beveiliging."
+  },
+  "add": {
+    "action": "Passkey toevoegen",
+    "title": "Een passkey toevoegen",
+    "description": "Bevestig dat jij het bent. Je browser vraagt daarna om je vingerafdruk, gezicht, pincode of beveiligingssleutel.",
+    "name": "Naam",
+    "namePlaceholder": "Bijvoorbeeld: werklaptop",
+    "submit": "Doorgaan",
+    "cancelled": "Er is geen passkey gemaakt. Probeer het opnieuw wanneer je klaar bent."
+  },
+  "remove": {
+    "title": "{{name}} verwijderen?",
+    "description": "Hij werkt meteen niet meer. Bevestig dat jij het bent.",
+    "submit": "Passkey verwijderen"
+  },
+  "list": {
+    "synced": "Gesynchroniseerd",
+    "otherAddress": "Ander webadres",
+    "added": "Toegevoegd {{date}}",
+    "lastUsed": "laatst gebruikt {{date}}",
+    "neverUsed": "nooit gebruikt",
+    "remove": "{{name}} verwijderen"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys waarmee deze gebruiker zich aanmeldt. Verwijder er een als een apparaat kwijt is.",
+    "empty": "Deze gebruiker heeft geen passkeys.",
+    "removeDescription": "De gebruiker kan zich er niet meer mee aanmelden. Sessies die al open zijn, blijven open; beëindig ze op het tabblad Sessies."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Laat gebruikers zich aanmelden met een passkey in plaats van hun wachtwoord. Een passkey hoort bij één webadres.",
+    "label": "Webadres van McHarbor",
+    "help": "Moet https zijn met een hostnaam; een IP-adres werkt niet. Laat leeg om passkeys uit te zetten.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "{{address}} gebruiken",
+    "strands_one": "{{count}} passkey werkt dan niet meer, omdat hij bij de huidige hostnaam hoort.",
+    "strands_other": "{{count}} passkeys werken dan niet meer, omdat ze bij de huidige hostnaam horen."
+  },
+  "toast": {
+    "added": "Passkey toegevoegd",
+    "removed": "Passkey verwijderd",
+    "saved": "Passkeyadres opgeslagen"
+  }
+}

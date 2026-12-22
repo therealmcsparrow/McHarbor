@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "McHarbor est scellé",
+    "description": "Les déploiements qui utilisent des secrets, des identifiants, des notifications et des sauvegardes attendent qu'un administrateur le descelle.",
+    "unseal": "Desceller"
+  },
+  "page": {
+    "title": "Desceller McHarbor",
+    "sealedDescription": "Les secrets enregistrés sont verrouillés. Saisissez la phrase secrète ou la clé de récupération pour les déverrouiller.",
+    "notSealedDescription": "McHarbor n'est pas scellé. Vous pouvez vous connecter.",
+    "passphrase": "Phrase secrète du scellement",
+    "recoveryKey": "Clé de récupération",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Trop de tentatives échouées. Réessayez dans {{time}}.",
+    "submit": "Desceller",
+    "unsealing": "Descellement…",
+    "useRecoveryKey": "Utiliser plutôt la clé de récupération",
+    "usePassphrase": "Utiliser plutôt la phrase secrète",
+    "unsealed": "McHarbor est descellé.",
+    "signIn": "Se connecter",
+    "share": "Votre fragment de clé",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} fragments saisis sur {{need}}. La demande se termine à {{until}}.",
+    "shareAccepted": "Votre fragment est accepté. Les autres détenteurs peuvent maintenant saisir le leur.",
+    "approveDescription": "Un administrateur demande aux détenteurs d'approuver une modification du scellement. Saisissez votre fragment pour l'approuver.",
+    "submitShare": "Saisir le fragment",
+    "useShare": "Utiliser plutôt un fragment de clé"
+  },
+  "fields": {
+    "currentPassphrase": "Phrase secrète actuelle du scellement",
+    "recoveryKey": "Clé de récupération",
+    "useRecoveryKey": "Utiliser plutôt la clé de récupération",
+    "usePassphrase": "Utiliser plutôt la phrase secrète",
+    "newPassphrase": "Nouvelle phrase secrète",
+    "repeatPassphrase": "Répétez la nouvelle phrase secrète",
+    "length": "{{chars}} caractères (au moins {{min}})",
+    "mismatch": "Les deux phrases secrètes ne correspondent pas",
+    "typeToConfirm": "Saisissez {{word}} pour confirmer",
+    "openWith": "Ouvrir le scellement avec",
+    "onePassphrase": "Une phrase secrète",
+    "keyShares": "Des fragments de clé, un par personne",
+    "shareCount": "Nombre de fragments",
+    "shareThreshold": "Fragments nécessaires pour desceller",
+    "shareHint": "Chaque détenteur saisit son propre fragment. Si plus de {{spare}} fragments et la clé de récupération sont perdus, les secrets enregistrés le sont aussi.",
+    "askHolders": "Demander les fragments",
+    "askHint": "Cette modification demande {{need}} détenteurs. Invitez-les à ouvrir la page de descellement et à saisir leur fragment.",
+    "progress": "{{have}} fragments saisis sur {{need}}",
+    "complete": "Assez de fragments ont été saisis. Vous pouvez continuer.",
+    "cancelRequest": "Annuler la demande"
+  },
+  "showOnce": {
+    "warning": "Ceci n'est affiché qu'une fois. McHarbor ne peut pas l'afficher à nouveau.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "acknowledge": "Je l'ai conservé en lieu sûr",
+    "done": "Terminé",
+    "recoveryTitle": "Votre clé de récupération",
+    "recoveryDescription": "La clé de récupération descelle McHarbor si la phrase secrète est perdue. Conservez-la à part de la phrase secrète.",
+    "masterTitle": "Clé maîtresse pour les autres nœuds",
+    "masterDescription": "Cette installation partage sa base de données. Définissez cette clé comme ENCRYPTION_KEY_FILE sur chaque autre nœud avant son redémarrage.",
+    "shareTitle": "Fragment de clé {{number}} sur {{count}}",
+    "shareDescription": "Remettez ce fragment à une seule personne. Personne ne devrait en détenir assez pour desceller McHarbor seul.",
+    "autoTitle": "Fichier de descellement automatique pour {{label}}",
+    "autoDescription": "Enregistrez cette ligne dans un fichier hors du répertoire de données, lisible par McHarbor seul (mode 0400). Indiquez son chemin dans MCHARBOR_UNSEAL_FILE ou montez-le comme /run/secrets/mcharbor_unseal."
+  },
+  "enable": {
+    "title": "Activer le scellement du coffre",
+    "description": "McHarbor crée une nouvelle clé maîtresse qui n'existe que dans le scellement. Après chaque redémarrage, quelqu'un doit desceller avant que les secrets enregistrés soient utilisables.",
+    "warning": "Si la phrase secrète et la clé de récupération sont toutes deux perdues, tous les secrets enregistrés sont perdus définitivement.",
+    "skipRecovery": "Ne pas créer de clé de récupération",
+    "confirm": "Activer le scellement"
+  },
+  "sealNow": {
+    "title": "Sceller maintenant",
+    "description": "Ce nœud abandonne sa clé maîtresse. Les déploiements avec secrets, identifiants et sauvegardes s'arrêtent jusqu'à ce que quelqu'un le descelle.",
+    "confirm": "Sceller maintenant"
+  },
+  "disable": {
+    "title": "Désactiver le scellement du coffre",
+    "description": "La clé maîtresse est réécrite dans le répertoire de données, McHarbor redémarre donc descellé.",
+    "confirm": "Désactiver le scellement"
+  },
+  "reset": {
+    "title": "Réinitialiser les identifiants du scellement",
+    "description": "Définissez une nouvelle phrase secrète et créez une nouvelle clé de récupération à partir de la clé que détient ce nœud. L'ancienne phrase secrète et l'ancienne clé de récupération ne fonctionnent plus.",
+    "warning": "Utilisez ceci quand la phrase secrète est perdue. Chaque administrateur voit cette action dans le journal d'audit.",
+    "confirm": "Réinitialiser les identifiants"
+  },
+  "passphrase": {
+    "title": "Changer la phrase secrète du scellement",
+    "description": "La clé maîtresse ne change pas, seulement la phrase secrète qui l'ouvre.",
+    "confirm": "Changer la phrase secrète"
+  },
+  "settings": {
+    "title": "Paramètres du scellement",
+    "description": "Modifier ces paramètres alors que le scellement est actif nécessite la phrase secrète ou la clé de récupération.",
+    "confirm": "Enregistrer les paramètres",
+    "peerHandover": "Nœuds du cluster redémarrés",
+    "peerAutomatic": "Desceller automatiquement depuis un nœud en marche",
+    "peerPairing": "Demander le code d'appairage du nœud",
+    "peerTradeOff": "L'automatique est pratique, mais toute personne disposant de MCHARBOR_SECRET et d'un accès en écriture à la base de données pourrait obtenir la clé.",
+    "reset": "Réinitialiser les identifiants sans la phrase secrète",
+    "resetAllowed": "Autorisé tant que descellé",
+    "resetDisallowed": "Non autorisé",
+    "resetTradeOff": "Autorisé est la principale voie de retour après une phrase secrète perdue. Cela permet aussi à un administrateur avec une confirmation renforcée de modifier le scellement sans la phrase secrète."
+  },
+  "stepUp": {
+    "title": "Confirmez votre identité",
+    "description": "Les modifications du scellement nécessitent votre mot de passe ou votre code d'authentification. La confirmation dure cinq minutes.",
+    "password": "Mot de passe",
+    "totp": "Code d'authentification",
+    "submit": "Confirmer"
+  },
+  "panel": {
+    "title": "Scellement du coffre",
+    "intro": "Avec le scellement actif, la clé maîtresse n'est jamais stockée en clair. McHarbor continue de fonctionner après un redémarrage, mais les secrets enregistrés restent verrouillés jusqu'à ce que quelqu'un le descelle.",
+    "loadFailed": "Impossible de charger l'état du scellement du coffre",
+    "status": "Scellement",
+    "mode": "Déverrouillé avec",
+    "recoveryKey": "Clé de récupération",
+    "recoveryKeySet": "Définie",
+    "recoveryKeyNone": "Aucune",
+    "failedAttempts": "Tentatives échouées",
+    "envelope": "{{kind}} : créé {{created}}, dernière utilisation {{used}}",
+    "never": "jamais",
+    "offDescription": "Le scellement est désactivé. La clé maîtresse provient de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key ou du répertoire de données.",
+    "sharesOf": "{{threshold}} fragments de clé sur {{count}}"
+  },
+  "state": {
+    "disabled": "Désactivé",
+    "sealed": "Scellé",
+    "unsealed": "Descellé"
+  },
+  "mode": {
+    "passphrase": "Phrase secrète",
+    "shamir": "Fragments de clé"
+  },
+  "kind": {
+    "passphrase": "Phrase secrète",
+    "recovery": "Clé de récupération",
+    "shamir": "Fragments de clé",
+    "auto_file": "Fichier de descellement automatique"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou /run/secrets/mcharbor_master_key est encore défini sur ce nœud. Il n'ouvre rien d'actuel, seulement les sauvegardes antérieures au scellement. Retirez-le.",
+    "keyFile": "L'ancien fichier de clé maîtresse est encore dans le répertoire de données. Supprimez-le.",
+    "currentKey": "La clé maîtresse ACTUELLE est configurée en clair sur ce nœud : quiconque possède ce fichier ou cette variable ouvre tous les secrets. Retirez-la maintenant.",
+    "previousMaster": "La clé maîtresse d'avant le scellement est encore conservée, les anciennes valeurs restent donc lisibles jusqu'à leur rechiffrement.",
+    "dsn": "La chaîne de connexion de la base de données est protégée par une clé du répertoire de données, hors du scellement. Utilisez MCHARBOR_DB_DSN_FILE pour la garder hors du répertoire de données.",
+    "autoUnchecked": "Sous Windows, McHarbor ne vérifie pas qui peut lire le fichier de descellement automatique. Limitez-en l'accès vous-même.",
+    "auto": {
+      "missing": "Le fichier de descellement automatique n'existe pas.",
+      "not_a_file": "Le chemin de descellement automatique n'est pas un fichier.",
+      "world_readable": "Tout le monde sur l'hôte peut lire le fichier. Mettez son mode à 0400.",
+      "wrong_owner": "Le fichier appartient à un autre utilisateur.",
+      "inside_data_dir": "Le fichier se trouve dans le répertoire de données, à côté des données qu'il protège. Déplacez-le.",
+      "unreadable": "McHarbor ne peut pas lire le fichier.",
+      "malformed": "Le fichier de descellement automatique n'est pas valide.",
+      "stale_seal": "Le fichier appartient à un ancien scellement. Créez-en un nouveau.",
+      "revoked": "La clé du fichier a été révoquée.",
+      "does_not_open": "Le fichier n'ouvre pas le scellement."
+    },
+    "autoTitle": "Ce nœud ne s'est pas descellé seul au dernier démarrage"
+  },
+  "actions": {
+    "enable": "Activer le scellement",
+    "passphrase": "Changer la phrase secrète",
+    "sealNow": "Sceller maintenant",
+    "reset": "Réinitialiser les identifiants",
+    "disable": "Désactiver le scellement",
+    "settings": "Paramètres",
+    "reshare": "Redistribuer les fragments",
+    "rekey": "Remplacer la clé maîtresse"
+  },
+  "reshare": {
+    "title": "Redistribuer les fragments ou changer le mode d'ouverture",
+    "description": "Les fragments actuels, ou la phrase secrète, cessent de fonctionner. La clé maîtresse, la clé de récupération et les fichiers de descellement automatique restent valides.",
+    "confirm": "Redistribuer"
+  },
+  "rekey": {
+    "title": "Remplacer la clé maîtresse",
+    "description": "À utiliser si un ancien identifiant et une copie de la base de données ont pu fuiter. La phrase secrète, les fragments, la clé de récupération et les fichiers de descellement automatique sont remplacés, et tous les secrets sont rechiffrés.",
+    "warning": "Les nœuds dotés d'un fichier de descellement automatique restent scellés après un redémarrage tant qu'ils n'ont pas le nouveau.",
+    "confirm": "Remplacer la clé"
+  },
+  "autoUnseal": {
+    "title": "Clés de descellement automatique",
+    "intro": "Un nœud doté d'un tel fichier se descelle seul au démarrage. Le scellement vaut alors ce que vaut l'emplacement du fichier.",
+    "empty": "Aucun nœud ne peut se desceller seul.",
+    "add": "Ajouter une clé",
+    "created": "Créée {{created}}, dernière utilisation {{used}}",
+    "revoke": "Révoquer",
+    "createTitle": "Ajouter une clé de descellement automatique",
+    "createDescription": "Créez une clé par nœud pour pouvoir les révoquer une à une.",
+    "label": "Nom",
+    "labelPlaceholder": "Par exemple le nom du nœud",
+    "createConfirm": "Ajouter",
+    "revokeTitle": "Révoquer la clé {{label}} ?",
+    "revokeDescription": "Un nœud doté de ce fichier restera scellé après son prochain redémarrage jusqu'à ce que quelqu'un le descelle.",
+    "revokeConfirm": "Révoquer la clé"
+  },
+  "nodes": {
+    "title": "Nœuds",
+    "self": "ce nœud",
+    "stopped": "Arrêté",
+    "handover": "Transmettre la clé",
+    "handoverTitle": "Desceller le nœud {{node}} ?",
+    "handoverDescription": "Ce nœud transmet sa clé chiffrée à {{node}}. Lisez le code d'appairage sur la page de descellement de ce nœud et comparez-le avant de continuer.",
+    "code": "Code d'appairage",
+    "confirm": "Transmettre",
+    "yours": "Code d'appairage de ce nœud : {{code}}"
+  }
+}

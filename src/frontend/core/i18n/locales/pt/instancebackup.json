@@ -130,6 +130,17 @@
     "other": "Todo o resto"
   },
   "restore": {
+    "seal": {
+      "help": "Introduza o que abria a selagem do cofre quando esta exportação foi feita. É usado apenas neste restauro e nunca é guardado.",
+      "kind": "Abrir a selagem com",
+      "kinds": {
+        "passphrase": "Frase secreta para retirar o selo",
+        "recoveryKey": "Chave de recuperação",
+        "shares": "Partes da chave"
+      },
+      "sharesPlaceholder": "Uma parte por linha",
+      "submit": "Abrir e verificar novamente"
+    },
     "open": "Restaurar",
     "title": "Restaurar uma exportação da instância",
     "description": "Escolha a exportação e sua chave. O arquivo inteiro é verificado antes de qualquer alteração.",
@@ -167,6 +178,7 @@
     "reasons": {
       "key_required": "Informe a frase secreta ou escolha o arquivo de chave.",
       "key_both": "Use uma frase secreta ou um arquivo de chave, não ambos.",
+      "seal_credential": "Isso não abre a selagem do cofre com que esta exportação foi feita.",
       "wrong_key": "Essa frase secreta ou arquivo de chave não abre esta exportação.",
       "unreadable": "Não foi possível ler a exportação.",
       "not_export": "Este arquivo não é uma exportação de instância do McHarbor.",
@@ -203,6 +215,8 @@
     "refusals": {
       "newer_schema": "Esta exportação vem de um McHarbor mais recente. Atualize esta instância primeiro.",
       "key_pinned": "ENCRYPTION_KEY está definida no ambiente deste servidor, então a chave da exportação não pode ocupar o lugar dela. Remova-a ou defina-a com a chave da exportação e reinicie.",
+      "sealed_export": "Esta exportação foi feita com a selagem do cofre ativa, por isso categorias isoladas precisam de uma frase secreta, chave de recuperação ou partes da chave dessa altura.",
+      "target_sealed": "O McHarbor está selado. Desele-o antes de restaurar categorias isoladas.",
       "secret_pinned": "MCHARBOR_SECRET está definido no ambiente deste servidor, então o segredo de auditoria da exportação não pode ocupar o lugar dele.",
       "nothing_selected": "Nada seria restaurado. Escolha pelo menos uma categoria.",
       "bad_mode": "Escolha o que restaurar.",
@@ -211,6 +225,8 @@
     },
     "warnings": {
       "different_key": "Esta exportação foi feita em uma instância com uma chave diferente. Os valores criptografados são convertidos para a chave desta instância à medida que são restaurados.",
+      "starts_sealed": "A instância restaurada arranca selada. Precisa da frase-passe, das partes ou da chave de recuperação válidas quando esta exportação foi feita.",
+      "seal_turns_off": "Esta exportação vem de uma instalação sem selagem do cofre, por isso restaurá-la desativa aqui a selagem.",
       "metrics_excluded": "O histórico de métricas não está nesta exportação e recomeça vazio.",
       "sessions_end": "Todos serão desconectados.",
       "fingerprints_reissue": "Alguns tokens de agente ou tokens bearer SCIM desta exportação não podem ser vinculados às chaves desta instância. Emita-os novamente após a restauração; caso contrário, esses agentes e clientes SCIM não conseguirão se conectar."

@@ -62,6 +62,8 @@ export type LoginResult =
        */
       mfaRequired?: boolean;
       challengeId?: string;
+      /** The vault seal stopped the second-factor check; the unseal page is the way on. */
+      sealed?: boolean;
     };
 
 export type AuthState = {
@@ -83,6 +85,8 @@ export type AuthState = {
   checkSession: () => Promise<void>;
   login: (username: string, password: string, directoryProviderId?: string) => Promise<LoginResult>;
   verifyMFA: (challengeId: string, code: string) => Promise<LoginResult>;
+  /** Signs in with a passkey; null when the user closed the browser's prompt. */
+  loginWithPasskey: () => Promise<LoginResult | null>;
   logout: () => void;
   reset: () => void;
   setup: (username: string, password: string, email?: string) => Promise<{ success: boolean; error?: string }>;

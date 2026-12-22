@@ -85,9 +85,9 @@ each request one would have refused writes one `break_glass.deny_overridden` war
 
 ## Request bodies
 
-**`POST` `/api/approvals/rules`**: `category`, `environmentId`?, `enabled`?, `requiredApprovers`, `approverPermission`, `expiryMinutes`, `description`
+**`POST` `/api/approvals/rules`**: `category`, `environmentId`?, `enabled`?, `requiredApprovers`, `approverPermission`, `expiryMinutes`, `description`, `oneVotePerServiceAccount`? (on when left out)
 
-**`PUT` `/api/approvals/rules/{id}`**: `category`, `environmentId`?, `enabled`?, `requiredApprovers`, `approverPermission`, `expiryMinutes`, `description`
+**`PUT` `/api/approvals/rules/{id}`**: `category`, `environmentId`?, `enabled`?, `requiredApprovers`, `approverPermission`, `expiryMinutes`, `description`, `oneVotePerServiceAccount`? (on when left out)
 
 **`POST` `/api/approvals/{id}/decide`**: `approve`, `note`
 

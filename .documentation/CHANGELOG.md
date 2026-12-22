@@ -10,6 +10,26 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 20:26 — McHarbor 2026.12.03 — Passkeys
+
+### Added
+- `screens/security/passkeys/README.md` — turning passkeys on, using them, what is checked, routes and permissions.
+
+### Changed
+- `screens/security/README.md`, `screens/security/mfa-enforcement/README.md`, `api/endpoints/auth.md`, `cli/README.md` — link to it; `user passkeys`.
+
+## 2026-12-22 19:58 — McHarbor 2026.12.03 — Agent token rotation
+
+### Changed
+- `agents/token/README.md`, `agents/README.md`, `agents/operations/README.md`, `api/endpoints/environments.md` — rotating the token of a connected agent from McHarbor.
+- `cli/reference/mcharbor_agent_rotate-token.md` — new command.
+
+## 2026-12-22 19:48 — McHarbor 2026.12.03 — Single categories from a sealed export
+
+### Changed
+- `settings/system/vault-seal/README.md` — Backups: restoring single categories from a sealed export asks for a credential of that time, instead of being refused; the CLI flags.
+- `cli/reference/mcharbor_restore.md` — `--seal-passphrase-file`, `--seal-recovery-key-file`, `--seal-shares-file`.
+
 ## 2026-12-22 01:30 — McHarbor 2026.12.03 — API key edits need a step-up; Terraform and MCP clients sign
 
 ### Added
@@ -54,6 +74,15 @@ convention carry a date only.
 - `plugins/storage/azure-blob/README.md` — five sign-in methods, how each identity method obtains and caches its token, and no longer lists managed identity as unsupported; `plugins/storage/README.md` and `plugins/catalog.md` descriptions follow.
 - `development/plugins/storage/azure-blob.md` — the two identity credentials, their cache, the 20-second bound and the identity test fakes.
 - `tenant_id` and `client_id` rows of the field table now say what each means per method.
+## 2026-12-22 18:35 — McHarbor 2026.12.03 — Vault seal
+
+### Added
+- `settings/system/vault-seal/README.md` — turning the seal on, what works while sealed, unsealing (browser, command line, file), clusters, backups, `seal-reset`.
+- `cli/README.md` — row for `unseal` and `seal status`; `getting-started/configuration/README.md` — `MCHARBOR_UNSEAL_FILE`.
+
+### Changed
+- `settings/system/README.md`, `settings/system/encryption/README.md` — link the new page.
+
 ## 2026-12-22 03:37 — McHarbor 2026.12.03 — Encrypted plugin columns
 
 ### Added
@@ -62,6 +91,151 @@ convention carry a date only.
 
 ### Changed
 - `settings/system/encryption/README.md` — "Limits": a value embedded in a JSON cell is re-encrypted when the plugin declares it; undeclared or disabled-plugin values are still counted and still hold a retiring key.
+## 2026-12-21 23:10 — McHarbor 2026.12.03 — Sealed secret mounts: TPM file clean-up and host requirement
+
+### Changed
+- `secrets/README.md` — TPM mode deletes a removed volume's folder, and while the folder is mounted removes sealed volumes unmounted for an hour and the folders no volume binds; a stack left down longer gets its volume back at its next deploy through McHarbor. Agent setup needs systemd 252 or later.
+
+## 2026-12-21 21:30 — McHarbor 2026.12.03 — Sealed secret mounts: one sealed root per host
+
+### Changed
+- `secrets/README.md` — the TPM folder is only `/var/lib/mcharbor-sealed` (mode change, setup and verify), because the setup names its unlock and mount lines for one sealed root per host; setup shows the folder instead of asking for it.
+- `api/endpoints/secrets.md` — setup and the mode change accept only `/var/lib/mcharbor-sealed` as the root.
+- `cli/reference/mcharbor_secrets_sealed-storage.md`, `mcharbor_secrets_sealed-storage_setup.md` — `--root` accepts only `/var/lib/mcharbor-sealed`.
+
+## 2026-12-21 19:50 — McHarbor 2026.12.03 — Sealed secret mounts: review fixes
+
+### Added
+- `secrets/README.md` — "Moving to another environment" (sealed volumes are never copied; a standalone container with one is not moved) and "What sealing does not cover" (deploy rights are close to host root; host root and the Docker socket are out of scope).
+- `secrets/README.md` — dataset-wide storage snapshots carry sealed volumes unencrypted in plain mode; the TPM folder is confined to `/var/lib/mcharbor-sealed` or one folder below it for the mode change too, and a folder set up elsewhere has to be moved; the TPM clear step runs the pinned helper image.
+- `environments/migrate/README.md` — sealed volumes in the stack and not-moved lists, and the new warning row.
+
+### Changed
+- `secrets/README.md` — restoring with the stored backup key needs `secrets.mount.view` and a step-up window; the audit row names the unlock path and a refusal is `backup.restore_sealed_denied`.
+- `api/endpoints/backups.md` — the run restore and the upload restore name the sealed fields and the stored-key check; `api/endpoints/secrets.md` — the sealed-storage `PUT` root confinement.
+
+## 2026-12-21 19:10 — McHarbor 2026.12.03 — Sealed storage: TPM setup through the agent
+
+### Added
+- `secrets/README.md` — "Setting up TPM encryption through the agent": the button, what setup does and refuses, Verify and its three states.
+- `api/endpoints/secrets.md` — `POST /api/secrets/sealed-storage/{env}/setup` and `/verify`.
+- `cli/README.md` and `cli/reference/` — `secrets sealed-storage setup` and `verify`.
+
+### Changed
+- `secrets/README.md` no longer says the setup and the verified state are not built.
+
+## 2026-12-21 18:40 — McHarbor 2026.12.03 — Sealed secret mounts: pages, API, CLI and report
+
+### Added
+- `secrets/README.md` — new page: what sealed means, viewing the files, the unprivileged shell, encrypted backups and the backup passphrase, the TPM-protected folder, the three permission keys, the CLI commands and the report section. Linked from the documentation index.
+- `api/endpoints/secrets.md` — six endpoints (sealed files and content, backup key read and set, sealed storage read and set), the three keys `secrets.mount.view`, `secrets.backup_key.manage` and `secrets.sealed_storage.manage`, and the two request bodies.
+- `cli/README.md` — a row for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, saying which of them an API key is refused.
+- `reporting/reports/README.md` — the Secrets Hygiene report's "Sealed volumes per environment" section and the two reads behind it.
+- `cli/reference/` — pages for `secrets mount`, `secrets backup-key` and `secrets sealed-storage`, and the `secrets` index, generated with `mcharbor docs markdown`.
+
+### Changed
+- `secrets/README.md` states what is not built yet: setting up the TPM folder from the panel and showing the agent's verified state.
+## 2026-12-22 09:52 — McHarbor 2026.12.03 — Native master-key file, Compose and Kubernetes examples on secret files
+
+### Added
+- `getting-started/deployment/docker-secrets/README.md` — "Native installs" section; the Kubernetes section says the chart mounts the files.
+- `getting-started/upgrading/README.md` — "Native installs: the master key moves to a file", with pointers for the Compose and Kubernetes examples.
+
+### Changed
+- `getting-started/installation/native-linux.md` — filesystem layout lists `/etc/mcharbor/master.key` and the new content of `encryption-key.env`; Configuration describes the key file, its owner and mode, and the upgrade move (backup copy, the way back, idempotence, refusal on a different key).
+- `getting-started/deployment/compose.md` — the single-node preparation creates `secrets/mcharbor_secret` and `secrets/mcharbor_master_key`; the `.env` table no longer lists `MCHARBOR_SECRET` or `ENCRYPTION_KEY`; "Secrets on disk" rewritten, with the steps for moving an existing deployment; the external-database move mentions the two new files.
+- `getting-started/deployment/kubernetes.md` — the key-name rows say where each key is mounted; a paragraph on the projected `/run/secrets` volume and what an upgrade from an older chart does.
+
+## 2026-12-22 03:26 — McHarbor 2026.12.03 — HA template master-key rename, backup-key variable dropped
+
+### Changed
+- `settings/system/high-availability/README.md` — the template mounts the master key as `secrets/mcharbor_master_key` (read from `/run/secrets/mcharbor_master_key`, no `ENCRYPTION_KEY_FILE`); the create and move commands use the new name; `MCHARBOR_MASTER_KEY_HOST_FILE` replaces `MCHARBOR_ENCRYPTION_KEY_HOST_FILE`; new paragraph with the rename steps for a cluster already on the template.
+- `getting-started/deployment/compose.md`, `getting-started/upgrading/README.md` — `secrets/mcharbor_master_key` instead of `secrets/mcharbor_encryption_key`; the upgrade page gives the rename.
+- `getting-started/configuration/README.md` — the `MCHARBOR_BACKUP_KEY` row is removed and no other row names it; the backup key has only its file form. `ENCRYPTION_KEY_FILE` no longer suggests `/run/secrets/mcharbor_encryption_key`.
+- `getting-started/deployment/docker-secrets/README.md` — the backup key has no variable (a leftover one is ignored with a warning); a key file under an older name keeps working; why the HTTPS certificate needs no change; Docker client certificates as Docker secrets with `DOCKER_CERT_PATH=/run/secrets`.
+
+## 2026-12-21 23:16 — McHarbor 2026.12.03 — Root secrets as Docker secrets
+
+### Added
+- `getting-started/deployment/docker-secrets/README.md` — new page: where the master key, session secret, database connection string and backup key are read from (Docker secret file, then `_FILE`, then the deprecated variable), the master-key file formats, when McHarbor refuses to start, the deprecation warning line, moving an existing install off variables, Kubernetes and Swarm, and the limits (plain Compose keeps a host file; TLS, Docker client certificates and the agent token are unchanged).
+- `getting-started/configuration/README.md` — `MCHARBOR_MASTER_KEY_FILE` row, and a paragraph pointing at the new page.
+
+### Changed
+- `getting-started/configuration/README.md` — `ENCRYPTION_KEY`, `MCHARBOR_SECRET` and `MCHARBOR_DB_DSN` are marked deprecated as variables (a warning at every start); the `_FILE` rows say the `/run/secrets/` file is read first; `MCHARBOR_BACKUP_KEY` is now described as not read, which is what the code has always done.
+- `getting-started/deployment/README.md` — the three-secrets section says to mount them as Docker secrets and links the new page; Related lists it.
+- `settings/system/encryption/README.md` — the master-key sources in order, the panel's "key file" source covers the Docker secret and `MCHARBOR_MASTER_KEY_FILE`, and the key file warning's steps name the Docker secret.
+- `screens/containers/fields.md` — the file browser's key files include `mcharbor_master_key` and the `MCHARBOR_MASTER_KEY_FILE` path.
+## 2026-12-22 10:50 — McHarbor 2026.12.03 — On-behalf approval keys: security review fixes
+
+### Changed
+- `screens/security/service-principals/README.md` — allowing or creating on-behalf keys also needs `approvals.decide`; such a key cannot be edited, rotated or exchanged; allowing again never revives an older key; the audit rows.
+- `screens/security/governance/approvals.md` — the requester may not have issued the key (`on_behalf_key_issuer`); a key's environment limit applies to reading requests too.
+- `screens/security/governance/approvals.md`, `api/endpoints/governance.md` — the **One approval per service account** rule setting, on by default.
+- `api/endpoints/api-keys.md` — permissions of the on-behalf routes; the 409 on editing or rotating a service principal's key.
+
+## 2026-12-22 09:55 — McHarbor 2026.12.03 — On-behalf approval keys for flagged service principals
+
+### Added
+- `screens/security/service-principals/README.md` — "On-behalf approval keys": the flag, its permissions, session and step-up, the approvals-only key, the routes, and that stopping revokes at once; "How a service principal acts" now lists three ways.
+- `screens/security/governance/approvals.md` — the Home Assistant on-behalf flow needs an allowed principal and an on-behalf approval key.
+- `api/endpoints/api-keys.md` — the three `/api/users/{id}/api-keys/on-behalf` routes; `POST /api/users/{id}/api-keys` reopened for allowed principals.
+
+### Changed
+- `getting-started/changelog/README.md` — the 2026.12.03 summary names on-behalf approval keys.
+
+## 2026-12-22 03:25 — McHarbor 2026.12.03 — Service principals act only through runbooks and workload keys; per-policy token age
+
+### Changed
+- `screens/security/service-principals/README.md` — "API keys" becomes "How a service principal acts": runbook automation and workload identity keys only; `POST /api/users/{id}/api-keys` answers `410 err.api_key.principal_keys_retired`, the **Create API key** button is gone, list and revoke stay for older keys; the permissions and comparison tables no longer claim a key is a principal's way to authenticate.
+- `api/endpoints/api-keys.md` — the principal key create route is documented as retired; `maxTokenAgeMinutes` in the policy body.
+- `how-to/ci-tokens/README.md` — the **Maximum token age** field (60 minutes by default, 360 at most) with the long GitLab job case, and the expired-token refusal names it.
+- `getting-started/changelog/README.md` — the 2026.12.03 summary and table row describe workload identity instead of hand-made principal keys.
+
+## 2026-12-22 00:21 — McHarbor 2026.12.03 — OIDC workload identity: security review fixes
+
+### Changed
+- `how-to/ci-tokens/README.md` — the preset is derived from GitHub's and gitlab.com's issuers; the audience defaults to the instance address (CLI and GitLab sample follow it); the owner-pinning rule for `sub` and custom issuers, with numeric ids recommended; policy changes need a browser session and a step-up; a policy edit refuses an exchange that matched before it; the JWKS outage and throttling behaviour; an unknown issuer answers like a bad signature; `apikey.workload_exchange_refused`.
+- `api/endpoints/api-keys.md` — session and step-up on the policy routes, `defaultAudience`, the refused-exchange audit action, workload keys refused by `/api/api-keys/exchange`.
+- `screens/security/service-principals/README.md` — the workload principal's `workload` provider and the three places that refuse it.
+- `cli/reference/mcharbor_token_exchange.md` — regenerated for the new `--audience` default.
+
+## 2026-12-21 23:38 — McHarbor 2026.12.03 — OIDC workload identity for CI
+
+### Added
+- `how-to/ci-tokens/README.md` — section "OIDC workload identity: no stored secret at all": the trust policy fields and the rule that pins the owner, what the server checks on `POST /api/auth/workload/exchange`, the JWKS fetch limits, GitHub Actions (`permissions: id-token: write`) and GitLab (`id_tokens:`) samples, a `curl` sample and the refusal codes; a row for the feature in the opening table.
+- `api/endpoints/api-keys.md` — the five `/api/api-keys/workload-policies` routes and `POST /api/auth/workload/exchange`, their bodies, and a "Workload identity" paragraph.
+- `api/conventions/permissions.md` — `api_keys.workload.manage` (global).
+- `screens/security/service-principals/README.md` — "Workload identity principals": the `workload-<policy id>` account each policy creates, and that only a key a policy minted authenticates as a service principal.
+
+### Changed
+- `cli/README.md` — the short-lived keys row covers `--oidc-from-env`, `--oidc-token-file`, `--policy` and `--audience`.
+- `cli/reference/mcharbor_token.md`, `cli/reference/mcharbor_token_exchange.md` — regenerated with `mcharbor docs markdown`.
+
+### Removed
+- `how-to/ci-tokens/README.md` — the "Planned: OIDC workload identity" section, replaced by the one above.
+## 2026-12-22 19:16 — McHarbor 2026.12.03 — Agent token: header, install commands, Windows
+
+### Changed
+- `agents/token/README.md` — the **Add environment** commands no longer pass the token as a variable; Windows seals with data protection (`dpapi`).
+- `api/conventions/authentication.md`, `api/conventions/streaming.md`, `api/endpoints/environments.md` — an agent sends its token in the `Authorization` header; `?token=` is for older agents.
+
+## 2026-12-22 04:25 — McHarbor 2026.12.03 — Agent token storage: review fixes
+
+### Changed
+- `agents/token/README.md` — Windows never seals (use `MCHARBOR_AGENT_TOKEN_FILE`); a stale `MCHARBOR_AGENT_TOKEN` the seal replaced loses to it (the supersedes list); the container install path seals through the image into the data directory and verifies it instead of writing a host secret file; the SSH deploy sends its script on stdin; the unit is created 0600 and `systemctl show` exposes any `Environment=` token; `--tpm2-pcrs=`; the salt lives inside the seal; data-directory and symlink checks; machine ids that are not 32 hex are not bound, and the machine id is not a secret; child processes never inherit the token variables.
+- `agents/operations/README.md` — Tokens: a container install keeps a seal, not a secret file.
+
+## 2026-12-22 03:50 — McHarbor 2026.12.03 — Agent token storage and the seal
+
+### Added
+- `agents/token/README.md` — where the agent reads its token from (`MCHARBOR_AGENT_TOKEN_FILE`, the `mcharbor_agent_token` secret and systemd credential, the seal, `MCHARBOR_AGENT_TOKEN`), moving an install off the variable, what each install path does, a Compose secret example, the seal's two schemes and what it does and does not protect, the `mcharbor-agent token` command, and rotation.
+
+### Changed
+- `agents/README.md` — index rows for Token storage.
+- `agents/configuration/README.md` — `MCHARBOR_AGENT_TOKEN` is no longer required and is deprecated as the token's home; `MCHARBOR_AGENT_TOKEN_FILE` added; the unit paragraph says the install script's unit reads a credential.
+- `agents/installation/README.md` — the hand-written unit uses `LoadCredential=` with a root-only token file, and names the encrypted and older-systemd alternatives.
+- `agents/operations/README.md` — Tokens: where an install keeps the token now.
+- `how-to/agent/README.md`, `getting-started/configuration/README.md` — the same token facts.
 
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 

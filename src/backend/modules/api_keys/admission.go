@@ -38,16 +38,25 @@ func (s *Service) Admission(clientIP func(*http.Request) string) rbac.APIKeyAdmi
 			parentID, foundID, parentRaw sql.NullString
 			parentExpires                sql.NullString
 			parentActive                 sql.NullBool
+			workloadPolicy, policyFound  sql.NullString
+			policyEnabled                sql.NullInt64
 		)
 		err := s.db.QueryRowContext(ctx,
-			`SELECT ak.allowed_cidrs, ak.parent_id, p.id, p.is_active, p.expires_at, p.allowed_cidrs
+			`SELECT ak.allowed_cidrs, ak.parent_id, p.id, p.is_active, p.expires_at, p.allowed_cidrs,
+			        ak.workload_policy_id, wp.id, wp.enabled
 			   FROM api_keys ak LEFT JOIN api_keys p ON p.id = ak.parent_id
-			  WHERE ak.id = ?`, keyID).Scan(&ownRaw, &parentID, &foundID, &parentActive, &parentExpires, &parentRaw)
+			   LEFT JOIN api_key_trust_policies wp ON wp.id = ak.workload_policy_id
+			  WHERE ak.id = ?`, keyID).Scan(&ownRaw, &parentID, &foundID, &parentActive, &parentExpires, &parentRaw,
+			&workloadPolicy, &policyFound, &policyEnabled)
 		if errors.Is(err, sql.ErrNoRows) {
 			return revokedDenial(), nil
 		}
 		if err != nil {
 			return nil, fmt.Errorf("reading api key admission state: %w", err)
+		}
+		// A key a trust policy minted dies with the policy: deleted or disabled, its keys stop at once.
+		if workloadPolicy.Valid && workloadPolicy.String != "" && (!policyFound.Valid || policyEnabled.Int64 != 1) {
+			return revokedDenial(), nil
 		}
 
 		lists := make([]AllowList, 0, 2)

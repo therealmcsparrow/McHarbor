@@ -21,6 +21,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	coreSettings "github.com/therealmcsparrow/mcharbor/core/settings"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	"github.com/therealmcsparrow/mcharbor/core/version"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 )
@@ -97,7 +98,7 @@ func (s *Service) Report(ctx context.Context, sections []string, redact bool) Re
 func (s *Service) gather(ctx context.Context) Inputs {
 	in := Inputs{Now: s.now().UTC()}
 	s.gatherAudit(ctx, &in)
-	s.gatherKeys(&in)
+	s.gatherKeys(ctx, &in)
 	s.gatherBackup(ctx, &in)
 	s.gatherTLS(ctx, &in)
 	s.gatherPasswords(ctx, &in)
@@ -125,10 +126,12 @@ func (s *Service) gatherAudit(ctx context.Context, in *Inputs) {
 	in.AuditKnown = true
 }
 
-func (s *Service) gatherKeys(in *Inputs) {
+func (s *Service) gatherKeys(ctx context.Context, in *Inputs) {
 	if s.src.Config != nil {
 		in.EncryptionKeyFromEnv = strings.TrimSpace(s.src.Config.EncryptionKey) != ""
 	}
+	// Behind the vault seal the key is on no disk at all, which is what the check is about.
+	in.EncryptionKeyFromEnv = in.EncryptionKeyFromEnv || unseal.On(ctx, s.db)
 	if s.src.BackupKeySet != nil {
 		in.BackupKeyConfigured = s.src.BackupKeySet()
 	}

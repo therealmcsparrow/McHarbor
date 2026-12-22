@@ -61,6 +61,7 @@ type Coordinator struct {
 	conn     *sql.Conn
 	held     map[string]bool
 	eligible func(name string) bool
+	extra    []func(name string) bool
 }
 
 // SetEligible installs a gate consulted before every lock attempt; a standby node
@@ -71,11 +72,31 @@ func (c *Coordinator) SetEligible(fn func(name string) bool) {
 	c.eligible = fn
 }
 
+// AddEligibility adds a gate next to the one SetEligible installs; a node runs a job only when every
+// gate allows it. Unlike a lock it also holds on SQLite, where a lone node is otherwise always leader.
+func (c *Coordinator) AddEligibility(fn func(name string) bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.extra = append(c.extra, fn)
+}
+
 func (c *Coordinator) isEligible(name string) bool {
 	c.mu.Lock()
 	fn := c.eligible
 	c.mu.Unlock()
-	return fn == nil || fn(name)
+	return (fn == nil || fn(name)) && c.extraAllow(name)
+}
+
+func (c *Coordinator) extraAllow(name string) bool {
+	c.mu.Lock()
+	extra := c.extra
+	c.mu.Unlock()
+	for _, allow := range extra {
+		if !allow(name) {
+			return false
+		}
+	}
+	return true
 }
 
 // ReleaseAll gives up every lock this node holds in one call. Demotion needs it: a
@@ -102,6 +123,31 @@ func (c *Coordinator) ReleaseAll(ctx context.Context) error {
 	c.mu.Lock()
 	c.held = map[string]bool{}
 	c.mu.Unlock()
+	return nil
+}
+
+// Release gives up one job lock, so another node can run the job at its next tick. It is a no-op for a
+// lock this node does not hold.
+func (c *Coordinator) Release(ctx context.Context, name string) error {
+	if c == nil || !c.locking() || !c.Holds(name) {
+		return nil
+	}
+	conn, err := c.lockConn(ctx)
+	if err != nil {
+		return err
+	}
+	query, arg := "SELECT pg_advisory_unlock($1)", any(lockKey(name))
+	switch c.driver {
+	case db.DriverMySQL:
+		query, arg = "SELECT RELEASE_LOCK(?)", coordinatorLockName(name)
+	case db.DriverMSSQL:
+		query, arg = "EXEC sp_releaseapplock @Resource = ?, @LockOwner = 'Session'", coordinatorLockName(name)
+	}
+	if _, err := conn.ExecContext(ctx, query, arg); err != nil {
+		c.dropConn(conn)
+		return fmt.Errorf("coordinator: releasing %s: %w", name, err)
+	}
+	c.setHeld(name, false)
 	return nil
 }
 
@@ -177,6 +223,16 @@ func (c *Coordinator) Close() error {
 	err := c.conn.Close()
 	c.conn = nil
 	return err
+}
+
+// unusable reports a nil or closed coordinator; it reads db under the lock Close writes it with.
+func (c *Coordinator) unusable() bool {
+	if c == nil {
+		return true
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.db == nil
 }
 
 // lockConn returns the pinned lock connection, reopening it when a previous call
@@ -272,7 +328,7 @@ func (c *Coordinator) Ping(ctx context.Context) error {
 // On SQLite (single-node), TryLock always returns true so the
 // function runs every tick — identical to the pre-HA behavior.
 func (c *Coordinator) Run(ctx context.Context, name string, interval time.Duration, fn func(context.Context)) {
-	if c == nil || c.db == nil {
+	if c.unusable() {
 		// Defensive: don't crash the process if the coordinator
 		// wasn't initialized (e.g. tests that bypass main()).
 		return
@@ -326,7 +382,7 @@ func (c *Coordinator) runOnce(ctx context.Context, name string, fn func(context.
 // backends.
 func (c *Coordinator) tryLock(ctx context.Context, name string) bool {
 	if !c.locking() {
-		return true
+		return c.extraAllow(name)
 	}
 	if !c.isEligible(name) {
 		return false
@@ -431,12 +487,12 @@ var randomSuffix = func() string {
 // for `name` (best-effort read; not a guarantee of liveness at the
 // instant of the call). Useful for /api/cluster/status.
 func (c *Coordinator) LeaderOf(ctx context.Context, name string) bool {
-	if c == nil || c.db == nil {
+	if c.unusable() {
 		return false
 	}
 	if c.driver == db.DriverSQLite {
-		// On SQLite every node is "the leader" of every job.
-		return true
+		// On SQLite every node is "the leader" of every job it may run at all.
+		return c.extraAllow(name)
 	}
 	// pg_try_advisory_lock, MySQL GET_LOCK and sp_getapplock are all
 	// try-once operations. The trade-off is the same as for tryLock: a

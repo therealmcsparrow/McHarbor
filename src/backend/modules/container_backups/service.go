@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/moby/moby/api/types/container"
@@ -30,10 +31,12 @@ import (
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
 	"github.com/therealmcsparrow/mcharbor/core/backupcrypto"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
+	"github.com/therealmcsparrow/mcharbor/core/sealedarchive"
 	"github.com/therealmcsparrow/mcharbor/modules/container_backups/snapshotdrivers"
 
 	"github.com/therealmcsparrow/mcharbor/core/plugin/services"
@@ -159,6 +162,14 @@ type Service struct {
 	// order and target of the passes a combined restore makes. Nil in production.
 	restorePassHook func(ctx context.Context, progressRunID string, run *BackupRun, input RestoreBackupInput) (*RestoreBackupResult, error)
 
+	// sealed is the sealed-secrets port the module was mounted with; nil means no backup key, so
+	// sealed volumes cannot be included. Atomic because the scheduler may run before the mount.
+	sealed atomic.Pointer[sealedsecrets.Port]
+
+	// sealedWrite commits restored sealed files into the volume; nil means the helper-container
+	// writer. Tests replace it to observe what a restore would write.
+	sealedWrite sealedVolumeWriter
+
 	// runStageCache tracks the last known progress stage per run so the
 	// backup_log writer only emits a row on actual transitions, not
 	// on every progress update. The cache is read-mostly; a stale
@@ -251,32 +262,7 @@ func (s *Service) Options(ctx context.Context, envID, containerID string) (*Back
 	}
 	options = append(options, BackupOption{Key: "filesystem", Type: "filesystem", Label: "Container filesystem", Description: "The writable container filesystem layer. Mounted volumes are backed up separately.", Default: false, Partial: true})
 	options = append(options, BackupOption{Key: "logs", Type: "logs", Label: "Container logs", Description: "Available stdout and stderr logs from Docker.", Default: false})
-
-	for _, m := range info.Mounts {
-		if m.Destination == "" {
-			continue
-		}
-		if m.Type != "volume" && m.Type != "bind" {
-			continue
-		}
-		label := m.Destination
-		description := "Mounted data"
-		if m.Type == "volume" && m.Name != "" {
-			label = m.Name + " -> " + m.Destination
-			description = "Named Docker volume mounted in the container."
-		}
-		if m.Type == "bind" {
-			description = "Bind-mounted host path as seen through the container mount."
-		}
-		options = append(options, BackupOption{
-			Key:         "mount:" + m.Destination,
-			Type:        string(m.Type),
-			Label:       label,
-			Description: description,
-			Default:     m.Type == "volume",
-			Partial:     true,
-		})
-	}
+	options = append(options, s.mountOptions(ctx, info.Mounts)...)
 
 	return &BackupOptions{
 		ContainerID:    info.ID,
@@ -981,6 +967,14 @@ func (s *Service) canRunAgentCentralizedBackup(ctx context.Context, plan *Backup
 				"container backup: partial selection forces host-side capture on agent environment",
 				"env", plan.EnvironmentID, "plan", plan.ID,
 			)
+		}
+		return false
+	}
+	// The agent would archive a sealed volume in plaintext; only the host seals it.
+	if s.planCapturesSealedMount(ctx, plan) {
+		if s.logger != nil {
+			s.logger.Info("container backup: sealed volume forces host-side capture on agent environment",
+				"env", plan.EnvironmentID, "plan", plan.ID)
 		}
 		return false
 	}
@@ -2198,6 +2192,7 @@ func (s *Service) RestoreOptions(ctx context.Context, runID string, input Restor
 	if err != nil {
 		return nil, err
 	}
+	s.annotateSealedKeys(ctx, options)
 	return &RestoreBackupOptions{RunID: run.ID, Items: options}, nil
 }
 
@@ -2221,10 +2216,16 @@ func (s *Service) StartRestore(ctx context.Context, runID string, input RestoreB
 	if err := s.guardSelfRestoreFor(ctx, sourceRun.EnvironmentID, sourceRun.ContainerID, input.WorkflowSelfAuthorized); err != nil {
 		return nil, err
 	}
+	// Decided here, while the caller is still on the line: the background restore cannot ask.
+	input, unlock, err := s.gateSealedRestore(ctx, sourceRun, sourceRun.EnvironmentID, input)
+	if err != nil {
+		return nil, err
+	}
 	run, err := s.createRestoreRun(ctx, sourceRun, input.RestoreItems)
 	if err != nil {
 		return nil, err
 	}
+	run.sealedUnlock = unlock
 	s.startBackgroundRestore(ctx, run.ID, sourceRun.ID, input)
 	return run, nil
 }
@@ -2243,7 +2244,15 @@ func (s *Service) Restore(ctx context.Context, runID string, input RestoreBackup
 		return nil, fmt.Errorf("preparing restore temp folder: %w", err)
 	}
 	defer releaseTemp()
-	return s.restoreFromRun(ctx, "", run, input)
+	input, unlock, err := s.gateSealedRestore(ctx, run, run.EnvironmentID, input)
+	if err != nil {
+		return nil, err
+	}
+	result, err := s.restoreFromRun(ctx, "", run, input)
+	if result != nil {
+		result.sealedUnlock = unlock
+	}
+	return result, err
 }
 
 // requested is the caller's item selection; empty means "everything in
@@ -2336,7 +2345,8 @@ func (s *Service) restoreFromRun(ctx context.Context, progressRunID string, run 
 	if err := s.guardSelfRestoreFor(ctx, run.EnvironmentID, run.ContainerID, input.WorkflowSelfAuthorized); err != nil {
 		return nil, err
 	}
-	if s.canRunAgentRestore(ctx, run, newRestorePlan(input.RestoreItems)) {
+	// The agent cannot open a sealed volume, so an archive holding one restores on the host.
+	if s.canRunAgentRestore(ctx, run, newRestorePlan(input.RestoreItems)) && !s.archiveHasSealedMounts(ctx, run, input.SecretKey) {
 		return s.restoreFromRunViaAgentArchive(ctx, progressRunID, run, input)
 	}
 	if progressRunID != "" {
@@ -2456,12 +2466,30 @@ func (s *Service) restoreFromRun(ctx context.Context, progressRunID string, run 
 			if progressRunID != "" {
 				s.updateRunProgress(opCtx, progressRunID, "restore_mounts", "Restoring mounted data "+target+".")
 			}
+			// A sealed archive restores through its own path; anything else replays as a plain tar.
+			_, entry, headerErr := sealedarchive.ReadHeader(io.LimitReader(tr, header.Size))
+			switch {
+			case headerErr == nil:
+				if !input.SkipSealed && !plan.isWhole(unit) {
+					return nil, fmt.Errorf("restoring sealed volume %s: %w", target, ErrSealedPartialRestore)
+				}
+				applied, err := s.restoreSealedMount(opCtx, run, input, target, entry)
+				if err != nil {
+					return nil, err
+				}
+				if applied {
+					restored = append(restored, unit)
+				}
+				continue
+			case !errors.Is(headerErr, sealedarchive.ErrNotSealedArchive):
+				return nil, fmt.Errorf("reading mounted data %s: %w", target, headerErr)
+			}
 			restoreTarget := filepath.Dir(target)
 			if restoreTarget == "." {
 				restoreTarget = "/"
 			}
 			if !plan.isWhole(unit) {
-				applied, err := s.restoreSubsetEntry(opCtx, cli, run, progressRunID, "restore_mounts", "Restoring selected files in "+target, header.Name, restoreTarget, tr, header.Size, plan.subsetPaths(unit), input.SecretKey)
+				applied, err := s.restoreSubsetEntry(opCtx, cli, run, progressRunID, "restore_mounts", "Restoring selected files in "+target, header.Name, restoreTarget, entry, header.Size, plan.subsetPaths(unit), input.SecretKey)
 				if err != nil {
 					return nil, fmt.Errorf("restoring selected mount entries: %w", err)
 				}
@@ -2470,7 +2498,7 @@ func (s *Service) restoreFromRun(ctx context.Context, progressRunID string, run 
 				}
 				continue
 			}
-			reader := s.restoreProgressReader(opCtx, progressRunID, "restore_mounts", "Restoring mounted data "+target, tr, header.Size)
+			reader := s.restoreProgressReader(opCtx, progressRunID, "restore_mounts", "Restoring mounted data "+target, entry, header.Size)
 			if err := s.copyRestoreEntryToContainer(opCtx, cli, run, progressRunID, "restore_mounts", "Restoring mounted data "+target, header.Name, restoreTarget, reader, header.Size, input.SecretKey); err != nil {
 				return nil, fmt.Errorf("restoring mounted data: %w", err)
 			}
@@ -2686,7 +2714,12 @@ func (s *Service) RestoreUploaded(ctx context.Context, input RestoreUploadedBack
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.Restore(ctx, run.ID, RestoreBackupInput{SecretKey: strings.TrimSpace(input.SecretKey)})
+	result, err := s.Restore(ctx, run.ID, RestoreBackupInput{
+		SecretKey:          strings.TrimSpace(input.SecretKey),
+		SealedPassphrase:   input.SealedPassphrase,
+		SkipSealed:         input.SkipSealed,
+		AuthorizeStoredKey: input.AuthorizeStoredKey,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -2951,6 +2984,24 @@ func restoreArchiveOptions(reader io.Reader) ([]BackupOption, error) {
 			if target == "" {
 				target = strings.TrimSuffix(strings.TrimPrefix(header.Name, "mounts/"), ".tar")
 			}
+			// A sealed mount is listed whole, with the key it needs and no file names: listing them
+			// would need the passphrase, and it restores whole anyway.
+			sealedHeader, entry, headerErr := sealedarchive.ReadHeader(io.LimitReader(tr, header.Size))
+			if headerErr == nil {
+				items = append(items, BackupOption{
+					Key:         "mount:" + target,
+					Type:        "mount",
+					Label:       target,
+					Description: "Sealed secret volume, encrypted under a backup key. Restoring it needs that key's passphrase.",
+					Sealed:      true,
+					KeyID:       sanitizeKeyID(sealedHeader.KeyID),
+					rawKeyID:    sealedHeader.KeyID,
+				})
+				continue
+			}
+			if !errors.Is(headerErr, sealedarchive.ErrNotSealedArchive) {
+				return nil, fmt.Errorf("reading mount %s: %w", header.Name, headerErr)
+			}
 			items = append(items, BackupOption{
 				Key:         "mount:" + target,
 				Type:        "mount",
@@ -2962,7 +3013,7 @@ func restoreArchiveOptions(reader io.Reader) ([]BackupOption, error) {
 			// something to drill into without a second round-trip.
 			// Expand one level at the root so the operator sees nested
 			// entries (e.g. `data/sub/`) immediately.
-			innerBytes, readErr := io.ReadAll(io.LimitReader(tr, header.Size))
+			innerBytes, readErr := io.ReadAll(entry)
 			if readErr != nil {
 				return nil, fmt.Errorf("reading mount %s: %w", header.Name, readErr)
 			}
@@ -3021,7 +3072,15 @@ func enumerateTarChildren(decrypted io.Reader, outerEntry string, wireTarget str
 		if h == nil || h.Typeflag != tar.TypeReg || h.Name != outerEntry {
 			continue
 		}
-		inner := tar.NewReader(io.LimitReader(outer, h.Size))
+		// A sealed entry has no file names to list without its passphrase; it restores whole.
+		_, entry, headerErr := sealedarchive.ReadHeader(io.LimitReader(outer, h.Size))
+		if headerErr == nil {
+			return items, false, nil
+		}
+		if !errors.Is(headerErr, sealedarchive.ErrNotSealedArchive) {
+			return nil, false, headerErr
+		}
+		inner := tar.NewReader(entry)
 		prefix := strings.Trim(innerPath, "/")
 		if prefix != "" {
 			prefix += "/"
@@ -4183,6 +4242,7 @@ func (s *Service) writeArchive(ctx context.Context, plan *BackupPlan, runID stri
 		)
 		plan.ContainerID = resolvedID
 	}
+	plan.sealedMounts = sealedMountSet(info)
 
 	// Freeze the filesystem first when the plan asks for it. A snapshot
 	// that yields readable paths is what makes the pause unnecessary:
@@ -4298,13 +4358,22 @@ func unpauseContainerAfterBackup(ctx context.Context, cli *client.Client, contai
 
 func (s *Service) writeArchiveEntries(ctx context.Context, cli *client.Client, tw *tar.Writer, plan *BackupPlan, info container.InspectResponse, runID string, frozen snapshotHold) error {
 	frozenMounts := frozen.mountPaths
+	sealed, err := s.prepareSealedCapture(ctx, plan, info, runID)
+	if err != nil {
+		return err
+	}
+	defer sealed.release()
 	s.updateRunProgress(ctx, runID, "manifest", "")
-	manifest, err := json.MarshalIndent(map[string]any{
+	manifestDoc := map[string]any{
 		"format":      "mcharbor.container.backup.v1",
 		"createdAt":   time.Now().UTC().Format(time.RFC3339),
 		"plan":        plan,
 		"destination": "local",
-	}, "", "  ")
+	}
+	if len(sealed.mounts) > 0 {
+		manifestDoc["sealedMounts"] = sealed.mounts
+	}
+	manifest, err := json.MarshalIndent(manifestDoc, "", "  ")
 	if err != nil {
 		return fmt.Errorf("creating backup manifest: %w", err)
 	}
@@ -4402,6 +4471,20 @@ func (s *Service) writeArchiveEntries(ctx context.Context, cli *client.Client, t
 		}
 		s.updateRunProgress(ctx, runID, "mounts", "")
 		name := backupMountEntryName(cleanMount)
+		// A skipped mount (a sealed one without a key, or a plain one with a sealed volume below it)
+		// is left out; a sealed volume is captured whole, live and sealed, never from a snapshot.
+		if sealed.skips(cleanMount) {
+			continue
+		}
+		if sealed.set[cleanMount] {
+			if !sealed.captures(cleanMount) {
+				continue
+			}
+			if err := s.writeSealedMount(ctx, cli, tw, plan.ContainerID, cleanMount, name, sealed); err != nil {
+				return err
+			}
+			continue
+		}
 		// A frozen path means this mount was snapshotted, so its data
 		// is read from the snapshot and the container was never
 		// paused. Partial selections still go through the live copy:

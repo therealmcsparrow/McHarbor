@@ -24,11 +24,16 @@ type previousMaster struct {
 
 // SetPreviousMaster configures the master key this instance ran with before a master change. A key
 // equal to the current master configures nothing, since every value it opens the current one opens.
+// It needs an installed master: a sealed Service refuses with ErrVaultSealed.
 func (s *Service) SetPreviousMaster(key []byte) error {
 	if len(key) != keyLength {
 		return fmt.Errorf("previous master key must be %d bytes, got %d", keyLength, len(key))
 	}
-	if subtle.ConstantTimeCompare(key, s.hashKey) == 1 {
+	st := s.state()
+	if st == nil {
+		return ErrVaultSealed
+	}
+	if subtle.ConstantTimeCompare(key, st.m.hashKey) == 1 {
 		return nil
 	}
 	gcm, err := newAEAD(key)
@@ -41,7 +46,16 @@ func (s *Service) SetPreviousMaster(key []byte) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.previous = &previousMaster{gcm: gcm, kek: kek, key: append([]byte(nil), key...)}
+	cur := s.st.Load()
+	if cur == nil {
+		return ErrVaultSealed
+	}
+	if cur.m != st.m {
+		return ErrMasterChanged
+	}
+	next := *cur
+	next.previous = &previousMaster{gcm: gcm, kek: kek, key: append([]byte(nil), key...)}
+	s.st.Store(&next)
 	return nil
 }
 
@@ -50,21 +64,25 @@ func (s *Service) HasPreviousMaster() bool {
 	return s.prev() != nil
 }
 
+// prev returns the previous master, or nil when none is set or the vault is sealed.
 func (s *Service) prev() *previousMaster {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.previous
+	st := s.state()
+	if st == nil {
+		return nil
+	}
+	return st.previous
 }
 
 // NeedsPreviousMaster reports whether v is a v1 value that opens with the previous master only, so
 // the status page can say when ENCRYPTION_KEY_PREVIOUS may be removed. It never returns the value.
 func (s *Service) NeedsPreviousMaster(v string) bool {
-	p := s.prev()
-	if p == nil || !strings.HasPrefix(v, prefix) {
+	st := s.state()
+	if st == nil || st.previous == nil || !strings.HasPrefix(v, prefix) {
 		return false
 	}
+	p := st.previous
 	body := strings.TrimPrefix(v, prefix)
-	if plain, err := open(s.gcm, body, nil); err == nil {
+	if plain, err := open(st.m.gcm, body, nil); err == nil {
 		clear(plain)
 		return false
 	}
@@ -79,10 +97,11 @@ func (s *Service) NeedsPreviousMaster(v string) bool {
 // V1OpensWithCurrentMaster reports whether v is a v1 value the current raw master opens; the status
 // check treats every other v1 value, unreadable ones included, as still needing the previous master.
 func (s *Service) V1OpensWithCurrentMaster(v string) bool {
-	if !strings.HasPrefix(v, prefix) {
+	st := s.state()
+	if st == nil || !strings.HasPrefix(v, prefix) {
 		return false
 	}
-	plain, err := open(s.gcm, strings.TrimPrefix(v, prefix), nil)
+	plain, err := open(st.m.gcm, strings.TrimPrefix(v, prefix), nil)
 	if err != nil {
 		return false
 	}
@@ -91,11 +110,16 @@ func (s *Service) V1OpensWithCurrentMaster(v string) bool {
 }
 
 // KeysNotOnCurrentMaster counts ring rows the current master's KEK cannot unwrap, so the status
-// page keeps the previous master needed while any row is still wrapped by another master.
+// page keeps the previous master needed while any row is still wrapped by another master. While
+// sealed there is no current master, so every row counts.
 func (s *Service) KeysNotOnCurrentMaster(keys []WrappedKey) int {
+	st := s.state()
+	if st == nil {
+		return len(keys)
+	}
 	n := 0
 	for _, k := range keys {
-		raw, err := unwrapKey(s.kek, k.Kind, k.Kid, k.Wrapped)
+		raw, err := unwrapKey(st.m.kek, k.Kind, k.Kid, k.Wrapped)
 		if err != nil {
 			n++
 			continue
@@ -118,13 +142,17 @@ func (s *Service) LegacyStableHashPrevious(value string) string {
 // RewrapFromPrevious returns the rows the current KEK cannot open, re-wrapped from the previous
 // master's KEK; rows already on the current master are left out, so a part-moved ring is fine.
 func (s *Service) RewrapFromPrevious(keys []WrappedKey) ([]WrappedKey, error) {
-	p := s.prev()
+	st := s.state()
+	if st == nil {
+		return nil, ErrVaultSealed
+	}
+	p := st.previous
 	if p == nil {
 		return nil, ErrNoPreviousMaster
 	}
 	var out []WrappedKey
 	for _, k := range keys {
-		if raw, err := unwrapKey(s.kek, k.Kind, k.Kid, k.Wrapped); err == nil {
+		if raw, err := unwrapKey(st.m.kek, k.Kind, k.Kid, k.Wrapped); err == nil {
 			clear(raw)
 			continue
 		}
@@ -132,7 +160,7 @@ func (s *Service) RewrapFromPrevious(keys []WrappedKey) ([]WrappedKey, error) {
 		if err != nil {
 			return nil, err
 		}
-		wrapped, err := wrapKey(s.kek, k.Kind, k.Kid, raw)
+		wrapped, err := wrapKey(st.m.kek, k.Kind, k.Kid, raw)
 		clear(raw)
 		if err != nil {
 			return nil, err
@@ -143,13 +171,12 @@ func (s *Service) RewrapFromPrevious(keys []WrappedKey) ([]WrappedKey, error) {
 	return out, nil
 }
 
-// openV1Previous opens a v1 body with the previous master, for values sealed before a master change.
-func (s *Service) openV1Previous(body string) ([]byte, bool) {
-	p := s.prev()
-	if p == nil {
+// openV1Previous opens a v1 body with st's previous master, for values sealed before a master change.
+func openV1Previous(st *masterState, body string) ([]byte, bool) {
+	if st.previous == nil {
 		return nil, false
 	}
-	plain, err := open(p.gcm, body, nil)
+	plain, err := open(st.previous.gcm, body, nil)
 	if err != nil {
 		return nil, false
 	}

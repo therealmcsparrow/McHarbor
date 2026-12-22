@@ -34,6 +34,7 @@ layer core/httpx infra
 layer core/i18n prims
 layer core/inapp infra
 layer core/instancebackup platform
+layer core/keymaterial prims
 layer core/license prims
 layer core/middleware infra
 layer core/module prims
@@ -67,6 +68,8 @@ layer core/statshub infra
 layer core/storageconfig infra
 layer core/telemetry infra
 layer core/tlsconfig prims
+layer core/unseal platform
+layer core/unseal/shamir prims
 layer core/updatechannel infra
 layer core/useragent prims
 layer core/version prims

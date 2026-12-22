@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "The data encryption key comes from ENCRYPTION_KEY.",
-      "auto_generated": "The data encryption key was generated into DATA_DIR/.encryption_key. Losing that file loses every stored secret, and each HA node would generate its own. Copy it into ENCRYPTION_KEY."
+      "auto_generated": "The data encryption key was generated into DATA_DIR/.encryption_key. Losing that file loses every stored secret, and each HA node would generate its own. Copy it into /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "This node is ready to take traffic.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "The data encryption key only exists inside the data directory",
-    "description": "ENCRYPTION_KEY is not set, so McHarbor generated DATA_DIR/.encryption_key. If that file is lost every stored secret is unreadable, and a second node would generate a different key. Copy the key into ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY is not set, so McHarbor generated DATA_DIR/.encryption_key. If that file is lost every stored secret is unreadable, and a second node would generate a different key. Copy the key into /run/secrets/mcharbor_master_key.",
     "open": "Open diagnostics",
     "dismiss": "Dismiss"
   }

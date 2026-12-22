@@ -30,6 +30,30 @@ func TestSeedRunsAfterTheMySQLTimeColumnsAreKnown(t *testing.T) {
 	}
 }
 
+// TestSealBootRunsAfterMigrationsAndBeforeTheRing guards the seal's boot order (database.md rule 13):
+// unseal.Boot writes timestamps, so it runs after the MySQL time columns are known; it decides whether
+// a key is generated, so encryption.New is no longer called; and the ring boots only when not sealed.
+func TestSealBootRunsAfterMigrationsAndBeforeTheRing(t *testing.T) {
+	raw, err := os.ReadFile("platform.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	migrate := strings.Index(src, "db.Migrate(database")
+	load := strings.Index(src, "sqldialect.LoadMySQLTimeColumns(")
+	boot := strings.Index(src, "unseal.Boot(")
+	ring := strings.Index(src, "} else if err := p.bootKeyRing(")
+	if migrate < 0 || load < 0 || boot < 0 || ring < 0 {
+		t.Fatal("expected db.Migrate, LoadMySQLTimeColumns, unseal.Boot and the sealed ring guard in platform.go")
+	}
+	if boot < migrate || boot < load || ring < boot {
+		t.Error("unseal.Boot must run after db.Migrate and LoadMySQLTimeColumns, and the ring boot after it")
+	}
+	if strings.Contains(src, "encryption.New(") {
+		t.Error("platform.go must load the master with encryption.LoadMaster; encryption.New generates a key before the database opens")
+	}
+}
+
 // TestMainWiresMergeInvalidation fails when the platform stops subscribing the environment
 // invalidation, which would leave alert state and host-fs readings stale after a merge.
 func TestMainWiresMergeInvalidation(t *testing.T) {

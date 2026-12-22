@@ -18,7 +18,9 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
+	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 	coredocker "github.com/therealmcsparrow/mcharbor/core/docker"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -36,6 +38,7 @@ var keyFileNames = map[string]bool{
 	"mcharbor_secret":         true,
 	"mcharbor_encryption_key": true,
 	"mcharbor_db_dsn":         true,
+	"mcharbor_master_key":     true,
 }
 
 // dockerSecretsDir is where Docker and Compose mount secrets inside a container.
@@ -78,7 +81,7 @@ func (h *Handler) configuredKeyFiles() []string {
 		return nil
 	}
 	var out []string
-	for _, p := range []string{cfg.SecretFile, cfg.EncryptionKeyFile, cfg.DBDSNFile, cfg.BackupEncryptionKeyFile} {
+	for _, p := range []string{cfg.SecretFile, cfg.EncryptionKeyFile, cfg.MasterKeyFile, cfg.DBDSNFile, cfg.BackupEncryptionKeyFile} {
 		if strings.TrimSpace(p) != "" {
 			out = append(out, cleanContainerPath(filepath.ToSlash(p)))
 		}
@@ -142,31 +145,33 @@ func (h *Handler) verdict(p string, roots []string) pathVerdict {
 	return pathAllowed
 }
 
-// guardProtectedPath answers a file-browser request itself when p reaches a McHarbor key
-// file (refused for everybody), /proc, McHarbor's data directory or secrets, or a mount of
-// its data volume without system.manage, and audits every refusal and every permitted
-// system.manage access. A true return means the handler may continue.
-func (h *Handler) guardProtectedPath(w http.ResponseWriter, r *http.Request, envID, id, action, p string) bool {
+// guardPath answers a file-browser request itself when p reaches a McHarbor key file (refused
+// for everybody), /proc, McHarbor's data directory or secrets, or a mount of its data volume
+// without system.manage, or a sealed mount without secrets.mount.view and sudo, and audits every
+// refusal and permitted access. allowed means the handler may continue; sealed means p lies in a
+// sealed mount the caller was let into, so secrets.reveal is not asked on top of it.
+func (h *Handler) guardPath(w http.ResponseWriter, r *http.Request, envID, id, action, p string) (allowed, sealed bool) {
 	cleaned := cleanContainerPath(p)
 	if h.isKeyFilePath(cleaned) {
 		h.logProtectedPathAudit(r, envID, id, action+"_denied", cleaned, "key_file")
 		response.ForbiddenCode(w, r, i18n.ErrKeyFilePathForbidden)
-		return false
+		return false, false
 	}
 	info, err := h.svc.Inspect(r.Context(), envID, id)
 	if err != nil {
 		if cerrdefs.IsNotFound(err) {
 			response.NotFoundCode(w, r, i18n.ErrContainerNotFound)
-			return false
+			return false, false
 		}
 		// Unresolvable target: refuse rather than open a path whose owner is unknown.
 		h.app.Logger.Warn("inspecting a container before a file-browser access failed", "env", envID, "id", id, "error", err)
 		response.ForbiddenCode(w, r, i18n.ErrProtectedPathForbidden)
-		return false
+		return false, false
 	}
 	roots := h.protectedRoots(r.Context(), info)
+	sealedRoots := sealedRootsOf(info)
 	paths := []string{cleaned}
-	if len(roots) > 0 {
+	if len(roots) > 0 || len(sealedRoots) > 0 {
 		// A symlink in a parent directory is followed by the Docker archive API, so a
 		// sensitive container's path is judged by where it really lands as well.
 		resolved, resolveErr := h.svc.resolveContainerPath(r.Context(), envID, info.ID, cleaned)
@@ -174,30 +179,76 @@ func (h *Handler) guardProtectedPath(w http.ResponseWriter, r *http.Request, env
 			h.app.Logger.Warn("resolving a file-browser path failed", "env", envID, "id", id, "error", resolveErr)
 			h.logProtectedPathAudit(r, envID, id, action+"_denied", cleaned, "unresolved")
 			response.ForbiddenCode(w, r, i18n.ErrProtectedPathForbidden)
-			return false
+			return false, false
 		}
 		if resolved != cleaned {
 			paths = append(paths, resolved)
 		}
 	}
 	worst := pathAllowed
+	inSealed := false
 	for _, candidate := range paths {
 		if v := h.verdict(candidate, roots); v > worst {
 			worst = v
+		}
+		for _, root := range sealedRoots {
+			inSealed = inSealed || within(candidate, root)
 		}
 	}
 	switch worst {
 	case pathKeyFile:
 		h.logProtectedPathAudit(r, envID, id, action+"_denied", cleaned, "key_file")
 		response.ForbiddenCode(w, r, i18n.ErrKeyFilePathForbidden)
-		return false
+		return false, false
 	case pathNeedsSystemManage:
 		if !h.holdsSystemManage(r) {
 			h.logProtectedPathAudit(r, envID, id, action+"_denied", cleaned, "system_manage_required")
 			response.ForbiddenCode(w, r, i18n.ErrProtectedPathForbidden)
-			return false
+			return false, false
 		}
 		h.logProtectedPathAudit(r, envID, id, action, cleaned, "system_manage")
+	}
+	if inSealed && !h.authorizeSealedPath(w, r, envID, info, action, cleaned) {
+		return false, false
+	}
+	return true, inSealed
+}
+
+// sealedRootsOf returns the cleaned destinations of info's sealed mounts: copying out of them is a
+// view of the secrets, gated like a root shell rather than by secrets.reveal.
+func sealedRootsOf(info container.InspectResponse) []string {
+	dests := coredocker.SealedMountDestinations(info)
+	out := make([]string, 0, len(dests))
+	for _, d := range dests {
+		out = append(out, cleanContainerPath(d))
+	}
+	return out
+}
+
+// authorizeSealedPath answers the request itself unless the caller holds secrets.mount.view and a
+// step-up window through the sealed port; a permitted access writes its audit row first and fails
+// closed, because the content is a sealed secret leaving the container.
+func (h *Handler) authorizeSealedPath(w http.ResponseWriter, r *http.Request, envID string, info container.InspectResponse, action, p string) bool {
+	if err := authorizeSealedView(r, envID); err != nil {
+		h.logProtectedPathAudit(r, envID, info.ID, action+"_denied", p, "sealed_mount")
+		switch {
+		case errors.Is(err, sealedsecrets.ErrSudoRequired):
+			response.ForbiddenCode(w, r, i18n.ErrSudoRequired)
+		case errors.Is(err, sealedsecrets.ErrForbidden):
+			response.ForbiddenCode(w, r, i18n.ErrProtectedPathForbidden)
+		default:
+			h.app.Logger.Error("authorising a sealed file-browser access failed", "env", envID, "id", info.ID, "error", err)
+			response.InternalErrorCause(w, r, ErrContainerFilesFailed, err)
+		}
+		return false
+	}
+	if err := h.recordSealedAccess(r, audit.Entry{
+		Action: action, Severity: "warning", EntityType: "container", EntityID: info.ID,
+		EntityName: strings.TrimPrefix(info.Name, "/"), EnvironmentID: envID, Details: "path=" + p + " protected=sealed_mount",
+	}); err != nil {
+		h.app.Logger.Error("writing the sealed file-browser audit row failed", "env", envID, "id", info.ID, "error", err)
+		response.InternalErrorCode(w, r, ErrContainerFilesFailed)
+		return false
 	}
 	return true
 }

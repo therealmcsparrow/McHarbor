@@ -307,6 +307,9 @@ func (s *Service) CreateWithPaths(ctx context.Context, envID, driver string, req
 	if len(req.Targets) == 0 {
 		return snapshot.SnapshotRef{}, nil, fmt.Errorf("snapshot %s: no targets to freeze", driver)
 	}
+	if err := refuseSealedTargets(req.Targets); err != nil {
+		return snapshot.SnapshotRef{}, nil, fmt.Errorf("snapshot %s: %w", driver, err)
+	}
 	if s.pool == nil || !s.pool.IsAgentEnv(envID) {
 		ref, err := localCreate(ctx, driver, req)
 		if err != nil {

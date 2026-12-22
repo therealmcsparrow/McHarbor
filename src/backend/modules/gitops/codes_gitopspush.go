@@ -31,7 +31,7 @@ var gitopsPushMessages = i18n.Messages{
 		ErrGitopsPushSecretNeedsStacks: "Changing this webhook secret needs the stacks.manage permission on every stack of the repository that redeploys on push",
 		MsgGitopsPushReceived:          "Push received",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrGitopsPushReplay:            "Deze push-aflevering is al ontvangen",
 		ErrGitopsPushPayload:           "De push-payload kon niet worden gelezen",
 		ErrGitopsPushFailed:            "Het verwerken van de push is mislukt",
@@ -41,7 +41,7 @@ var gitopsPushMessages = i18n.Messages{
 		ErrGitopsPushSecretNeedsStacks: "Dit webhookgeheim wijzigen vraagt de machtiging stacks.manage op elke stack van de repository die bij push opnieuw uitrolt",
 		MsgGitopsPushReceived:          "Push ontvangen",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrGitopsPushReplay:            "Diese Push-Zustellung wurde bereits empfangen",
 		ErrGitopsPushPayload:           "Die Push-Nutzdaten konnten nicht gelesen werden",
 		ErrGitopsPushFailed:            "Die Verarbeitung des Push ist fehlgeschlagen",
@@ -51,7 +51,7 @@ var gitopsPushMessages = i18n.Messages{
 		ErrGitopsPushSecretNeedsStacks: "Zum Ändern dieses Webhook-Geheimnisses ist die Berechtigung stacks.manage für jeden Stack des Repositorys nötig, der bei Push neu bereitgestellt wird",
 		MsgGitopsPushReceived:          "Push empfangen",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrGitopsPushReplay:            "Esta entrega de push ya se recibió",
 		ErrGitopsPushPayload:           "No se pudo leer la carga del push",
 		ErrGitopsPushFailed:            "Falló el procesamiento del push",
@@ -61,7 +61,7 @@ var gitopsPushMessages = i18n.Messages{
 		ErrGitopsPushSecretNeedsStacks: "Cambiar este secreto de webhook requiere el permiso stacks.manage sobre cada stack del repositorio que se redespliega al hacer push",
 		MsgGitopsPushReceived:          "Push recibido",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrGitopsPushReplay:            "Cette livraison de push a déjà été reçue",
 		ErrGitopsPushPayload:           "Le contenu du push n'a pas pu être lu",
 		ErrGitopsPushFailed:            "Le traitement du push a échoué",
@@ -71,7 +71,7 @@ var gitopsPushMessages = i18n.Messages{
 		ErrGitopsPushSecretNeedsStacks: "Modifier ce secret de webhook exige la permission stacks.manage sur chaque stack du dépôt qui se redéploie au push",
 		MsgGitopsPushReceived:          "Push reçu",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrGitopsPushReplay:            "Esta entrega de push já foi recebida",
 		ErrGitopsPushPayload:           "Não foi possível ler o conteúdo do push",
 		ErrGitopsPushFailed:            "Falha ao processar o push",

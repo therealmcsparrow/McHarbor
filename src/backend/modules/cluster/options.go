@@ -28,3 +28,6 @@ func WithPluginStore(kind string) ServiceOption { return func(s *Service) { s.Se
 
 // WithKeyPinned records whether an operator supplied the encryption key, for the readiness gate.
 func WithKeyPinned(ok bool) ServiceOption { return func(s *Service) { s.SetKeyPinned(ok) } }
+
+// WithBackupKeyLoaded records whether a backup encryption key was loaded at boot, for the migration checks.
+func WithBackupKeyLoaded(ok bool) ServiceOption { return func(s *Service) { s.SetBackupKeyLoaded(ok) } }

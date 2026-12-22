@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@resources/layout/PageHeader';
 import { PluginTabPanel } from '@core/plugins/PluginTabPanel';
+import { Slot } from '@core/module/Slot';
 import { isPluginTabId, parsePluginTabId, usePluginPageTabs, type PluginTabId } from '@core/plugins/usePluginPageTabs';
 import { Card } from '@resources/components/ui/Card';
 import { useTabCommands } from '@resources/hooks/useTabCommands';
@@ -156,7 +157,12 @@ export default function SettingsPage() {
         {showBuiltIn && activeTab === 'database' && <DatabaseSettingsPanel />}
         {showBuiltIn && activeTab === 'instance-backup' && <InstanceBackupPanel />}
         {showBuiltIn && activeTab === 'config-sync' && <ConfigSyncTab />}
-        {showBuiltIn && activeTab === 'security' && <EncryptionPanel />}
+        {showBuiltIn && activeTab === 'security' && (
+          <>
+            <EncryptionPanel />
+            <Slot name="settings.security" />
+          </>
+        )}
         {showBuiltIn && activeTab === 'demo' && <DemoModePanel />}
         {showBuiltIn && activeTab === 'agent' && <AgentTab />}
         {showBuiltIn && activeTab === 'license' && <LicenseTab />}

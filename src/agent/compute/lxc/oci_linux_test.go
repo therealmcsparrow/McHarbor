@@ -332,12 +332,12 @@ func TestRootTreeNeverFollowsASymlinkOutOfTheRoot(t *testing.T) {
 	}
 
 	for _, sneaky := range []string{"/escape/planted", "/up/../../tmp/planted", "/up/planted"} {
-		real, err := tree.Resolve(sneaky)
+		hostPath, err := tree.Resolve(sneaky)
 		if err != nil {
 			continue
 		}
-		if rel, relErr := filepath.Rel(root, real); relErr != nil || rel == ".." || len(rel) > 2 && rel[:3] == "../" {
-			t.Errorf("Resolve(%q) = %s, which is outside the rootfs", sneaky, real)
+		if rel, relErr := filepath.Rel(root, hostPath); relErr != nil || rel == ".." || len(rel) > 2 && rel[:3] == "../" {
+			t.Errorf("Resolve(%q) = %s, which is outside the rootfs", sneaky, hostPath)
 		}
 	}
 	if err := tree.WriteFile("/escape/planted", "x", 0o644); err == nil && exists(filepath.Join(outside, "planted")) {

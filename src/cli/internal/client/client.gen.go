@@ -451,6 +451,7 @@ type ApiKeysAPIKey struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
 	UserId                string              `json:"userId"`
@@ -483,6 +484,7 @@ type ApiKeysAPIKeyDetail struct {
 	Roles                 []ApiKeysAPIKeyRole              `json:"roles"`
 	RotationDue           bool                             `json:"rotationDue"`
 	Scopes                []string                         `json:"scopes"`
+	ServicePrincipal      bool                             `json:"servicePrincipal"`
 	Status                string                           `json:"status"`
 	UpdatedAt             string                           `json:"updatedAt"`
 	UserId                string                           `json:"userId"`
@@ -507,6 +509,12 @@ type ApiKeysAPIKeyRoleDetail struct {
 	Id          string   `json:"id"`
 	Name        string   `json:"name"`
 	Permissions []string `json:"permissions"`
+}
+
+// ApiKeysClaimRule defines model for ApiKeys.ClaimRule.
+type ApiKeysClaimRule struct {
+	Claim   string `json:"claim"`
+	Pattern string `json:"pattern"`
 }
 
 // ApiKeysCreateAPIKeyInput defines model for ApiKeys.CreateAPIKeyInput.
@@ -542,11 +550,18 @@ type ApiKeysCreateAPIKeyResult struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	SigningSecret         *string             `json:"signingSecret,omitempty"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
 	UserId                string              `json:"userId"`
 	Username              string              `json:"username"`
+}
+
+// ApiKeysEnvironmentOption defines model for ApiKeys.EnvironmentOption.
+type ApiKeysEnvironmentOption struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // ApiKeysExchangeAPIKeyInput defines model for ApiKeys.ExchangeAPIKeyInput.
@@ -557,6 +572,74 @@ type ApiKeysExchangeAPIKeyInput struct {
 	RoleIds        []string `json:"roleIds"`
 	Scopes         []string `json:"scopes"`
 	TtlMinutes     int      `json:"ttlMinutes"`
+}
+
+// ApiKeysGrantOption defines model for ApiKeys.GrantOption.
+type ApiKeysGrantOption struct {
+	Description string   `json:"description"`
+	Grantable   bool     `json:"grantable"`
+	Id          string   `json:"id"`
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+}
+
+// ApiKeysOnBehalfStatus defines model for ApiKeys.OnBehalfStatus.
+type ApiKeysOnBehalfStatus struct {
+	Eligible  bool     `json:"eligible"`
+	Enabled   bool     `json:"enabled"`
+	EnabledAt *string  `json:"enabledAt,omitempty"`
+	EnabledBy string   `json:"enabledBy"`
+	Scopes    []string `json:"scopes"`
+}
+
+// ApiKeysPolicyOptions defines model for ApiKeys.PolicyOptions.
+type ApiKeysPolicyOptions struct {
+	DefaultAudience string                     `json:"defaultAudience"`
+	Environments    []ApiKeysEnvironmentOption `json:"environments"`
+	Permissions     []string                   `json:"permissions"`
+	Roles           []ApiKeysGrantOption       `json:"roles"`
+	Wildcard        bool                       `json:"wildcard"`
+}
+
+// ApiKeysTrustPolicy defines model for ApiKeys.TrustPolicy.
+type ApiKeysTrustPolicy struct {
+	Audience           string             `json:"audience"`
+	ClaimRules         []ApiKeysClaimRule `json:"claimRules"`
+	CreatedAt          string             `json:"createdAt"`
+	CreatedBy          string             `json:"createdBy"`
+	CreatedByUsername  string             `json:"createdByUsername"`
+	Description        string             `json:"description"`
+	Enabled            bool               `json:"enabled"`
+	EnvironmentIds     []string           `json:"environmentIds"`
+	Id                 string             `json:"id"`
+	Issuer             string             `json:"issuer"`
+	IssuerPreset       string             `json:"issuerPreset"`
+	LastExchangeAt     *string            `json:"lastExchangeAt,omitempty"`
+	MaxTokenAgeMinutes int                `json:"maxTokenAgeMinutes"`
+	Name               string             `json:"name"`
+	PrincipalId        string             `json:"principalId"`
+	PrincipalUsername  string             `json:"principalUsername"`
+	Revision           int                `json:"revision"`
+	RoleIds            []string           `json:"roleIds"`
+	Scopes             []string           `json:"scopes"`
+	TtlMinutes         int                `json:"ttlMinutes"`
+	UpdatedAt          string             `json:"updatedAt"`
+}
+
+// ApiKeysTrustPolicyInput defines model for ApiKeys.TrustPolicyInput.
+type ApiKeysTrustPolicyInput struct {
+	Audience           string             `json:"audience"`
+	ClaimRules         []ApiKeysClaimRule `json:"claimRules"`
+	Description        string             `json:"description"`
+	Enabled            *bool              `json:"enabled,omitempty"`
+	EnvironmentIds     []string           `json:"environmentIds"`
+	Issuer             string             `json:"issuer"`
+	IssuerPreset       string             `json:"issuerPreset"`
+	MaxTokenAgeMinutes int                `json:"maxTokenAgeMinutes"`
+	Name               string             `json:"name"`
+	RoleIds            []string           `json:"roleIds"`
+	Scopes             []string           `json:"scopes"`
+	TtlMinutes         int                `json:"ttlMinutes"`
 }
 
 // ApiKeysUpdateAPIKeyInput defines model for ApiKeys.UpdateAPIKeyInput.
@@ -590,6 +673,46 @@ type ApiKeysUpdateAPIKeyResult struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
+	SigningSecret         *string             `json:"signingSecret,omitempty"`
+	Status                string              `json:"status"`
+	UpdatedAt             string              `json:"updatedAt"`
+	UserId                string              `json:"userId"`
+	Username              string              `json:"username"`
+}
+
+// ApiKeysWorkloadExchangeInput defines model for ApiKeys.WorkloadExchangeInput.
+type ApiKeysWorkloadExchangeInput struct {
+	Policy     string `json:"policy"`
+	Token      string `json:"token"`
+	TtlMinutes int    `json:"ttlMinutes"`
+}
+
+// ApiKeysWorkloadExchangeResult defines model for ApiKeys.WorkloadExchangeResult.
+type ApiKeysWorkloadExchangeResult struct {
+	AgeDays               int                 `json:"ageDays"`
+	AllowedCidrs          []string            `json:"allowedCidrs"`
+	CreatedAt             string              `json:"createdAt"`
+	DeletedAt             *string             `json:"deletedAt,omitempty"`
+	EnvironmentIds        []string            `json:"environmentIds"`
+	EnvironmentNames      []string            `json:"environmentNames"`
+	Ephemeral             bool                `json:"ephemeral"`
+	ExpiresAt             *string             `json:"expiresAt,omitempty"`
+	ExpiringSoon          bool                `json:"expiringSoon"`
+	Id                    string              `json:"id"`
+	IsActive              bool                `json:"isActive"`
+	Key                   string              `json:"key"`
+	KeyPrefix             string              `json:"keyPrefix"`
+	LastUsedAt            *string             `json:"lastUsedAt,omitempty"`
+	Name                  string              `json:"name"`
+	ParentId              *string             `json:"parentId,omitempty"`
+	PolicyId              string              `json:"policyId"`
+	PolicyName            string              `json:"policyName"`
+	RequireSignedRequests bool                `json:"requireSignedRequests"`
+	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
+	RotationDue           bool                `json:"rotationDue"`
+	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	SigningSecret         *string             `json:"signingSecret,omitempty"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
@@ -632,34 +755,35 @@ type ApprovalsExecuteResult struct {
 
 // ApprovalsRequest defines model for Approvals.Request.
 type ApprovalsRequest struct {
-	ApprovalsCount     int                 `json:"approvalsCount"`
-	ApproverPermission string              `json:"approverPermission"`
-	BodyRedacted       string              `json:"bodyRedacted"`
-	CancelledBy        *string             `json:"cancelledBy,omitempty"`
-	CancelledByName    *string             `json:"cancelledByName,omitempty"`
-	Category           string              `json:"category"`
-	CreatedAt          string              `json:"createdAt"`
-	DecidedAt          *string             `json:"decidedAt,omitempty"`
-	Decisions          []ApprovalsDecision `json:"decisions"`
-	EnvironmentId      *string             `json:"environmentId,omitempty"`
-	ExecutedAt         *string             `json:"executedAt,omitempty"`
-	ExpiresAt          string              `json:"expiresAt"`
-	Id                 string              `json:"id"`
-	Method             string              `json:"method"`
-	Path               string              `json:"path"`
-	RequesterId        string              `json:"requesterId"`
-	RequesterName      string              `json:"requesterName"`
-	RequiredApprovers  int                 `json:"requiredApprovers"`
-	ResourceName       string              `json:"resourceName"`
-	ResultCode         string              `json:"resultCode"`
-	ResultStatus       *int                `json:"resultStatus,omitempty"`
-	RoutePattern       string              `json:"routePattern"`
-	RuleId             string              `json:"ruleId"`
-	SourcePlugin       *string             `json:"sourcePlugin,omitempty"`
-	SourceSubject      *string             `json:"sourceSubject,omitempty"`
-	Status             string              `json:"status"`
-	StepUpScope        *string             `json:"stepUpScope,omitempty"`
-	UpdatedAt          string              `json:"updatedAt"`
+	ApprovalsCount           int                 `json:"approvalsCount"`
+	ApproverPermission       string              `json:"approverPermission"`
+	BodyRedacted             string              `json:"bodyRedacted"`
+	CancelledBy              *string             `json:"cancelledBy,omitempty"`
+	CancelledByName          *string             `json:"cancelledByName,omitempty"`
+	Category                 string              `json:"category"`
+	CreatedAt                string              `json:"createdAt"`
+	DecidedAt                *string             `json:"decidedAt,omitempty"`
+	Decisions                []ApprovalsDecision `json:"decisions"`
+	EnvironmentId            *string             `json:"environmentId,omitempty"`
+	ExecutedAt               *string             `json:"executedAt,omitempty"`
+	ExpiresAt                string              `json:"expiresAt"`
+	Id                       string              `json:"id"`
+	Method                   string              `json:"method"`
+	OneVotePerServiceAccount bool                `json:"oneVotePerServiceAccount"`
+	Path                     string              `json:"path"`
+	RequesterId              string              `json:"requesterId"`
+	RequesterName            string              `json:"requesterName"`
+	RequiredApprovers        int                 `json:"requiredApprovers"`
+	ResourceName             string              `json:"resourceName"`
+	ResultCode               string              `json:"resultCode"`
+	ResultStatus             *int                `json:"resultStatus,omitempty"`
+	RoutePattern             string              `json:"routePattern"`
+	RuleId                   string              `json:"ruleId"`
+	SourcePlugin             *string             `json:"sourcePlugin,omitempty"`
+	SourceSubject            *string             `json:"sourceSubject,omitempty"`
+	Status                   string              `json:"status"`
+	StepUpScope              *string             `json:"stepUpScope,omitempty"`
+	UpdatedAt                string              `json:"updatedAt"`
 }
 
 // ApprovalsRouteInfo defines model for Approvals.RouteInfo.
@@ -670,28 +794,30 @@ type ApprovalsRouteInfo struct {
 
 // ApprovalsRule defines model for Approvals.Rule.
 type ApprovalsRule struct {
-	ApproverPermission string  `json:"approverPermission"`
-	Category           string  `json:"category"`
-	CreatedAt          string  `json:"createdAt"`
-	CreatedBy          string  `json:"createdBy"`
-	Description        string  `json:"description"`
-	Enabled            bool    `json:"enabled"`
-	EnvironmentId      *string `json:"environmentId,omitempty"`
-	ExpiryMinutes      int     `json:"expiryMinutes"`
-	Id                 string  `json:"id"`
-	RequiredApprovers  int     `json:"requiredApprovers"`
-	UpdatedAt          string  `json:"updatedAt"`
+	ApproverPermission       string  `json:"approverPermission"`
+	Category                 string  `json:"category"`
+	CreatedAt                string  `json:"createdAt"`
+	CreatedBy                string  `json:"createdBy"`
+	Description              string  `json:"description"`
+	Enabled                  bool    `json:"enabled"`
+	EnvironmentId            *string `json:"environmentId,omitempty"`
+	ExpiryMinutes            int     `json:"expiryMinutes"`
+	Id                       string  `json:"id"`
+	OneVotePerServiceAccount bool    `json:"oneVotePerServiceAccount"`
+	RequiredApprovers        int     `json:"requiredApprovers"`
+	UpdatedAt                string  `json:"updatedAt"`
 }
 
 // ApprovalsRuleInput defines model for Approvals.RuleInput.
 type ApprovalsRuleInput struct {
-	ApproverPermission string  `json:"approverPermission"`
-	Category           string  `json:"category"`
-	Description        string  `json:"description"`
-	Enabled            *bool   `json:"enabled,omitempty"`
-	EnvironmentId      *string `json:"environmentId,omitempty"`
-	ExpiryMinutes      int     `json:"expiryMinutes"`
-	RequiredApprovers  int     `json:"requiredApprovers"`
+	ApproverPermission       string  `json:"approverPermission"`
+	Category                 string  `json:"category"`
+	Description              string  `json:"description"`
+	Enabled                  *bool   `json:"enabled,omitempty"`
+	EnvironmentId            *string `json:"environmentId,omitempty"`
+	ExpiryMinutes            int     `json:"expiryMinutes"`
+	OneVotePerServiceAccount *bool   `json:"oneVotePerServiceAccount,omitempty"`
+	RequiredApprovers        int     `json:"requiredApprovers"`
 }
 
 // ApprovalsSettings defines model for Approvals.Settings.
@@ -2033,8 +2159,10 @@ type ContainerBackupsCreateBackupPlanInput struct {
 
 // ContainerBackupsRestoreBackupInput defines model for ContainerBackups.RestoreBackupInput.
 type ContainerBackupsRestoreBackupInput struct {
-	RestoreItems *[]string `json:"restoreItems,omitempty"`
-	SecretKey    *string   `json:"secretKey,omitempty"`
+	RestoreItems     *[]string `json:"restoreItems,omitempty"`
+	SealedPassphrase *string   `json:"sealedPassphrase,omitempty"`
+	SecretKey        *string   `json:"secretKey,omitempty"`
+	SkipSealed       *bool     `json:"skipSealed,omitempty"`
 }
 
 // ContainerBackupsRestoreBackupOptionsInput defines model for ContainerBackups.RestoreBackupOptionsInput.
@@ -4698,6 +4826,7 @@ type InstancebackupManifest struct {
 	Note            *string                        `json:"note,omitempty"`
 	Plugins         []InstancebackupPluginRecord   `json:"plugins"`
 	Schema          []string                       `json:"schema"`
+	Sealed          *bool                          `json:"sealed,omitempty"`
 	Tables          []InstancebackupTableInventory `json:"tables"`
 	Version         string                         `json:"version"`
 }
@@ -4713,6 +4842,7 @@ type InstancebackupPlan struct {
 	RestoresKeys   bool                         `json:"restoresKeys"`
 	RestoresSecret bool                         `json:"restoresSecret"`
 	SameKey        bool                         `json:"sameKey"`
+	SealsTarget    bool                         `json:"sealsTarget"`
 	Warnings       []string                     `json:"warnings"`
 }
 
@@ -4742,13 +4872,14 @@ type InstancebackupProgress struct {
 
 // InstancebackupRestoreInput defines model for Instancebackup.RestoreInput.
 type InstancebackupRestoreInput struct {
-	Categories   *[]string                   `json:"categories,omitempty"`
-	Conflict     *string                     `json:"conflict,omitempty"`
-	IncludeAudit bool                        `json:"includeAudit"`
-	KeyFile      *string                     `json:"keyFile,omitempty"`
-	Mode         string                      `json:"mode"`
-	Passphrase   *string                     `json:"passphrase,omitempty"`
-	Source       InstancebackupRestoreSource `json:"source"`
+	Categories     *[]string                     `json:"categories,omitempty"`
+	Conflict       *string                       `json:"conflict,omitempty"`
+	IncludeAudit   bool                          `json:"includeAudit"`
+	KeyFile        *string                       `json:"keyFile,omitempty"`
+	Mode           string                        `json:"mode"`
+	Passphrase     *string                       `json:"passphrase,omitempty"`
+	SealCredential *InstancebackupSealCredential `json:"sealCredential,omitempty"`
+	Source         InstancebackupRestoreSource   `json:"source"`
 }
 
 // InstancebackupRestoreSource defines model for Instancebackup.RestoreSource.
@@ -4817,6 +4948,13 @@ type InstancebackupScheduleInput struct {
 	RetentionCount int       `json:"retentionCount"`
 	RetentionDays  int       `json:"retentionDays"`
 	VerifyAfter    bool      `json:"verifyAfter"`
+}
+
+// InstancebackupSealCredential defines model for Instancebackup.SealCredential.
+type InstancebackupSealCredential struct {
+	Passphrase  *string   `json:"passphrase,omitempty"`
+	RecoveryKey *string   `json:"recoveryKey,omitempty"`
+	Shares      *[]string `json:"shares,omitempty"`
 }
 
 // InstancebackupTableInventory defines model for Instancebackup.TableInventory.
@@ -5493,6 +5631,55 @@ type NodelinkRelayStats struct {
 	PushQueued  int    `json:"pushQueued"`
 	Queued      int    `json:"queued"`
 	Taps        int    `json:"taps"`
+}
+
+// PasskeysPasskey defines model for Passkeys.Passkey.
+type PasskeysPasskey struct {
+	CreatedAt  string  `json:"createdAt"`
+	Id         string  `json:"id"`
+	LastUsedAt *string `json:"lastUsedAt,omitempty"`
+	Name       string  `json:"name"`
+	Synced     bool    `json:"synced"`
+	Usable     bool    `json:"usable"`
+}
+
+// PasskeysProof defines model for Passkeys.Proof.
+type PasskeysProof struct {
+	Proof string `json:"proof"`
+}
+
+// PasskeysSettings defines model for Passkeys.Settings.
+type PasskeysSettings struct {
+	ForHost int    `json:"forHost"`
+	Host    string `json:"host"`
+	Origin  string `json:"origin"`
+	Other   int    `json:"other"`
+}
+
+// PasskeysStatus defines model for Passkeys.Status.
+type PasskeysStatus struct {
+	Origin string `json:"origin"`
+}
+
+// PasskeysCredentialInput defines model for Passkeys.credentialInput.
+type PasskeysCredentialInput struct {
+	Credential []byte `json:"credential"`
+}
+
+// PasskeysNameInput defines model for Passkeys.nameInput.
+type PasskeysNameInput struct {
+	Name string `json:"name"`
+}
+
+// PasskeysRegisterInput defines model for Passkeys.registerInput.
+type PasskeysRegisterInput struct {
+	Credential []byte `json:"credential"`
+	Name       string `json:"name"`
+}
+
+// PasskeysSettingsInput defines model for Passkeys.settingsInput.
+type PasskeysSettingsInput struct {
+	Origin string `json:"origin"`
 }
 
 // PluginRuntimeCLICommandEntry defines model for PluginRuntime.CLICommandEntry.
@@ -6842,6 +7029,21 @@ type SecretsApplyTargetRef struct {
 	ResourceType string `json:"resourceType"`
 }
 
+// SecretsBackupKeyRequest defines model for Secrets.BackupKeyRequest.
+type SecretsBackupKeyRequest struct {
+	KeyId      *string `json:"keyId,omitempty"`
+	Passphrase string  `json:"passphrase"`
+}
+
+// SecretsBackupKeyStatus defines model for Secrets.BackupKeyStatus.
+type SecretsBackupKeyStatus struct {
+	Configured   bool    `json:"configured"`
+	KeyId        *string `json:"keyId,omitempty"`
+	PreviousKeys int     `json:"previousKeys"`
+	SetAt        *string `json:"setAt,omitempty"`
+	SetBy        *string `json:"setBy,omitempty"`
+}
+
 // SecretsBulkRequest defines model for Secrets.BulkRequest.
 type SecretsBulkRequest struct {
 	AddTags    *[]string `json:"addTags,omitempty"`
@@ -7061,6 +7263,68 @@ type SecretsRotateRequest struct {
 	Generate       bool   `json:"generate"`
 	GenerateLength int    `json:"generateLength"`
 	Value          string `json:"value"`
+}
+
+// SecretsSealedChecks defines model for Secrets.SealedChecks.
+type SecretsSealedChecks struct {
+	BeforeDocker bool `json:"beforeDocker"`
+	LuksOpen     bool `json:"luksOpen"`
+	Marker       bool `json:"marker"`
+	Mounted      bool `json:"mounted"`
+	Tpm2Present  bool `json:"tpm2Present"`
+	TpmKeyslot   bool `json:"tpmKeyslot"`
+}
+
+// SecretsSealedFile defines model for Secrets.SealedFile.
+type SecretsSealedFile struct {
+	Name string `json:"name"`
+	Size int    `json:"size"`
+}
+
+// SecretsSealedFileContent defines model for Secrets.SealedFileContent.
+type SecretsSealedFileContent struct {
+	Content string `json:"content"`
+	Path    string `json:"path"`
+}
+
+// SecretsSealedStorageRequest defines model for Secrets.SealedStorageRequest.
+type SecretsSealedStorageRequest struct {
+	Mode string  `json:"mode"`
+	Root *string `json:"root,omitempty"`
+}
+
+// SecretsSealedStorageSetupRequest defines model for Secrets.SealedStorageSetupRequest.
+type SecretsSealedStorageSetupRequest struct {
+	Root      *string `json:"root,omitempty"`
+	SizeBytes *int    `json:"sizeBytes,omitempty"`
+}
+
+// SecretsSealedStorageState defines model for Secrets.SealedStorageState.
+type SecretsSealedStorageState struct {
+	AgentSetup        bool                       `json:"agentSetup"`
+	DefaultRoot       string                     `json:"defaultRoot"`
+	EnvId             string                     `json:"envId"`
+	Mode              string                     `json:"mode"`
+	Root              string                     `json:"root"`
+	TpmSupported      bool                       `json:"tpmSupported"`
+	UnsupportedReason *string                    `json:"unsupportedReason,omitempty"`
+	Verification      *SecretsSealedVerification `json:"verification,omitempty"`
+	VerifiedAt        string                     `json:"verifiedAt"`
+	VerifiedState     string                     `json:"verifiedState"`
+}
+
+// SecretsSealedStorageVerifyRequest defines model for Secrets.SealedStorageVerifyRequest.
+type SecretsSealedStorageVerifyRequest struct {
+	Root *string `json:"root,omitempty"`
+}
+
+// SecretsSealedVerification defines model for Secrets.SealedVerification.
+type SecretsSealedVerification struct {
+	At     string               `json:"at"`
+	By     string               `json:"by"`
+	Checks *SecretsSealedChecks `json:"checks,omitempty"`
+	Root   string               `json:"root"`
+	State  string               `json:"state"`
 }
 
 // SecretsSecret defines model for Secrets.Secret.
@@ -8119,6 +8383,220 @@ type TableViewsImportTable struct {
 	Filters []TableViewsFilterInput `json:"filters"`
 	Layout  []byte                  `json:"layout"`
 	TableId string                  `json:"tableId"`
+}
+
+// UnsealAutoUnsealInput defines model for Unseal.AutoUnsealInput.
+type UnsealAutoUnsealInput struct {
+	Label       string  `json:"label"`
+	Passphrase  *string `json:"passphrase,omitempty"`
+	RecoveryKey *string `json:"recoveryKey,omitempty"`
+	SessionId   *string `json:"sessionId,omitempty"`
+}
+
+// UnsealAutoUnsealKey defines model for Unseal.AutoUnsealKey.
+type UnsealAutoUnsealKey struct {
+	CreatedAt   *string `json:"createdAt,omitempty"`
+	FileContent *string `json:"fileContent,omitempty"`
+	Id          string  `json:"id"`
+	Label       string  `json:"label"`
+	LastUsedAt  *string `json:"lastUsedAt,omitempty"`
+}
+
+// UnsealConfigView defines model for Unseal.ConfigView.
+type UnsealConfigView struct {
+	AutoUnsealKeys []UnsealAutoUnsealKey `json:"autoUnsealKeys"`
+	Enabled        bool                  `json:"enabled"`
+	Envelopes      []UnsealEnvelopeInfo  `json:"envelopes"`
+	FailedAttempts int                   `json:"failedAttempts"`
+	HasRecoveryKey bool                  `json:"hasRecoveryKey"`
+	LockedUntil    *string               `json:"lockedUntil,omitempty"`
+	MasterSource   string                `json:"masterSource"`
+	Method         *string               `json:"method,omitempty"`
+	Mode           *string               `json:"mode,omitempty"`
+	Nodes          []UnsealNodeInfo      `json:"nodes"`
+	Settings       UnsealSettings        `json:"settings"`
+	ShareCount     *int                  `json:"shareCount,omitempty"`
+	ShareThreshold *int                  `json:"shareThreshold,omitempty"`
+	SharedDatabase bool                  `json:"sharedDatabase"`
+	Since          string                `json:"since"`
+	State          string                `json:"state"`
+	Warnings       UnsealWarnings        `json:"warnings"`
+}
+
+// UnsealCredential defines model for Unseal.Credential.
+type UnsealCredential struct {
+	Passphrase  *string `json:"passphrase,omitempty"`
+	RecoveryKey *string `json:"recoveryKey,omitempty"`
+	SessionId   *string `json:"sessionId,omitempty"`
+}
+
+// UnsealDisableInput defines model for Unseal.DisableInput.
+type UnsealDisableInput struct {
+	Confirm     string  `json:"confirm"`
+	Passphrase  *string `json:"passphrase,omitempty"`
+	RecoveryKey *string `json:"recoveryKey,omitempty"`
+	SessionId   *string `json:"sessionId,omitempty"`
+}
+
+// UnsealDisableResult defines model for Unseal.DisableResult.
+type UnsealDisableResult struct {
+	MasterKey *string `json:"masterKey,omitempty"`
+}
+
+// UnsealEnableInput defines model for Unseal.EnableInput.
+type UnsealEnableInput struct {
+	Confirm         *string `json:"confirm,omitempty"`
+	Mode            *string `json:"mode,omitempty"`
+	Passphrase      *string `json:"passphrase,omitempty"`
+	ShareCount      *int    `json:"shareCount,omitempty"`
+	ShareThreshold  *int    `json:"shareThreshold,omitempty"`
+	SkipRecoveryKey *bool   `json:"skipRecoveryKey,omitempty"`
+}
+
+// UnsealEnableResult defines model for Unseal.EnableResult.
+type UnsealEnableResult struct {
+	KeyFileRemoved        bool      `json:"keyFileRemoved"`
+	KeyMaterialConfigured bool      `json:"keyMaterialConfigured"`
+	RecoveryKey           *string   `json:"recoveryKey,omitempty"`
+	RotationStarted       bool      `json:"rotationStarted"`
+	Shares                *[]string `json:"shares,omitempty"`
+}
+
+// UnsealEnvelopeInfo defines model for Unseal.EnvelopeInfo.
+type UnsealEnvelopeInfo struct {
+	CreatedAt  string  `json:"createdAt"`
+	Kind       string  `json:"kind"`
+	LastUsedAt *string `json:"lastUsedAt,omitempty"`
+}
+
+// UnsealHandoverInput defines model for Unseal.HandoverInput.
+type UnsealHandoverInput struct {
+	Code string `json:"code"`
+}
+
+// UnsealNewCredentials defines model for Unseal.NewCredentials.
+type UnsealNewCredentials struct {
+	AutoUnsealKeys  *[]UnsealAutoUnsealKey `json:"autoUnsealKeys,omitempty"`
+	RecoveryKey     *string                `json:"recoveryKey,omitempty"`
+	RotationStarted bool                   `json:"rotationStarted"`
+	Shares          *[]string              `json:"shares,omitempty"`
+}
+
+// UnsealNodeInfo defines model for Unseal.NodeInfo.
+type UnsealNodeInfo struct {
+	Alive  bool    `json:"alive"`
+	Id     string  `json:"id"`
+	Method *string `json:"method,omitempty"`
+	Self   bool    `json:"self"`
+	Since  string  `json:"since"`
+	State  string  `json:"state"`
+}
+
+// UnsealNodeState defines model for Unseal.NodeState.
+type UnsealNodeState struct {
+	Shares *UnsealShareProgress `json:"shares,omitempty"`
+	State  string               `json:"state"`
+}
+
+// UnsealOpeners defines model for Unseal.Openers.
+type UnsealOpeners struct {
+	Mode           *string `json:"mode,omitempty"`
+	Passphrase     *string `json:"passphrase,omitempty"`
+	ShareCount     *int    `json:"shareCount,omitempty"`
+	ShareThreshold *int    `json:"shareThreshold,omitempty"`
+}
+
+// UnsealPassphraseInput defines model for Unseal.PassphraseInput.
+type UnsealPassphraseInput struct {
+	NewPassphrase string  `json:"newPassphrase"`
+	Passphrase    *string `json:"passphrase,omitempty"`
+	RecoveryKey   *string `json:"recoveryKey,omitempty"`
+	SessionId     *string `json:"sessionId,omitempty"`
+}
+
+// UnsealRekeyInput defines model for Unseal.RekeyInput.
+type UnsealRekeyInput struct {
+	Confirm         string        `json:"confirm"`
+	KeepDataKey     *bool         `json:"keepDataKey,omitempty"`
+	New             UnsealOpeners `json:"new"`
+	Passphrase      *string       `json:"passphrase,omitempty"`
+	RecoveryKey     *string       `json:"recoveryKey,omitempty"`
+	SessionId       *string       `json:"sessionId,omitempty"`
+	SkipRecoveryKey *bool         `json:"skipRecoveryKey,omitempty"`
+}
+
+// UnsealResetInput defines model for Unseal.ResetInput.
+type UnsealResetInput struct {
+	Confirm       string `json:"confirm"`
+	NewPassphrase string `json:"newPassphrase"`
+}
+
+// UnsealResetResult defines model for Unseal.ResetResult.
+type UnsealResetResult struct {
+	RecoveryKey string `json:"recoveryKey"`
+}
+
+// UnsealReshareInput defines model for Unseal.ReshareInput.
+type UnsealReshareInput struct {
+	New         UnsealOpeners `json:"new"`
+	Passphrase  *string       `json:"passphrase,omitempty"`
+	RecoveryKey *string       `json:"recoveryKey,omitempty"`
+	SessionId   *string       `json:"sessionId,omitempty"`
+}
+
+// UnsealSettings defines model for Unseal.Settings.
+type UnsealSettings struct {
+	PeerHandover           string `json:"peerHandover"`
+	ResetWithoutPassphrase string `json:"resetWithoutPassphrase"`
+}
+
+// UnsealSettingsInput defines model for Unseal.SettingsInput.
+type UnsealSettingsInput struct {
+	Passphrase             *string `json:"passphrase,omitempty"`
+	PeerHandover           string  `json:"peerHandover"`
+	RecoveryKey            *string `json:"recoveryKey,omitempty"`
+	ResetWithoutPassphrase string  `json:"resetWithoutPassphrase"`
+	SessionId              *string `json:"sessionId,omitempty"`
+}
+
+// UnsealShareProgress defines model for Unseal.ShareProgress.
+type UnsealShareProgress struct {
+	Complete  bool    `json:"complete"`
+	ExpiresAt string  `json:"expiresAt"`
+	Have      int     `json:"have"`
+	Id        *string `json:"id,omitempty"`
+	Need      int     `json:"need"`
+	Purpose   string  `json:"purpose"`
+}
+
+// UnsealStatus defines model for Unseal.Status.
+type UnsealStatus struct {
+	Enabled     bool                 `json:"enabled"`
+	LockedUntil *string              `json:"lockedUntil,omitempty"`
+	Mode        *string              `json:"mode,omitempty"`
+	NodeId      string               `json:"nodeId"`
+	PairingCode *string              `json:"pairingCode,omitempty"`
+	Sealed      bool                 `json:"sealed"`
+	Shares      *UnsealShareProgress `json:"shares,omitempty"`
+	State       string               `json:"state"`
+}
+
+// UnsealUnsealInput defines model for Unseal.UnsealInput.
+type UnsealUnsealInput struct {
+	Passphrase  *string `json:"passphrase,omitempty"`
+	RecoveryKey *string `json:"recoveryKey,omitempty"`
+	Share       *string `json:"share,omitempty"`
+}
+
+// UnsealWarnings defines model for Unseal.Warnings.
+type UnsealWarnings struct {
+	AutoUnsealProblem     *string `json:"autoUnsealProblem,omitempty"`
+	AutoUnsealUnchecked   bool    `json:"autoUnsealUnchecked"`
+	CurrentKeyExposed     bool    `json:"currentKeyExposed"`
+	DsnOutsideSeal        bool    `json:"dsnOutsideSeal"`
+	KeyFilePresent        bool    `json:"keyFilePresent"`
+	KeyMaterialConfigured bool    `json:"keyMaterialConfigured"`
+	PreviousMasterHeld    bool    `json:"previousMasterHeld"`
 }
 
 // UpdatechannelPatch defines model for Updatechannel.Patch.
@@ -10494,6 +10972,21 @@ type SecretsRenameFolderParams struct {
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
 }
 
+// SecretsSealedContentParams defines parameters for SecretsSealedContent.
+type SecretsSealedContentParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+
+	// Path The file, relative to the mount.
+	Path *string `form:"path,omitempty" json:"path,omitempty"`
+}
+
+// SecretsSealedFilesParams defines parameters for SecretsSealedFiles.
+type SecretsSealedFilesParams struct {
+	// Env Environment id the request applies to.
+	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
 // SecretsUsageParams defines parameters for SecretsUsage.
 type SecretsUsageParams struct {
 	// Env Environment id the request applies to.
@@ -10799,6 +11292,9 @@ type TerminalWSParams struct {
 	User      *string `form:"user,omitempty" json:"user,omitempty"`
 	WorkDir   *string `form:"workDir,omitempty" json:"workDir,omitempty"`
 
+	// Root On a container that mounts a sealed secret volume, open the shell as root (or as user); needs secrets.mount.view and a step-up window, audited as secret_mount_root_shell. Without it such a shell runs as 65534:65534.
+	Root *string `form:"root,omitempty" json:"root,omitempty"`
+
 	// DebugSession Attach to a debug shell installed by POST /containers/{id}/debug-shell; needs containers.debug_shell.
 	DebugSession *string `form:"debugSession,omitempty" json:"debugSession,omitempty"`
 }
@@ -11083,6 +11579,12 @@ type ApiKeysCreateJSONRequestBody = ApiKeysCreateAPIKeyInput
 // ApiKeysExchangeJSONRequestBody defines body for ApiKeysExchange for application/json ContentType.
 type ApiKeysExchangeJSONRequestBody = ApiKeysExchangeAPIKeyInput
 
+// ApiKeysCreatePolicyJSONRequestBody defines body for ApiKeysCreatePolicy for application/json ContentType.
+type ApiKeysCreatePolicyJSONRequestBody = ApiKeysTrustPolicyInput
+
+// ApiKeysUpdatePolicyJSONRequestBody defines body for ApiKeysUpdatePolicy for application/json ContentType.
+type ApiKeysUpdatePolicyJSONRequestBody = ApiKeysTrustPolicyInput
+
 // ApiKeysUpdateJSONRequestBody defines body for ApiKeysUpdate for application/json ContentType.
 type ApiKeysUpdateJSONRequestBody = ApiKeysUpdateAPIKeyInput
 
@@ -11131,6 +11633,9 @@ type AuthLoginMFAJSONRequestBody = AuthLoginMFARequest
 // MfaConfirmEnrollmentJSONRequestBody defines body for MfaConfirmEnrollment for application/json ContentType.
 type MfaConfirmEnrollmentJSONRequestBody = MfaConfirmRequest
 
+// PasskeysFinishLoginJSONRequestBody defines body for PasskeysFinishLogin for application/json ContentType.
+type PasskeysFinishLoginJSONRequestBody = PasskeysCredentialInput
+
 // UsersForgotPasswordJSONRequestBody defines body for UsersForgotPassword for application/json ContentType.
 type UsersForgotPasswordJSONRequestBody = UsersForgotPasswordRequest
 
@@ -11148,6 +11653,9 @@ type AuthSetupJSONRequestBody = AuthSetupRequest
 
 // AuthSudoJSONRequestBody defines body for AuthSudo for application/json ContentType.
 type AuthSudoJSONRequestBody = AuthSudoRequest
+
+// ApiKeysWorkloadExchangeJSONRequestBody defines body for ApiKeysWorkloadExchange for application/json ContentType.
+type ApiKeysWorkloadExchangeJSONRequestBody = ApiKeysWorkloadExchangeInput
 
 // AutohealSetPreferenceJSONRequestBody defines body for AutohealSetPreference for application/json ContentType.
 type AutohealSetPreferenceJSONRequestBody = AutohealPreferenceRequest
@@ -11542,6 +12050,18 @@ type NetworksRecreateJSONRequestBody = NetworksCreateRequest
 // InAppNotificationsPolicyPutJSONRequestBody defines body for InAppNotificationsPolicyPut for application/json ContentType.
 type InAppNotificationsPolicyPutJSONRequestBody = InAppNotificationsPolicyUpdateRequest
 
+// PasskeysFinishRegisterJSONRequestBody defines body for PasskeysFinishRegister for application/json ContentType.
+type PasskeysFinishRegisterJSONRequestBody = PasskeysRegisterInput
+
+// PasskeysSaveSettingsJSONRequestBody defines body for PasskeysSaveSettings for application/json ContentType.
+type PasskeysSaveSettingsJSONRequestBody = PasskeysSettingsInput
+
+// PasskeysFinishStepUpJSONRequestBody defines body for PasskeysFinishStepUp for application/json ContentType.
+type PasskeysFinishStepUpJSONRequestBody = PasskeysCredentialInput
+
+// PasskeysRenameJSONRequestBody defines body for PasskeysRename for application/json ContentType.
+type PasskeysRenameJSONRequestBody = PasskeysNameInput
+
 // InAppNotificationsPreferencesPutJSONRequestBody defines body for InAppNotificationsPreferencesPut for application/json ContentType.
 type InAppNotificationsPreferencesPutJSONRequestBody = InAppNotificationsPreferencesUpdateRequest
 
@@ -11647,8 +12167,44 @@ type ScimCreateJSONRequestBody = ScimEndpointInput
 // ScimUpdateJSONRequestBody defines body for ScimUpdate for application/json ContentType.
 type ScimUpdateJSONRequestBody = ScimEndpointInput
 
+// UnsealCreateAutoUnsealJSONRequestBody defines body for UnsealCreateAutoUnseal for application/json ContentType.
+type UnsealCreateAutoUnsealJSONRequestBody = UnsealAutoUnsealInput
+
+// UnsealResetJSONRequestBody defines body for UnsealReset for application/json ContentType.
+type UnsealResetJSONRequestBody = UnsealResetInput
+
+// UnsealDisableJSONRequestBody defines body for UnsealDisable for application/json ContentType.
+type UnsealDisableJSONRequestBody = UnsealDisableInput
+
+// UnsealEnableJSONRequestBody defines body for UnsealEnable for application/json ContentType.
+type UnsealEnableJSONRequestBody = UnsealEnableInput
+
+// UnsealHandoverJSONRequestBody defines body for UnsealHandover for application/json ContentType.
+type UnsealHandoverJSONRequestBody = UnsealHandoverInput
+
+// UnsealPassphraseJSONRequestBody defines body for UnsealPassphrase for application/json ContentType.
+type UnsealPassphraseJSONRequestBody = UnsealPassphraseInput
+
+// UnsealRekeyJSONRequestBody defines body for UnsealRekey for application/json ContentType.
+type UnsealRekeyJSONRequestBody = UnsealRekeyInput
+
+// UnsealReshareJSONRequestBody defines body for UnsealReshare for application/json ContentType.
+type UnsealReshareJSONRequestBody = UnsealReshareInput
+
+// UnsealSettingsJSONRequestBody defines body for UnsealSettings for application/json ContentType.
+type UnsealSettingsJSONRequestBody = UnsealSettingsInput
+
+// UnsealUnsealJSONRequestBody defines body for UnsealUnseal for application/json ContentType.
+type UnsealUnsealJSONRequestBody = UnsealUnsealInput
+
+// UnsealAdminUnsealJSONRequestBody defines body for UnsealAdminUnseal for application/json ContentType.
+type UnsealAdminUnsealJSONRequestBody = UnsealCredential
+
 // SecretsCreateJSONRequestBody defines body for SecretsCreate for application/json ContentType.
 type SecretsCreateJSONRequestBody = SecretsCreateRequest
+
+// SecretsSetBackupKeyJSONRequestBody defines body for SecretsSetBackupKey for application/json ContentType.
+type SecretsSetBackupKeyJSONRequestBody = SecretsBackupKeyRequest
 
 // SecretsBulkJSONRequestBody defines body for SecretsBulk for application/json ContentType.
 type SecretsBulkJSONRequestBody = SecretsBulkRequest
@@ -11664,6 +12220,15 @@ type SecretsRenameFolderJSONRequestBody = SecretsFolderRenameRequest
 
 // SecretsGenerateJSONRequestBody defines body for SecretsGenerate for application/json ContentType.
 type SecretsGenerateJSONRequestBody = SecretsGenerateRequest
+
+// SecretsSetSealedStorageJSONRequestBody defines body for SecretsSetSealedStorage for application/json ContentType.
+type SecretsSetSealedStorageJSONRequestBody = SecretsSealedStorageRequest
+
+// SecretsSealedStorageSetupJSONRequestBody defines body for SecretsSealedStorageSetup for application/json ContentType.
+type SecretsSealedStorageSetupJSONRequestBody = SecretsSealedStorageSetupRequest
+
+// SecretsSealedStorageVerifyJSONRequestBody defines body for SecretsSealedStorageVerify for application/json ContentType.
+type SecretsSealedStorageVerifyJSONRequestBody = SecretsSealedStorageVerifyRequest
 
 // SecretsPutSettingsJSONRequestBody defines body for SecretsPutSettings for application/json ContentType.
 type SecretsPutSettingsJSONRequestBody = SecretsVaultSettings
@@ -12104,6 +12669,9 @@ type ClientInterface interface {
 	// AgentRegenerateToken request
 	AgentRegenerateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AgentRotateToken request
+	AgentRotateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AgentStatus request
 	AgentStatus(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12238,6 +12806,25 @@ type ClientInterface interface {
 
 	// ApiKeysClearUsage request
 	ApiKeysClearUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysListPolicies request
+	ApiKeysListPolicies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysCreatePolicyWithBody request with any body
+	ApiKeysCreatePolicyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysCreatePolicy(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysPolicyOptions request
+	ApiKeysPolicyOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysDeletePolicy request
+	ApiKeysDeletePolicy(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysUpdatePolicyWithBody request with any body
+	ApiKeysUpdatePolicyWithBody(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysUpdatePolicy(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ApiKeysRevoke request
 	ApiKeysRevoke(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12472,6 +13059,17 @@ type ClientInterface interface {
 	// MfaStatus request
 	MfaStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PasskeysBeginLogin request
+	PasskeysBeginLogin(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishLoginWithBody request with any body
+	PasskeysFinishLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishLogin(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysStatus request
+	PasskeysStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AuthPasswordPolicy request
 	AuthPasswordPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12531,6 +13129,11 @@ type ClientInterface interface {
 	AuthSudoWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	AuthSudo(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysWorkloadExchangeWithBody request with any body
+	ApiKeysWorkloadExchangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysWorkloadExchange(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AutohealGetPreference request
 	AutohealGetPreference(ctx context.Context, id string, params *AutohealGetPreferenceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14189,6 +14792,41 @@ type ClientInterface interface {
 
 	InAppNotificationsPolicyPut(ctx context.Context, body InAppNotificationsPolicyPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PasskeysList request
+	PasskeysList(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysBeginRegister request
+	PasskeysBeginRegister(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishRegisterWithBody request with any body
+	PasskeysFinishRegisterWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishRegister(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysSettings request
+	PasskeysSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysSaveSettingsWithBody request with any body
+	PasskeysSaveSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysSaveSettings(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysBeginStepUp request
+	PasskeysBeginStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishStepUpWithBody request with any body
+	PasskeysFinishStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishStepUp(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysDelete request
+	PasskeysDelete(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysRenameWithBody request with any body
+	PasskeysRenameWithBody(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysRename(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PluginRuntimeAIAdapters request
 	PluginRuntimeAIAdapters(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14718,6 +15356,79 @@ type ClientInterface interface {
 	// ScimUserByID request
 	ScimUserByID(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// UnsealCreateAutoUnsealWithBody request with any body
+	UnsealCreateAutoUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealCreateAutoUnseal(ctx context.Context, body UnsealCreateAutoUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealRevokeAutoUnseal request
+	UnsealRevokeAutoUnseal(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealConfig request
+	UnsealConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealResetWithBody request with any body
+	UnsealResetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealReset(ctx context.Context, body UnsealResetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealDisableWithBody request with any body
+	UnsealDisableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealDisable(ctx context.Context, body UnsealDisableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealEnableWithBody request with any body
+	UnsealEnableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealEnable(ctx context.Context, body UnsealEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealHandoverWithBody request with any body
+	UnsealHandoverWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealHandover(ctx context.Context, id string, body UnsealHandoverJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealPassphraseWithBody request with any body
+	UnsealPassphraseWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealPassphrase(ctx context.Context, body UnsealPassphraseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealRekeyWithBody request with any body
+	UnsealRekeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealRekey(ctx context.Context, body UnsealRekeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealReshareWithBody request with any body
+	UnsealReshareWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealReshare(ctx context.Context, body UnsealReshareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealSealNow request
+	UnsealSealNow(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealCancelSession request
+	UnsealCancelSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealStartSession request
+	UnsealStartSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealSettingsWithBody request with any body
+	UnsealSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealSettings(ctx context.Context, body UnsealSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealStatus request
+	UnsealStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealUnsealWithBody request with any body
+	UnsealUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealUnseal(ctx context.Context, body UnsealUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UnsealAdminUnsealWithBody request with any body
+	UnsealAdminUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UnsealAdminUnseal(ctx context.Context, body UnsealAdminUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SecretsList request
 	SecretsList(ctx context.Context, params *SecretsListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -14725,6 +15436,14 @@ type ClientInterface interface {
 	SecretsCreateWithBody(ctx context.Context, params *SecretsCreateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SecretsCreate(ctx context.Context, params *SecretsCreateParams, body SecretsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsBackupKeyStatus request
+	SecretsBackupKeyStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSetBackupKeyWithBody request with any body
+	SecretsSetBackupKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSetBackupKey(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SecretsBulkWithBody request with any body
 	SecretsBulkWithBody(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14759,6 +15478,30 @@ type ClientInterface interface {
 	SecretsGenerateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SecretsGenerate(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedStorage request
+	SecretsSealedStorage(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSetSealedStorageWithBody request with any body
+	SecretsSetSealedStorageWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSetSealedStorage(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedStorageSetupWithBody request with any body
+	SecretsSealedStorageSetupWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSealedStorageSetup(ctx context.Context, env string, body SecretsSealedStorageSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedStorageVerifyWithBody request with any body
+	SecretsSealedStorageVerifyWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SecretsSealedStorageVerify(ctx context.Context, env string, body SecretsSealedStorageVerifyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedContent request
+	SecretsSealedContent(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SecretsSealedFiles request
+	SecretsSealedFiles(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SecretsGetSettings request
 	SecretsGetSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -15552,6 +16295,15 @@ type ClientInterface interface {
 
 	ApiKeysCreateForPrincipal(ctx context.Context, id string, body ApiKeysCreateForPrincipalJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ApiKeysDisableOnBehalf request
+	ApiKeysDisableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysOnBehalfStatus request
+	ApiKeysOnBehalfStatus(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysEnableOnBehalf request
+	ApiKeysEnableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ApiKeysRevokeForPrincipal request
 	ApiKeysRevokeForPrincipal(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -15576,6 +16328,12 @@ type ClientInterface interface {
 	UsersSetOverridesWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UsersSetOverrides(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysListFor request
+	PasskeysListFor(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysDeleteFor request
+	PasskeysDeleteFor(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UsersChangePasswordWithBody request with any body
 	UsersChangePasswordWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16173,6 +16931,18 @@ func (c *Client) AgentRegenerateToken(ctx context.Context, envId string, reqEdit
 	return c.Client.Do(req)
 }
 
+func (c *Client) AgentRotateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAgentRotateTokenRequest(c.Server, envId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) AgentStatus(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAgentStatusRequest(c.Server, envId)
 	if err != nil {
@@ -16751,6 +17521,90 @@ func (c *Client) ApiKeysGrantOptions(ctx context.Context, reqEditors ...RequestE
 
 func (c *Client) ApiKeysClearUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApiKeysClearUsageRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysListPolicies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysListPoliciesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysCreatePolicyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysCreatePolicyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysCreatePolicy(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysCreatePolicyRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysPolicyOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysPolicyOptionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysDeletePolicy(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysDeletePolicyRequest(c.Server, policyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysUpdatePolicyWithBody(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysUpdatePolicyRequestWithBody(c.Server, policyId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysUpdatePolicy(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysUpdatePolicyRequest(c.Server, policyId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -17757,6 +18611,54 @@ func (c *Client) MfaStatus(ctx context.Context, reqEditors ...RequestEditorFn) (
 	return c.Client.Do(req)
 }
 
+func (c *Client) PasskeysBeginLogin(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginLoginRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishLoginRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishLogin(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishLoginRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) AuthPasswordPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAuthPasswordPolicyRequest(c.Server)
 	if err != nil {
@@ -18011,6 +18913,30 @@ func (c *Client) AuthSudoWithBody(ctx context.Context, contentType string, body 
 
 func (c *Client) AuthSudo(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAuthSudoRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysWorkloadExchangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysWorkloadExchangeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysWorkloadExchange(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysWorkloadExchangeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -25173,6 +26099,162 @@ func (c *Client) InAppNotificationsPolicyPut(ctx context.Context, body InAppNoti
 	return c.Client.Do(req)
 }
 
+func (c *Client) PasskeysList(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysListRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysBeginRegister(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginRegisterRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishRegisterWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishRegisterRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishRegister(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishRegisterRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSaveSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSaveSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSaveSettings(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSaveSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysBeginStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginStepUpRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishStepUpRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishStepUp(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishStepUpRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysDelete(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysDeleteRequest(c.Server, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysRenameWithBody(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysRenameRequestWithBody(c.Server, passkeyId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysRename(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysRenameRequest(c.Server, passkeyId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) PluginRuntimeAIAdapters(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPluginRuntimeAIAdaptersRequest(c.Server)
 	if err != nil {
@@ -27429,6 +28511,342 @@ func (c *Client) ScimUserByID(ctx context.Context, id string, reqEditors ...Requ
 	return c.Client.Do(req)
 }
 
+func (c *Client) UnsealCreateAutoUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealCreateAutoUnsealRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealCreateAutoUnseal(ctx context.Context, body UnsealCreateAutoUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealCreateAutoUnsealRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealRevokeAutoUnseal(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealRevokeAutoUnsealRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealConfigRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealResetWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealResetRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealReset(ctx context.Context, body UnsealResetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealResetRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealDisableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealDisableRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealDisable(ctx context.Context, body UnsealDisableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealDisableRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealEnableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealEnableRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealEnable(ctx context.Context, body UnsealEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealEnableRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealHandoverWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealHandoverRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealHandover(ctx context.Context, id string, body UnsealHandoverJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealHandoverRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealPassphraseWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealPassphraseRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealPassphrase(ctx context.Context, body UnsealPassphraseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealPassphraseRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealRekeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealRekeyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealRekey(ctx context.Context, body UnsealRekeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealRekeyRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealReshareWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealReshareRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealReshare(ctx context.Context, body UnsealReshareJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealReshareRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealSealNow(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealSealNowRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealCancelSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealCancelSessionRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealStartSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealStartSessionRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealSettings(ctx context.Context, body UnsealSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealUnsealRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealUnseal(ctx context.Context, body UnsealUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealUnsealRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealAdminUnsealWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealAdminUnsealRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UnsealAdminUnseal(ctx context.Context, body UnsealAdminUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUnsealAdminUnsealRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) SecretsList(ctx context.Context, params *SecretsListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsListRequest(c.Server, params)
 	if err != nil {
@@ -27455,6 +28873,42 @@ func (c *Client) SecretsCreateWithBody(ctx context.Context, params *SecretsCreat
 
 func (c *Client) SecretsCreate(ctx context.Context, params *SecretsCreateParams, body SecretsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsCreateRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsBackupKeyStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsBackupKeyStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetBackupKeyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetBackupKeyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetBackupKey(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetBackupKeyRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -27611,6 +29065,114 @@ func (c *Client) SecretsGenerateWithBody(ctx context.Context, contentType string
 
 func (c *Client) SecretsGenerate(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSecretsGenerateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorage(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageRequest(c.Server, env)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetSealedStorageWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetSealedStorageRequestWithBody(c.Server, env, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSetSealedStorage(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSetSealedStorageRequest(c.Server, env, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorageSetupWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageSetupRequestWithBody(c.Server, env, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorageSetup(ctx context.Context, env string, body SecretsSealedStorageSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageSetupRequest(c.Server, env, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorageVerifyWithBody(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageVerifyRequestWithBody(c.Server, env, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedStorageVerify(ctx context.Context, env string, body SecretsSealedStorageVerifyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedStorageVerifyRequest(c.Server, env, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedContent(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedContentRequest(c.Server, owner, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SecretsSealedFiles(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSecretsSealedFilesRequest(c.Server, owner, params)
 	if err != nil {
 		return nil, err
 	}
@@ -31077,6 +32639,42 @@ func (c *Client) ApiKeysCreateForPrincipal(ctx context.Context, id string, body 
 	return c.Client.Do(req)
 }
 
+func (c *Client) ApiKeysDisableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysDisableOnBehalfRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysOnBehalfStatus(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysOnBehalfStatusRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysEnableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysEnableOnBehalfRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ApiKeysRevokeForPrincipal(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApiKeysRevokeForPrincipalRequest(c.Server, id, keyId)
 	if err != nil {
@@ -31175,6 +32773,30 @@ func (c *Client) UsersSetOverridesWithBody(ctx context.Context, id string, conte
 
 func (c *Client) UsersSetOverrides(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUsersSetOverridesRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysListFor(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysListForRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysDeleteFor(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysDeleteForRequest(c.Server, id, passkeyId)
 	if err != nil {
 		return nil, err
 	}
@@ -33353,6 +34975,40 @@ func NewAgentRegenerateTokenRequest(server string, envId string) (*http.Request,
 	return req, nil
 }
 
+// NewAgentRotateTokenRequest generates requests for AgentRotateToken
+func NewAgentRotateTokenRequest(server string, envId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/agents/%s/rotate-token", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewAgentStatusRequest generates requests for AgentStatus
 func NewAgentStatusRequest(server string, envId string) (*http.Request, error) {
 	var err error
@@ -34860,6 +36516,181 @@ func NewApiKeysClearUsageRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewApiKeysListPoliciesRequest generates requests for ApiKeysListPolicies
+func NewApiKeysListPoliciesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysCreatePolicyRequest calls the generic ApiKeysCreatePolicy builder with application/json body
+func NewApiKeysCreatePolicyRequest(server string, body ApiKeysCreatePolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysCreatePolicyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewApiKeysCreatePolicyRequestWithBody generates requests for ApiKeysCreatePolicy with any type of body
+func NewApiKeysCreatePolicyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewApiKeysPolicyOptionsRequest generates requests for ApiKeysPolicyOptions
+func NewApiKeysPolicyOptionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/options")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysDeletePolicyRequest generates requests for ApiKeysDeletePolicy
+func NewApiKeysDeletePolicyRequest(server string, policyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "policyId", runtime.ParamLocationPath, policyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysUpdatePolicyRequest calls the generic ApiKeysUpdatePolicy builder with application/json body
+func NewApiKeysUpdatePolicyRequest(server string, policyId string, body ApiKeysUpdatePolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysUpdatePolicyRequestWithBody(server, policyId, "application/json", bodyReader)
+}
+
+// NewApiKeysUpdatePolicyRequestWithBody generates requests for ApiKeysUpdatePolicy with any type of body
+func NewApiKeysUpdatePolicyRequestWithBody(server string, policyId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "policyId", runtime.ParamLocationPath, policyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -38219,6 +40050,100 @@ func NewMfaStatusRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewPasskeysBeginLoginRequest generates requests for PasskeysBeginLogin
+func NewPasskeysBeginLoginRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishLoginRequest calls the generic PasskeysFinishLogin builder with application/json body
+func NewPasskeysFinishLoginRequest(server string, body PasskeysFinishLoginJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishLoginRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishLoginRequestWithBody generates requests for PasskeysFinishLogin with any type of body
+func NewPasskeysFinishLoginRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysStatusRequest generates requests for PasskeysStatus
+func NewPasskeysStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewAuthPasswordPolicyRequest generates requests for AuthPasswordPolicy
 func NewAuthPasswordPolicyRequest(server string) (*http.Request, error) {
 	var err error
@@ -38755,6 +40680,46 @@ func NewAuthSudoRequestWithBody(server string, contentType string, body io.Reade
 	}
 
 	operationPath := fmt.Sprintf("/api/auth/sudo")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewApiKeysWorkloadExchangeRequest calls the generic ApiKeysWorkloadExchange builder with application/json body
+func NewApiKeysWorkloadExchangeRequest(server string, body ApiKeysWorkloadExchangeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysWorkloadExchangeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewApiKeysWorkloadExchangeRequestWithBody generates requests for ApiKeysWorkloadExchange with any type of body
+func NewApiKeysWorkloadExchangeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/workload/exchange")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -59854,6 +61819,315 @@ func NewInAppNotificationsPolicyPutRequestWithBody(server string, contentType st
 	return req, nil
 }
 
+// NewPasskeysListRequest generates requests for PasskeysList
+func NewPasskeysListRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysBeginRegisterRequest generates requests for PasskeysBeginRegister
+func NewPasskeysBeginRegisterRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/register/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishRegisterRequest calls the generic PasskeysFinishRegister builder with application/json body
+func NewPasskeysFinishRegisterRequest(server string, body PasskeysFinishRegisterJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishRegisterRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishRegisterRequestWithBody generates requests for PasskeysFinishRegister with any type of body
+func NewPasskeysFinishRegisterRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/register/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysSettingsRequest generates requests for PasskeysSettings
+func NewPasskeysSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysSaveSettingsRequest calls the generic PasskeysSaveSettings builder with application/json body
+func NewPasskeysSaveSettingsRequest(server string, body PasskeysSaveSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysSaveSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysSaveSettingsRequestWithBody generates requests for PasskeysSaveSettings with any type of body
+func NewPasskeysSaveSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysBeginStepUpRequest generates requests for PasskeysBeginStepUp
+func NewPasskeysBeginStepUpRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/step-up/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishStepUpRequest calls the generic PasskeysFinishStepUp builder with application/json body
+func NewPasskeysFinishStepUpRequest(server string, body PasskeysFinishStepUpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishStepUpRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishStepUpRequestWithBody generates requests for PasskeysFinishStepUp with any type of body
+func NewPasskeysFinishStepUpRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/step-up/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysDeleteRequest generates requests for PasskeysDelete
+func NewPasskeysDeleteRequest(server string, passkeyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysRenameRequest calls the generic PasskeysRename builder with application/json body
+func NewPasskeysRenameRequest(server string, passkeyId string, body PasskeysRenameJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysRenameRequestWithBody(server, passkeyId, "application/json", bodyReader)
+}
+
+// NewPasskeysRenameRequestWithBody generates requests for PasskeysRename with any type of body
+func NewPasskeysRenameRequestWithBody(server string, passkeyId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPluginRuntimeAIAdaptersRequest generates requests for PluginRuntimeAIAdapters
 func NewPluginRuntimeAIAdaptersRequest(server string) (*http.Request, error) {
 	var err error
@@ -66322,6 +68596,622 @@ func NewScimUserByIDRequest(server string, id string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewUnsealCreateAutoUnsealRequest calls the generic UnsealCreateAutoUnseal builder with application/json body
+func NewUnsealCreateAutoUnsealRequest(server string, body UnsealCreateAutoUnsealJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealCreateAutoUnsealRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealCreateAutoUnsealRequestWithBody generates requests for UnsealCreateAutoUnseal with any type of body
+func NewUnsealCreateAutoUnsealRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/auto-unseal")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealRevokeAutoUnsealRequest generates requests for UnsealRevokeAutoUnseal
+func NewUnsealRevokeAutoUnsealRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/auto-unseal/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealConfigRequest generates requests for UnsealConfig
+func NewUnsealConfigRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/config")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealResetRequest calls the generic UnsealReset builder with application/json body
+func NewUnsealResetRequest(server string, body UnsealResetJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealResetRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealResetRequestWithBody generates requests for UnsealReset with any type of body
+func NewUnsealResetRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/credentials/reset")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealDisableRequest calls the generic UnsealDisable builder with application/json body
+func NewUnsealDisableRequest(server string, body UnsealDisableJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealDisableRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealDisableRequestWithBody generates requests for UnsealDisable with any type of body
+func NewUnsealDisableRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/disable")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealEnableRequest calls the generic UnsealEnable builder with application/json body
+func NewUnsealEnableRequest(server string, body UnsealEnableJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealEnableRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealEnableRequestWithBody generates requests for UnsealEnable with any type of body
+func NewUnsealEnableRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/enable")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealHandoverRequest calls the generic UnsealHandover builder with application/json body
+func NewUnsealHandoverRequest(server string, id string, body UnsealHandoverJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealHandoverRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewUnsealHandoverRequestWithBody generates requests for UnsealHandover with any type of body
+func NewUnsealHandoverRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/nodes/%s/handover", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealPassphraseRequest calls the generic UnsealPassphrase builder with application/json body
+func NewUnsealPassphraseRequest(server string, body UnsealPassphraseJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealPassphraseRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealPassphraseRequestWithBody generates requests for UnsealPassphrase with any type of body
+func NewUnsealPassphraseRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/passphrase")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealRekeyRequest calls the generic UnsealRekey builder with application/json body
+func NewUnsealRekeyRequest(server string, body UnsealRekeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealRekeyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealRekeyRequestWithBody generates requests for UnsealRekey with any type of body
+func NewUnsealRekeyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/rekey")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealReshareRequest calls the generic UnsealReshare builder with application/json body
+func NewUnsealReshareRequest(server string, body UnsealReshareJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealReshareRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealReshareRequestWithBody generates requests for UnsealReshare with any type of body
+func NewUnsealReshareRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/reshare")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealSealNowRequest generates requests for UnsealSealNow
+func NewUnsealSealNowRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/seal")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealCancelSessionRequest generates requests for UnsealCancelSession
+func NewUnsealCancelSessionRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/sessions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealStartSessionRequest generates requests for UnsealStartSession
+func NewUnsealStartSessionRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/sessions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealSettingsRequest calls the generic UnsealSettings builder with application/json body
+func NewUnsealSettingsRequest(server string, body UnsealSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealSettingsRequestWithBody generates requests for UnsealSettings with any type of body
+func NewUnsealSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealStatusRequest generates requests for UnsealStatus
+func NewUnsealStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUnsealUnsealRequest calls the generic UnsealUnseal builder with application/json body
+func NewUnsealUnsealRequest(server string, body UnsealUnsealJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealUnsealRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealUnsealRequestWithBody generates requests for UnsealUnseal with any type of body
+func NewUnsealUnsealRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/unseal")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUnsealAdminUnsealRequest calls the generic UnsealAdminUnseal builder with application/json body
+func NewUnsealAdminUnsealRequest(server string, body UnsealAdminUnsealJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUnsealAdminUnsealRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUnsealAdminUnsealRequestWithBody generates requests for UnsealAdminUnseal with any type of body
+func NewUnsealAdminUnsealRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/seal/unseal/admin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSecretsListRequest generates requests for SecretsList
 func NewSecretsListRequest(server string, params *SecretsListParams) (*http.Request, error) {
 	var err error
@@ -66568,6 +69458,73 @@ func NewSecretsCreateRequestWithBody(server string, params *SecretsCreateParams,
 	}
 
 	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsBackupKeyStatusRequest generates requests for SecretsBackupKeyStatus
+func NewSecretsBackupKeyStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/backup-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSetBackupKeyRequest calls the generic SecretsSetBackupKey builder with application/json body
+func NewSecretsSetBackupKeyRequest(server string, body SecretsSetBackupKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSetBackupKeyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSecretsSetBackupKeyRequestWithBody generates requests for SecretsSetBackupKey with any type of body
+func NewSecretsSetBackupKeyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/backup-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -67002,6 +69959,309 @@ func NewSecretsGenerateRequestWithBody(server string, contentType string, body i
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedStorageRequest generates requests for SecretsSealedStorage
+func NewSecretsSealedStorageRequest(server string, env string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSetSealedStorageRequest calls the generic SecretsSetSealedStorage builder with application/json body
+func NewSecretsSetSealedStorageRequest(server string, env string, body SecretsSetSealedStorageJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSetSealedStorageRequestWithBody(server, env, "application/json", bodyReader)
+}
+
+// NewSecretsSetSealedStorageRequestWithBody generates requests for SecretsSetSealedStorage with any type of body
+func NewSecretsSetSealedStorageRequestWithBody(server string, env string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedStorageSetupRequest calls the generic SecretsSealedStorageSetup builder with application/json body
+func NewSecretsSealedStorageSetupRequest(server string, env string, body SecretsSealedStorageSetupJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSealedStorageSetupRequestWithBody(server, env, "application/json", bodyReader)
+}
+
+// NewSecretsSealedStorageSetupRequestWithBody generates requests for SecretsSealedStorageSetup with any type of body
+func NewSecretsSealedStorageSetupRequestWithBody(server string, env string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s/setup", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedStorageVerifyRequest calls the generic SecretsSealedStorageVerify builder with application/json body
+func NewSecretsSealedStorageVerifyRequest(server string, env string, body SecretsSealedStorageVerifyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSecretsSealedStorageVerifyRequestWithBody(server, env, "application/json", bodyReader)
+}
+
+// NewSecretsSealedStorageVerifyRequestWithBody generates requests for SecretsSealedStorageVerify with any type of body
+func NewSecretsSealedStorageVerifyRequestWithBody(server string, env string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "env", runtime.ParamLocationPath, env)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed-storage/%s/verify", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSecretsSealedContentRequest generates requests for SecretsSealedContent
+func NewSecretsSealedContentRequest(server string, owner string, params *SecretsSealedContentParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "owner", runtime.ParamLocationPath, owner)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed/%s/content", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Path != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "path", runtime.ParamLocationQuery, *params.Path); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSecretsSealedFilesRequest generates requests for SecretsSealedFiles
+func NewSecretsSealedFilesRequest(server string, owner string, params *SecretsSealedFilesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "owner", runtime.ParamLocationPath, owner)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/secrets/sealed/%s/files", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Env != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "env", runtime.ParamLocationQuery, *params.Env); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -74335,6 +77595,22 @@ func NewTerminalWSRequest(server string, params *TerminalWSParams) (*http.Reques
 
 		}
 
+		if params.Root != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "root", runtime.ParamLocationQuery, *params.Root); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		if params.DebugSession != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "debugSession", runtime.ParamLocationQuery, *params.DebugSession); err != nil {
@@ -76157,6 +79433,108 @@ func NewApiKeysCreateForPrincipalRequestWithBody(server string, id string, conte
 	return req, nil
 }
 
+// NewApiKeysDisableOnBehalfRequest generates requests for ApiKeysDisableOnBehalf
+func NewApiKeysDisableOnBehalfRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysOnBehalfStatusRequest generates requests for ApiKeysOnBehalfStatus
+func NewApiKeysOnBehalfStatusRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysEnableOnBehalfRequest generates requests for ApiKeysEnableOnBehalf
+func NewApiKeysEnableOnBehalfRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewApiKeysRevokeForPrincipalRequest generates requests for ApiKeysRevokeForPrincipal
 func NewApiKeysRevokeForPrincipalRequest(server string, id string, keyId string) (*http.Request, error) {
 	var err error
@@ -76424,6 +79802,81 @@ func NewUsersSetOverridesRequestWithBody(server string, id string, contentType s
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysListForRequest generates requests for PasskeysListFor
+func NewPasskeysListForRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/passkeys", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysDeleteForRequest generates requests for PasskeysDeleteFor
+func NewPasskeysDeleteForRequest(server string, id string, passkeyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/passkeys/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -79236,6 +82689,9 @@ type ClientWithResponsesInterface interface {
 	// AgentRegenerateTokenWithResponse request
 	AgentRegenerateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRegenerateTokenResponse, error)
 
+	// AgentRotateTokenWithResponse request
+	AgentRotateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRotateTokenResponse, error)
+
 	// AgentStatusWithResponse request
 	AgentStatusWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentStatusResponse, error)
 
@@ -79370,6 +82826,25 @@ type ClientWithResponsesInterface interface {
 
 	// ApiKeysClearUsageWithResponse request
 	ApiKeysClearUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysClearUsageResponse, error)
+
+	// ApiKeysListPoliciesWithResponse request
+	ApiKeysListPoliciesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysListPoliciesResponse, error)
+
+	// ApiKeysCreatePolicyWithBodyWithResponse request with any body
+	ApiKeysCreatePolicyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error)
+
+	ApiKeysCreatePolicyWithResponse(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error)
+
+	// ApiKeysPolicyOptionsWithResponse request
+	ApiKeysPolicyOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysPolicyOptionsResponse, error)
+
+	// ApiKeysDeletePolicyWithResponse request
+	ApiKeysDeletePolicyWithResponse(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*ApiKeysDeletePolicyResponse, error)
+
+	// ApiKeysUpdatePolicyWithBodyWithResponse request with any body
+	ApiKeysUpdatePolicyWithBodyWithResponse(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error)
+
+	ApiKeysUpdatePolicyWithResponse(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error)
 
 	// ApiKeysRevokeWithResponse request
 	ApiKeysRevokeWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeResponse, error)
@@ -79604,6 +83079,17 @@ type ClientWithResponsesInterface interface {
 	// MfaStatusWithResponse request
 	MfaStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*MfaStatusResponse, error)
 
+	// PasskeysBeginLoginWithResponse request
+	PasskeysBeginLoginWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginLoginResponse, error)
+
+	// PasskeysFinishLoginWithBodyWithResponse request with any body
+	PasskeysFinishLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error)
+
+	PasskeysFinishLoginWithResponse(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error)
+
+	// PasskeysStatusWithResponse request
+	PasskeysStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysStatusResponse, error)
+
 	// AuthPasswordPolicyWithResponse request
 	AuthPasswordPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuthPasswordPolicyResponse, error)
 
@@ -79663,6 +83149,11 @@ type ClientWithResponsesInterface interface {
 	AuthSudoWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuthSudoResponse, error)
 
 	AuthSudoWithResponse(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*AuthSudoResponse, error)
+
+	// ApiKeysWorkloadExchangeWithBodyWithResponse request with any body
+	ApiKeysWorkloadExchangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error)
+
+	ApiKeysWorkloadExchangeWithResponse(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error)
 
 	// AutohealGetPreferenceWithResponse request
 	AutohealGetPreferenceWithResponse(ctx context.Context, id string, params *AutohealGetPreferenceParams, reqEditors ...RequestEditorFn) (*AutohealGetPreferenceResponse, error)
@@ -81321,6 +84812,41 @@ type ClientWithResponsesInterface interface {
 
 	InAppNotificationsPolicyPutWithResponse(ctx context.Context, body InAppNotificationsPolicyPutJSONRequestBody, reqEditors ...RequestEditorFn) (*InAppNotificationsPolicyPutResponse, error)
 
+	// PasskeysListWithResponse request
+	PasskeysListWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysListResponse, error)
+
+	// PasskeysBeginRegisterWithResponse request
+	PasskeysBeginRegisterWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginRegisterResponse, error)
+
+	// PasskeysFinishRegisterWithBodyWithResponse request with any body
+	PasskeysFinishRegisterWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error)
+
+	PasskeysFinishRegisterWithResponse(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error)
+
+	// PasskeysSettingsWithResponse request
+	PasskeysSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysSettingsResponse, error)
+
+	// PasskeysSaveSettingsWithBodyWithResponse request with any body
+	PasskeysSaveSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error)
+
+	PasskeysSaveSettingsWithResponse(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error)
+
+	// PasskeysBeginStepUpWithResponse request
+	PasskeysBeginStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginStepUpResponse, error)
+
+	// PasskeysFinishStepUpWithBodyWithResponse request with any body
+	PasskeysFinishStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error)
+
+	PasskeysFinishStepUpWithResponse(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error)
+
+	// PasskeysDeleteWithResponse request
+	PasskeysDeleteWithResponse(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteResponse, error)
+
+	// PasskeysRenameWithBodyWithResponse request with any body
+	PasskeysRenameWithBodyWithResponse(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error)
+
+	PasskeysRenameWithResponse(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error)
+
 	// PluginRuntimeAIAdaptersWithResponse request
 	PluginRuntimeAIAdaptersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PluginRuntimeAIAdaptersResponse, error)
 
@@ -81850,6 +85376,79 @@ type ClientWithResponsesInterface interface {
 	// ScimUserByIDWithResponse request
 	ScimUserByIDWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ScimUserByIDResponse, error)
 
+	// UnsealCreateAutoUnsealWithBodyWithResponse request with any body
+	UnsealCreateAutoUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealCreateAutoUnsealResponse, error)
+
+	UnsealCreateAutoUnsealWithResponse(ctx context.Context, body UnsealCreateAutoUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealCreateAutoUnsealResponse, error)
+
+	// UnsealRevokeAutoUnsealWithResponse request
+	UnsealRevokeAutoUnsealWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*UnsealRevokeAutoUnsealResponse, error)
+
+	// UnsealConfigWithResponse request
+	UnsealConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealConfigResponse, error)
+
+	// UnsealResetWithBodyWithResponse request with any body
+	UnsealResetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealResetResponse, error)
+
+	UnsealResetWithResponse(ctx context.Context, body UnsealResetJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealResetResponse, error)
+
+	// UnsealDisableWithBodyWithResponse request with any body
+	UnsealDisableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealDisableResponse, error)
+
+	UnsealDisableWithResponse(ctx context.Context, body UnsealDisableJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealDisableResponse, error)
+
+	// UnsealEnableWithBodyWithResponse request with any body
+	UnsealEnableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealEnableResponse, error)
+
+	UnsealEnableWithResponse(ctx context.Context, body UnsealEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealEnableResponse, error)
+
+	// UnsealHandoverWithBodyWithResponse request with any body
+	UnsealHandoverWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealHandoverResponse, error)
+
+	UnsealHandoverWithResponse(ctx context.Context, id string, body UnsealHandoverJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealHandoverResponse, error)
+
+	// UnsealPassphraseWithBodyWithResponse request with any body
+	UnsealPassphraseWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealPassphraseResponse, error)
+
+	UnsealPassphraseWithResponse(ctx context.Context, body UnsealPassphraseJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealPassphraseResponse, error)
+
+	// UnsealRekeyWithBodyWithResponse request with any body
+	UnsealRekeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealRekeyResponse, error)
+
+	UnsealRekeyWithResponse(ctx context.Context, body UnsealRekeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealRekeyResponse, error)
+
+	// UnsealReshareWithBodyWithResponse request with any body
+	UnsealReshareWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealReshareResponse, error)
+
+	UnsealReshareWithResponse(ctx context.Context, body UnsealReshareJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealReshareResponse, error)
+
+	// UnsealSealNowWithResponse request
+	UnsealSealNowWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealSealNowResponse, error)
+
+	// UnsealCancelSessionWithResponse request
+	UnsealCancelSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealCancelSessionResponse, error)
+
+	// UnsealStartSessionWithResponse request
+	UnsealStartSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealStartSessionResponse, error)
+
+	// UnsealSettingsWithBodyWithResponse request with any body
+	UnsealSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealSettingsResponse, error)
+
+	UnsealSettingsWithResponse(ctx context.Context, body UnsealSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealSettingsResponse, error)
+
+	// UnsealStatusWithResponse request
+	UnsealStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealStatusResponse, error)
+
+	// UnsealUnsealWithBodyWithResponse request with any body
+	UnsealUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealUnsealResponse, error)
+
+	UnsealUnsealWithResponse(ctx context.Context, body UnsealUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealUnsealResponse, error)
+
+	// UnsealAdminUnsealWithBodyWithResponse request with any body
+	UnsealAdminUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealAdminUnsealResponse, error)
+
+	UnsealAdminUnsealWithResponse(ctx context.Context, body UnsealAdminUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealAdminUnsealResponse, error)
+
 	// SecretsListWithResponse request
 	SecretsListWithResponse(ctx context.Context, params *SecretsListParams, reqEditors ...RequestEditorFn) (*SecretsListResponse, error)
 
@@ -81857,6 +85456,14 @@ type ClientWithResponsesInterface interface {
 	SecretsCreateWithBodyWithResponse(ctx context.Context, params *SecretsCreateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsCreateResponse, error)
 
 	SecretsCreateWithResponse(ctx context.Context, params *SecretsCreateParams, body SecretsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsCreateResponse, error)
+
+	// SecretsBackupKeyStatusWithResponse request
+	SecretsBackupKeyStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsBackupKeyStatusResponse, error)
+
+	// SecretsSetBackupKeyWithBodyWithResponse request with any body
+	SecretsSetBackupKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error)
+
+	SecretsSetBackupKeyWithResponse(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error)
 
 	// SecretsBulkWithBodyWithResponse request with any body
 	SecretsBulkWithBodyWithResponse(ctx context.Context, params *SecretsBulkParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsBulkResponse, error)
@@ -81891,6 +85498,30 @@ type ClientWithResponsesInterface interface {
 	SecretsGenerateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsGenerateResponse, error)
 
 	SecretsGenerateWithResponse(ctx context.Context, body SecretsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsGenerateResponse, error)
+
+	// SecretsSealedStorageWithResponse request
+	SecretsSealedStorageWithResponse(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*SecretsSealedStorageResponse, error)
+
+	// SecretsSetSealedStorageWithBodyWithResponse request with any body
+	SecretsSetSealedStorageWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error)
+
+	SecretsSetSealedStorageWithResponse(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error)
+
+	// SecretsSealedStorageSetupWithBodyWithResponse request with any body
+	SecretsSealedStorageSetupWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSealedStorageSetupResponse, error)
+
+	SecretsSealedStorageSetupWithResponse(ctx context.Context, env string, body SecretsSealedStorageSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSealedStorageSetupResponse, error)
+
+	// SecretsSealedStorageVerifyWithBodyWithResponse request with any body
+	SecretsSealedStorageVerifyWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSealedStorageVerifyResponse, error)
+
+	SecretsSealedStorageVerifyWithResponse(ctx context.Context, env string, body SecretsSealedStorageVerifyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSealedStorageVerifyResponse, error)
+
+	// SecretsSealedContentWithResponse request
+	SecretsSealedContentWithResponse(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*SecretsSealedContentResponse, error)
+
+	// SecretsSealedFilesWithResponse request
+	SecretsSealedFilesWithResponse(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*SecretsSealedFilesResponse, error)
 
 	// SecretsGetSettingsWithResponse request
 	SecretsGetSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsGetSettingsResponse, error)
@@ -82684,6 +86315,15 @@ type ClientWithResponsesInterface interface {
 
 	ApiKeysCreateForPrincipalWithResponse(ctx context.Context, id string, body ApiKeysCreateForPrincipalJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreateForPrincipalResponse, error)
 
+	// ApiKeysDisableOnBehalfWithResponse request
+	ApiKeysDisableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysDisableOnBehalfResponse, error)
+
+	// ApiKeysOnBehalfStatusWithResponse request
+	ApiKeysOnBehalfStatusWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysOnBehalfStatusResponse, error)
+
+	// ApiKeysEnableOnBehalfWithResponse request
+	ApiKeysEnableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysEnableOnBehalfResponse, error)
+
 	// ApiKeysRevokeForPrincipalWithResponse request
 	ApiKeysRevokeForPrincipalWithResponse(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeForPrincipalResponse, error)
 
@@ -82708,6 +86348,12 @@ type ClientWithResponsesInterface interface {
 	UsersSetOverridesWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UsersSetOverridesResponse, error)
 
 	UsersSetOverridesWithResponse(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*UsersSetOverridesResponse, error)
+
+	// PasskeysListForWithResponse request
+	PasskeysListForWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*PasskeysListForResponse, error)
+
+	// PasskeysDeleteForWithResponse request
+	PasskeysDeleteForWithResponse(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteForResponse, error)
 
 	// UsersChangePasswordWithBodyWithResponse request with any body
 	UsersChangePasswordWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UsersChangePasswordResponse, error)
@@ -83654,6 +87300,35 @@ func (r AgentRegenerateTokenResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AgentRegenerateTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AgentRotateTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AgentRotateTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AgentRotateTokenResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -84736,6 +88411,155 @@ func (r ApiKeysClearUsageResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ApiKeysClearUsageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysListPoliciesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysListPoliciesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysListPoliciesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysCreatePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysCreatePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysCreatePolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysPolicyOptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysPolicyOptions `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysPolicyOptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysPolicyOptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysDeletePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysDeletePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysDeletePolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysUpdatePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysUpdatePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysUpdatePolicyResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -86682,6 +90506,88 @@ func (r MfaStatusResponse) StatusCode() int {
 	return 0
 }
 
+type PasskeysBeginLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysStatus `json:"data,omitempty"`
+		Message *string         `json:"message,omitempty"`
+		Success bool            `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type AuthPasswordPolicyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -87125,6 +91031,34 @@ func (r AuthSudoResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AuthSudoResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysWorkloadExchangeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *ApiKeysWorkloadExchangeResult `json:"data,omitempty"`
+		Message *string                        `json:"message,omitempty"`
+		Success bool                           `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysWorkloadExchangeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysWorkloadExchangeResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -100686,6 +104620,272 @@ func (r InAppNotificationsPolicyPutResponse) StatusCode() int {
 	return 0
 }
 
+type PasskeysListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]PasskeysPasskey `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysBeginRegisterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginRegisterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginRegisterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishRegisterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *PasskeysPasskey `json:"data,omitempty"`
+		Message *string          `json:"message,omitempty"`
+		Success bool             `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishRegisterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishRegisterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysSaveSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysSaveSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysSaveSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysBeginStepUpResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginStepUpResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginStepUpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishStepUpResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *PasskeysProof `json:"data,omitempty"`
+		Message *string        `json:"message,omitempty"`
+		Success bool           `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishStepUpResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishStepUpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysDeleteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysDeleteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysRenameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysRenameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysRenameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type PluginRuntimeAIAdaptersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -105126,6 +109326,508 @@ func (r ScimUserByIDResponse) StatusCode() int {
 	return 0
 }
 
+type UnsealCreateAutoUnsealResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealAutoUnsealKey `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealCreateAutoUnsealResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealCreateAutoUnsealResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealRevokeAutoUnsealResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealRevokeAutoUnsealResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealRevokeAutoUnsealResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *UnsealConfigView `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealResetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealResetResult `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealResetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealResetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealDisableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealDisableResult `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealDisableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealDisableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealEnableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealEnableResult `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealEnableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealEnableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealHandoverResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealHandoverResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealHandoverResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealPassphraseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealPassphraseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealPassphraseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealRekeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealNewCredentials `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealRekeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealRekeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealReshareResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealNewCredentials `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealReshareResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealReshareResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealSealNowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealNodeState `json:"data,omitempty"`
+		Message *string          `json:"message,omitempty"`
+		Success bool             `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealSealNowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealSealNowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealCancelSessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealCancelSessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealCancelSessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealStartSessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealShareProgress `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealStartSessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealStartSessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *UnsealSettings `json:"data,omitempty"`
+		Message *string         `json:"message,omitempty"`
+		Success bool            `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *UnsealStatus `json:"data,omitempty"`
+		Message *string       `json:"message,omitempty"`
+		Success bool          `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealUnsealResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealNodeState `json:"data,omitempty"`
+		Message *string          `json:"message,omitempty"`
+		Success bool             `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealUnsealResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealUnsealResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UnsealAdminUnsealResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *UnsealNodeState `json:"data,omitempty"`
+		Message *string          `json:"message,omitempty"`
+		Success bool             `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r UnsealAdminUnsealResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UnsealAdminUnsealResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SecretsListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -105179,6 +109881,66 @@ func (r SecretsCreateResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SecretsCreateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsBackupKeyStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsBackupKeyStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsBackupKeyStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSetBackupKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+		Message *string                 `json:"message,omitempty"`
+		Success bool                    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSetBackupKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSetBackupKeyResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -105416,6 +110178,186 @@ func (r SecretsGenerateResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SecretsGenerateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSetSealedStorageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSetSealedStorageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSetSealedStorageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedStorageSetupResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedStorageSetupResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedStorageSetupResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedStorageVerifyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *SecretsSealedStorageState `json:"data,omitempty"`
+		Message *string                    `json:"message,omitempty"`
+		Success bool                       `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedStorageVerifyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedStorageVerifyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedContentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *SecretsSealedFileContent `json:"data,omitempty"`
+		Message *string                   `json:"message,omitempty"`
+		Success bool                      `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedContentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedContentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SecretsSealedFilesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]SecretsSealedFile `json:"data,omitempty"`
+		Message *string              `json:"message,omitempty"`
+		Success bool                 `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r SecretsSealedFilesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SecretsSealedFilesResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -111750,6 +116692,96 @@ func (r ApiKeysCreateForPrincipalResponse) StatusCode() int {
 	return 0
 }
 
+type ApiKeysDisableOnBehalfResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysDisableOnBehalfResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysDisableOnBehalfResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysOnBehalfStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysOnBehalfStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysOnBehalfStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysEnableOnBehalfResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysEnableOnBehalfResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysEnableOnBehalfResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ApiKeysRevokeForPrincipalResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -111947,6 +116979,65 @@ func (r UsersSetOverridesResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UsersSetOverridesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysListForResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]PasskeysPasskey `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysListForResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysListForResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysDeleteForResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysDeleteForResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysDeleteForResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -113830,6 +118921,15 @@ func (c *ClientWithResponses) AgentRegenerateTokenWithResponse(ctx context.Conte
 	return ParseAgentRegenerateTokenResponse(rsp)
 }
 
+// AgentRotateTokenWithResponse request returning *AgentRotateTokenResponse
+func (c *ClientWithResponses) AgentRotateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRotateTokenResponse, error) {
+	rsp, err := c.AgentRotateToken(ctx, envId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAgentRotateTokenResponse(rsp)
+}
+
 // AgentStatusWithResponse request returning *AgentStatusResponse
 func (c *ClientWithResponses) AgentStatusWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentStatusResponse, error) {
 	rsp, err := c.AgentStatus(ctx, envId, reqEditors...)
@@ -114257,6 +119357,67 @@ func (c *ClientWithResponses) ApiKeysClearUsageWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseApiKeysClearUsageResponse(rsp)
+}
+
+// ApiKeysListPoliciesWithResponse request returning *ApiKeysListPoliciesResponse
+func (c *ClientWithResponses) ApiKeysListPoliciesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysListPoliciesResponse, error) {
+	rsp, err := c.ApiKeysListPolicies(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysListPoliciesResponse(rsp)
+}
+
+// ApiKeysCreatePolicyWithBodyWithResponse request with arbitrary body returning *ApiKeysCreatePolicyResponse
+func (c *ClientWithResponses) ApiKeysCreatePolicyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error) {
+	rsp, err := c.ApiKeysCreatePolicyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysCreatePolicyResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysCreatePolicyWithResponse(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error) {
+	rsp, err := c.ApiKeysCreatePolicy(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysCreatePolicyResponse(rsp)
+}
+
+// ApiKeysPolicyOptionsWithResponse request returning *ApiKeysPolicyOptionsResponse
+func (c *ClientWithResponses) ApiKeysPolicyOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysPolicyOptionsResponse, error) {
+	rsp, err := c.ApiKeysPolicyOptions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysPolicyOptionsResponse(rsp)
+}
+
+// ApiKeysDeletePolicyWithResponse request returning *ApiKeysDeletePolicyResponse
+func (c *ClientWithResponses) ApiKeysDeletePolicyWithResponse(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*ApiKeysDeletePolicyResponse, error) {
+	rsp, err := c.ApiKeysDeletePolicy(ctx, policyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysDeletePolicyResponse(rsp)
+}
+
+// ApiKeysUpdatePolicyWithBodyWithResponse request with arbitrary body returning *ApiKeysUpdatePolicyResponse
+func (c *ClientWithResponses) ApiKeysUpdatePolicyWithBodyWithResponse(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error) {
+	rsp, err := c.ApiKeysUpdatePolicyWithBody(ctx, policyId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysUpdatePolicyResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysUpdatePolicyWithResponse(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error) {
+	rsp, err := c.ApiKeysUpdatePolicy(ctx, policyId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysUpdatePolicyResponse(rsp)
 }
 
 // ApiKeysRevokeWithResponse request returning *ApiKeysRevokeResponse
@@ -114990,6 +120151,41 @@ func (c *ClientWithResponses) MfaStatusWithResponse(ctx context.Context, reqEdit
 	return ParseMfaStatusResponse(rsp)
 }
 
+// PasskeysBeginLoginWithResponse request returning *PasskeysBeginLoginResponse
+func (c *ClientWithResponses) PasskeysBeginLoginWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginLoginResponse, error) {
+	rsp, err := c.PasskeysBeginLogin(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginLoginResponse(rsp)
+}
+
+// PasskeysFinishLoginWithBodyWithResponse request with arbitrary body returning *PasskeysFinishLoginResponse
+func (c *ClientWithResponses) PasskeysFinishLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error) {
+	rsp, err := c.PasskeysFinishLoginWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishLoginResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishLoginWithResponse(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error) {
+	rsp, err := c.PasskeysFinishLogin(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishLoginResponse(rsp)
+}
+
+// PasskeysStatusWithResponse request returning *PasskeysStatusResponse
+func (c *ClientWithResponses) PasskeysStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysStatusResponse, error) {
+	rsp, err := c.PasskeysStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysStatusResponse(rsp)
+}
+
 // AuthPasswordPolicyWithResponse request returning *AuthPasswordPolicyResponse
 func (c *ClientWithResponses) AuthPasswordPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuthPasswordPolicyResponse, error) {
 	rsp, err := c.AuthPasswordPolicy(ctx, reqEditors...)
@@ -115180,6 +120376,23 @@ func (c *ClientWithResponses) AuthSudoWithResponse(ctx context.Context, body Aut
 		return nil, err
 	}
 	return ParseAuthSudoResponse(rsp)
+}
+
+// ApiKeysWorkloadExchangeWithBodyWithResponse request with arbitrary body returning *ApiKeysWorkloadExchangeResponse
+func (c *ClientWithResponses) ApiKeysWorkloadExchangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error) {
+	rsp, err := c.ApiKeysWorkloadExchangeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysWorkloadExchangeResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysWorkloadExchangeWithResponse(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error) {
+	rsp, err := c.ApiKeysWorkloadExchange(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysWorkloadExchangeResponse(rsp)
 }
 
 // AutohealGetPreferenceWithResponse request returning *AutohealGetPreferenceResponse
@@ -120415,6 +125628,119 @@ func (c *ClientWithResponses) InAppNotificationsPolicyPutWithResponse(ctx contex
 	return ParseInAppNotificationsPolicyPutResponse(rsp)
 }
 
+// PasskeysListWithResponse request returning *PasskeysListResponse
+func (c *ClientWithResponses) PasskeysListWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysListResponse, error) {
+	rsp, err := c.PasskeysList(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysListResponse(rsp)
+}
+
+// PasskeysBeginRegisterWithResponse request returning *PasskeysBeginRegisterResponse
+func (c *ClientWithResponses) PasskeysBeginRegisterWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginRegisterResponse, error) {
+	rsp, err := c.PasskeysBeginRegister(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginRegisterResponse(rsp)
+}
+
+// PasskeysFinishRegisterWithBodyWithResponse request with arbitrary body returning *PasskeysFinishRegisterResponse
+func (c *ClientWithResponses) PasskeysFinishRegisterWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error) {
+	rsp, err := c.PasskeysFinishRegisterWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishRegisterResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishRegisterWithResponse(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error) {
+	rsp, err := c.PasskeysFinishRegister(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishRegisterResponse(rsp)
+}
+
+// PasskeysSettingsWithResponse request returning *PasskeysSettingsResponse
+func (c *ClientWithResponses) PasskeysSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysSettingsResponse, error) {
+	rsp, err := c.PasskeysSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSettingsResponse(rsp)
+}
+
+// PasskeysSaveSettingsWithBodyWithResponse request with arbitrary body returning *PasskeysSaveSettingsResponse
+func (c *ClientWithResponses) PasskeysSaveSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error) {
+	rsp, err := c.PasskeysSaveSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSaveSettingsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysSaveSettingsWithResponse(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error) {
+	rsp, err := c.PasskeysSaveSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSaveSettingsResponse(rsp)
+}
+
+// PasskeysBeginStepUpWithResponse request returning *PasskeysBeginStepUpResponse
+func (c *ClientWithResponses) PasskeysBeginStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginStepUpResponse, error) {
+	rsp, err := c.PasskeysBeginStepUp(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginStepUpResponse(rsp)
+}
+
+// PasskeysFinishStepUpWithBodyWithResponse request with arbitrary body returning *PasskeysFinishStepUpResponse
+func (c *ClientWithResponses) PasskeysFinishStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error) {
+	rsp, err := c.PasskeysFinishStepUpWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishStepUpResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishStepUpWithResponse(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error) {
+	rsp, err := c.PasskeysFinishStepUp(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishStepUpResponse(rsp)
+}
+
+// PasskeysDeleteWithResponse request returning *PasskeysDeleteResponse
+func (c *ClientWithResponses) PasskeysDeleteWithResponse(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteResponse, error) {
+	rsp, err := c.PasskeysDelete(ctx, passkeyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysDeleteResponse(rsp)
+}
+
+// PasskeysRenameWithBodyWithResponse request with arbitrary body returning *PasskeysRenameResponse
+func (c *ClientWithResponses) PasskeysRenameWithBodyWithResponse(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error) {
+	rsp, err := c.PasskeysRenameWithBody(ctx, passkeyId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysRenameResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysRenameWithResponse(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error) {
+	rsp, err := c.PasskeysRename(ctx, passkeyId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysRenameResponse(rsp)
+}
+
 // PluginRuntimeAIAdaptersWithResponse request returning *PluginRuntimeAIAdaptersResponse
 func (c *ClientWithResponses) PluginRuntimeAIAdaptersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PluginRuntimeAIAdaptersResponse, error) {
 	rsp, err := c.PluginRuntimeAIAdapters(ctx, reqEditors...)
@@ -122072,6 +127398,247 @@ func (c *ClientWithResponses) ScimUserByIDWithResponse(ctx context.Context, id s
 	return ParseScimUserByIDResponse(rsp)
 }
 
+// UnsealCreateAutoUnsealWithBodyWithResponse request with arbitrary body returning *UnsealCreateAutoUnsealResponse
+func (c *ClientWithResponses) UnsealCreateAutoUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealCreateAutoUnsealResponse, error) {
+	rsp, err := c.UnsealCreateAutoUnsealWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealCreateAutoUnsealResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealCreateAutoUnsealWithResponse(ctx context.Context, body UnsealCreateAutoUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealCreateAutoUnsealResponse, error) {
+	rsp, err := c.UnsealCreateAutoUnseal(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealCreateAutoUnsealResponse(rsp)
+}
+
+// UnsealRevokeAutoUnsealWithResponse request returning *UnsealRevokeAutoUnsealResponse
+func (c *ClientWithResponses) UnsealRevokeAutoUnsealWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*UnsealRevokeAutoUnsealResponse, error) {
+	rsp, err := c.UnsealRevokeAutoUnseal(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealRevokeAutoUnsealResponse(rsp)
+}
+
+// UnsealConfigWithResponse request returning *UnsealConfigResponse
+func (c *ClientWithResponses) UnsealConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealConfigResponse, error) {
+	rsp, err := c.UnsealConfig(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealConfigResponse(rsp)
+}
+
+// UnsealResetWithBodyWithResponse request with arbitrary body returning *UnsealResetResponse
+func (c *ClientWithResponses) UnsealResetWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealResetResponse, error) {
+	rsp, err := c.UnsealResetWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealResetResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealResetWithResponse(ctx context.Context, body UnsealResetJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealResetResponse, error) {
+	rsp, err := c.UnsealReset(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealResetResponse(rsp)
+}
+
+// UnsealDisableWithBodyWithResponse request with arbitrary body returning *UnsealDisableResponse
+func (c *ClientWithResponses) UnsealDisableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealDisableResponse, error) {
+	rsp, err := c.UnsealDisableWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealDisableResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealDisableWithResponse(ctx context.Context, body UnsealDisableJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealDisableResponse, error) {
+	rsp, err := c.UnsealDisable(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealDisableResponse(rsp)
+}
+
+// UnsealEnableWithBodyWithResponse request with arbitrary body returning *UnsealEnableResponse
+func (c *ClientWithResponses) UnsealEnableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealEnableResponse, error) {
+	rsp, err := c.UnsealEnableWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealEnableResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealEnableWithResponse(ctx context.Context, body UnsealEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealEnableResponse, error) {
+	rsp, err := c.UnsealEnable(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealEnableResponse(rsp)
+}
+
+// UnsealHandoverWithBodyWithResponse request with arbitrary body returning *UnsealHandoverResponse
+func (c *ClientWithResponses) UnsealHandoverWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealHandoverResponse, error) {
+	rsp, err := c.UnsealHandoverWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealHandoverResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealHandoverWithResponse(ctx context.Context, id string, body UnsealHandoverJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealHandoverResponse, error) {
+	rsp, err := c.UnsealHandover(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealHandoverResponse(rsp)
+}
+
+// UnsealPassphraseWithBodyWithResponse request with arbitrary body returning *UnsealPassphraseResponse
+func (c *ClientWithResponses) UnsealPassphraseWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealPassphraseResponse, error) {
+	rsp, err := c.UnsealPassphraseWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealPassphraseResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealPassphraseWithResponse(ctx context.Context, body UnsealPassphraseJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealPassphraseResponse, error) {
+	rsp, err := c.UnsealPassphrase(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealPassphraseResponse(rsp)
+}
+
+// UnsealRekeyWithBodyWithResponse request with arbitrary body returning *UnsealRekeyResponse
+func (c *ClientWithResponses) UnsealRekeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealRekeyResponse, error) {
+	rsp, err := c.UnsealRekeyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealRekeyResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealRekeyWithResponse(ctx context.Context, body UnsealRekeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealRekeyResponse, error) {
+	rsp, err := c.UnsealRekey(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealRekeyResponse(rsp)
+}
+
+// UnsealReshareWithBodyWithResponse request with arbitrary body returning *UnsealReshareResponse
+func (c *ClientWithResponses) UnsealReshareWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealReshareResponse, error) {
+	rsp, err := c.UnsealReshareWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealReshareResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealReshareWithResponse(ctx context.Context, body UnsealReshareJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealReshareResponse, error) {
+	rsp, err := c.UnsealReshare(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealReshareResponse(rsp)
+}
+
+// UnsealSealNowWithResponse request returning *UnsealSealNowResponse
+func (c *ClientWithResponses) UnsealSealNowWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealSealNowResponse, error) {
+	rsp, err := c.UnsealSealNow(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealSealNowResponse(rsp)
+}
+
+// UnsealCancelSessionWithResponse request returning *UnsealCancelSessionResponse
+func (c *ClientWithResponses) UnsealCancelSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealCancelSessionResponse, error) {
+	rsp, err := c.UnsealCancelSession(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealCancelSessionResponse(rsp)
+}
+
+// UnsealStartSessionWithResponse request returning *UnsealStartSessionResponse
+func (c *ClientWithResponses) UnsealStartSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealStartSessionResponse, error) {
+	rsp, err := c.UnsealStartSession(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealStartSessionResponse(rsp)
+}
+
+// UnsealSettingsWithBodyWithResponse request with arbitrary body returning *UnsealSettingsResponse
+func (c *ClientWithResponses) UnsealSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealSettingsResponse, error) {
+	rsp, err := c.UnsealSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealSettingsResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealSettingsWithResponse(ctx context.Context, body UnsealSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealSettingsResponse, error) {
+	rsp, err := c.UnsealSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealSettingsResponse(rsp)
+}
+
+// UnsealStatusWithResponse request returning *UnsealStatusResponse
+func (c *ClientWithResponses) UnsealStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*UnsealStatusResponse, error) {
+	rsp, err := c.UnsealStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealStatusResponse(rsp)
+}
+
+// UnsealUnsealWithBodyWithResponse request with arbitrary body returning *UnsealUnsealResponse
+func (c *ClientWithResponses) UnsealUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealUnsealResponse, error) {
+	rsp, err := c.UnsealUnsealWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealUnsealResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealUnsealWithResponse(ctx context.Context, body UnsealUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealUnsealResponse, error) {
+	rsp, err := c.UnsealUnseal(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealUnsealResponse(rsp)
+}
+
+// UnsealAdminUnsealWithBodyWithResponse request with arbitrary body returning *UnsealAdminUnsealResponse
+func (c *ClientWithResponses) UnsealAdminUnsealWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UnsealAdminUnsealResponse, error) {
+	rsp, err := c.UnsealAdminUnsealWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealAdminUnsealResponse(rsp)
+}
+
+func (c *ClientWithResponses) UnsealAdminUnsealWithResponse(ctx context.Context, body UnsealAdminUnsealJSONRequestBody, reqEditors ...RequestEditorFn) (*UnsealAdminUnsealResponse, error) {
+	rsp, err := c.UnsealAdminUnseal(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUnsealAdminUnsealResponse(rsp)
+}
+
 // SecretsListWithResponse request returning *SecretsListResponse
 func (c *ClientWithResponses) SecretsListWithResponse(ctx context.Context, params *SecretsListParams, reqEditors ...RequestEditorFn) (*SecretsListResponse, error) {
 	rsp, err := c.SecretsList(ctx, params, reqEditors...)
@@ -122096,6 +127663,32 @@ func (c *ClientWithResponses) SecretsCreateWithResponse(ctx context.Context, par
 		return nil, err
 	}
 	return ParseSecretsCreateResponse(rsp)
+}
+
+// SecretsBackupKeyStatusWithResponse request returning *SecretsBackupKeyStatusResponse
+func (c *ClientWithResponses) SecretsBackupKeyStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SecretsBackupKeyStatusResponse, error) {
+	rsp, err := c.SecretsBackupKeyStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsBackupKeyStatusResponse(rsp)
+}
+
+// SecretsSetBackupKeyWithBodyWithResponse request with arbitrary body returning *SecretsSetBackupKeyResponse
+func (c *ClientWithResponses) SecretsSetBackupKeyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error) {
+	rsp, err := c.SecretsSetBackupKeyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetBackupKeyResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSetBackupKeyWithResponse(ctx context.Context, body SecretsSetBackupKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetBackupKeyResponse, error) {
+	rsp, err := c.SecretsSetBackupKey(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetBackupKeyResponse(rsp)
 }
 
 // SecretsBulkWithBodyWithResponse request with arbitrary body returning *SecretsBulkResponse
@@ -122208,6 +127801,84 @@ func (c *ClientWithResponses) SecretsGenerateWithResponse(ctx context.Context, b
 		return nil, err
 	}
 	return ParseSecretsGenerateResponse(rsp)
+}
+
+// SecretsSealedStorageWithResponse request returning *SecretsSealedStorageResponse
+func (c *ClientWithResponses) SecretsSealedStorageWithResponse(ctx context.Context, env string, reqEditors ...RequestEditorFn) (*SecretsSealedStorageResponse, error) {
+	rsp, err := c.SecretsSealedStorage(ctx, env, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageResponse(rsp)
+}
+
+// SecretsSetSealedStorageWithBodyWithResponse request with arbitrary body returning *SecretsSetSealedStorageResponse
+func (c *ClientWithResponses) SecretsSetSealedStorageWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error) {
+	rsp, err := c.SecretsSetSealedStorageWithBody(ctx, env, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetSealedStorageResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSetSealedStorageWithResponse(ctx context.Context, env string, body SecretsSetSealedStorageJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSetSealedStorageResponse, error) {
+	rsp, err := c.SecretsSetSealedStorage(ctx, env, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSetSealedStorageResponse(rsp)
+}
+
+// SecretsSealedStorageSetupWithBodyWithResponse request with arbitrary body returning *SecretsSealedStorageSetupResponse
+func (c *ClientWithResponses) SecretsSealedStorageSetupWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSealedStorageSetupResponse, error) {
+	rsp, err := c.SecretsSealedStorageSetupWithBody(ctx, env, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageSetupResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSealedStorageSetupWithResponse(ctx context.Context, env string, body SecretsSealedStorageSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSealedStorageSetupResponse, error) {
+	rsp, err := c.SecretsSealedStorageSetup(ctx, env, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageSetupResponse(rsp)
+}
+
+// SecretsSealedStorageVerifyWithBodyWithResponse request with arbitrary body returning *SecretsSealedStorageVerifyResponse
+func (c *ClientWithResponses) SecretsSealedStorageVerifyWithBodyWithResponse(ctx context.Context, env string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SecretsSealedStorageVerifyResponse, error) {
+	rsp, err := c.SecretsSealedStorageVerifyWithBody(ctx, env, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageVerifyResponse(rsp)
+}
+
+func (c *ClientWithResponses) SecretsSealedStorageVerifyWithResponse(ctx context.Context, env string, body SecretsSealedStorageVerifyJSONRequestBody, reqEditors ...RequestEditorFn) (*SecretsSealedStorageVerifyResponse, error) {
+	rsp, err := c.SecretsSealedStorageVerify(ctx, env, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedStorageVerifyResponse(rsp)
+}
+
+// SecretsSealedContentWithResponse request returning *SecretsSealedContentResponse
+func (c *ClientWithResponses) SecretsSealedContentWithResponse(ctx context.Context, owner string, params *SecretsSealedContentParams, reqEditors ...RequestEditorFn) (*SecretsSealedContentResponse, error) {
+	rsp, err := c.SecretsSealedContent(ctx, owner, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedContentResponse(rsp)
+}
+
+// SecretsSealedFilesWithResponse request returning *SecretsSealedFilesResponse
+func (c *ClientWithResponses) SecretsSealedFilesWithResponse(ctx context.Context, owner string, params *SecretsSealedFilesParams, reqEditors ...RequestEditorFn) (*SecretsSealedFilesResponse, error) {
+	rsp, err := c.SecretsSealedFiles(ctx, owner, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSecretsSealedFilesResponse(rsp)
 }
 
 // SecretsGetSettingsWithResponse request returning *SecretsGetSettingsResponse
@@ -124730,6 +130401,33 @@ func (c *ClientWithResponses) ApiKeysCreateForPrincipalWithResponse(ctx context.
 	return ParseApiKeysCreateForPrincipalResponse(rsp)
 }
 
+// ApiKeysDisableOnBehalfWithResponse request returning *ApiKeysDisableOnBehalfResponse
+func (c *ClientWithResponses) ApiKeysDisableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysDisableOnBehalfResponse, error) {
+	rsp, err := c.ApiKeysDisableOnBehalf(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysDisableOnBehalfResponse(rsp)
+}
+
+// ApiKeysOnBehalfStatusWithResponse request returning *ApiKeysOnBehalfStatusResponse
+func (c *ClientWithResponses) ApiKeysOnBehalfStatusWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysOnBehalfStatusResponse, error) {
+	rsp, err := c.ApiKeysOnBehalfStatus(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysOnBehalfStatusResponse(rsp)
+}
+
+// ApiKeysEnableOnBehalfWithResponse request returning *ApiKeysEnableOnBehalfResponse
+func (c *ClientWithResponses) ApiKeysEnableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysEnableOnBehalfResponse, error) {
+	rsp, err := c.ApiKeysEnableOnBehalf(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysEnableOnBehalfResponse(rsp)
+}
+
 // ApiKeysRevokeForPrincipalWithResponse request returning *ApiKeysRevokeForPrincipalResponse
 func (c *ClientWithResponses) ApiKeysRevokeForPrincipalWithResponse(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeForPrincipalResponse, error) {
 	rsp, err := c.ApiKeysRevokeForPrincipal(ctx, id, keyId, reqEditors...)
@@ -124807,6 +130505,24 @@ func (c *ClientWithResponses) UsersSetOverridesWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseUsersSetOverridesResponse(rsp)
+}
+
+// PasskeysListForWithResponse request returning *PasskeysListForResponse
+func (c *ClientWithResponses) PasskeysListForWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*PasskeysListForResponse, error) {
+	rsp, err := c.PasskeysListFor(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysListForResponse(rsp)
+}
+
+// PasskeysDeleteForWithResponse request returning *PasskeysDeleteForResponse
+func (c *ClientWithResponses) PasskeysDeleteForWithResponse(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteForResponse, error) {
+	rsp, err := c.PasskeysDeleteFor(ctx, id, passkeyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysDeleteForResponse(rsp)
 }
 
 // UsersChangePasswordWithBodyWithResponse request with arbitrary body returning *UsersChangePasswordResponse
@@ -126773,6 +132489,63 @@ func ParseAgentRegenerateTokenResponse(rsp *http.Response) (*AgentRegenerateToke
 	}
 
 	response := &AgentRegenerateTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAgentRotateTokenResponse parses an HTTP response from a AgentRotateTokenWithResponse call
+func ParseAgentRotateTokenResponse(rsp *http.Response) (*AgentRotateTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AgentRotateTokenResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -128888,6 +134661,295 @@ func ParseApiKeysClearUsageResponse(rsp *http.Response) (*ApiKeysClearUsageRespo
 		var dest struct {
 			Message *string `json:"message,omitempty"`
 			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysListPoliciesResponse parses an HTTP response from a ApiKeysListPoliciesWithResponse call
+func ParseApiKeysListPoliciesResponse(rsp *http.Response) (*ApiKeysListPoliciesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysListPoliciesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysCreatePolicyResponse parses an HTTP response from a ApiKeysCreatePolicyWithResponse call
+func ParseApiKeysCreatePolicyResponse(rsp *http.Response) (*ApiKeysCreatePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysCreatePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysPolicyOptionsResponse parses an HTTP response from a ApiKeysPolicyOptionsWithResponse call
+func ParseApiKeysPolicyOptionsResponse(rsp *http.Response) (*ApiKeysPolicyOptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysPolicyOptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysPolicyOptions `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysDeletePolicyResponse parses an HTTP response from a ApiKeysDeletePolicyWithResponse call
+func ParseApiKeysDeletePolicyResponse(rsp *http.Response) (*ApiKeysDeletePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysDeletePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysUpdatePolicyResponse parses an HTTP response from a ApiKeysUpdatePolicyWithResponse call
+func ParseApiKeysUpdatePolicyResponse(rsp *http.Response) (*ApiKeysUpdatePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysUpdatePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -132653,6 +138715,136 @@ func ParseMfaStatusResponse(rsp *http.Response) (*MfaStatusResponse, error) {
 	return response, nil
 }
 
+// ParsePasskeysBeginLoginResponse parses an HTTP response from a PasskeysBeginLoginWithResponse call
+func ParsePasskeysBeginLoginResponse(rsp *http.Response) (*PasskeysBeginLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishLoginResponse parses an HTTP response from a PasskeysFinishLoginWithResponse call
+func ParsePasskeysFinishLoginResponse(rsp *http.Response) (*PasskeysFinishLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysStatusResponse parses an HTTP response from a PasskeysStatusWithResponse call
+func ParsePasskeysStatusResponse(rsp *http.Response) (*PasskeysStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysStatus `json:"data,omitempty"`
+			Message *string         `json:"message,omitempty"`
+			Success bool            `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseAuthPasswordPolicyResponse parses an HTTP response from a AuthPasswordPolicyWithResponse call
 func ParseAuthPasswordPolicyResponse(rsp *http.Response) (*AuthPasswordPolicyResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -133441,6 +139633,50 @@ func ParseAuthSudoResponse(rsp *http.Response) (*AuthSudoResponse, error) {
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysWorkloadExchangeResponse parses an HTTP response from a ApiKeysWorkloadExchangeWithResponse call
+func ParseApiKeysWorkloadExchangeResponse(rsp *http.Response) (*ApiKeysWorkloadExchangeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysWorkloadExchangeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *ApiKeysWorkloadExchangeResult `json:"data,omitempty"`
+			Message *string                        `json:"message,omitempty"`
+			Success bool                           `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ServerError
@@ -159495,6 +165731,524 @@ func ParseInAppNotificationsPolicyPutResponse(rsp *http.Response) (*InAppNotific
 	return response, nil
 }
 
+// ParsePasskeysListResponse parses an HTTP response from a PasskeysListWithResponse call
+func ParsePasskeysListResponse(rsp *http.Response) (*PasskeysListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]PasskeysPasskey `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysBeginRegisterResponse parses an HTTP response from a PasskeysBeginRegisterWithResponse call
+func ParsePasskeysBeginRegisterResponse(rsp *http.Response) (*PasskeysBeginRegisterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginRegisterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishRegisterResponse parses an HTTP response from a PasskeysFinishRegisterWithResponse call
+func ParsePasskeysFinishRegisterResponse(rsp *http.Response) (*PasskeysFinishRegisterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishRegisterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *PasskeysPasskey `json:"data,omitempty"`
+			Message *string          `json:"message,omitempty"`
+			Success bool             `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysSettingsResponse parses an HTTP response from a PasskeysSettingsWithResponse call
+func ParsePasskeysSettingsResponse(rsp *http.Response) (*PasskeysSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysSaveSettingsResponse parses an HTTP response from a PasskeysSaveSettingsWithResponse call
+func ParsePasskeysSaveSettingsResponse(rsp *http.Response) (*PasskeysSaveSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysSaveSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysBeginStepUpResponse parses an HTTP response from a PasskeysBeginStepUpWithResponse call
+func ParsePasskeysBeginStepUpResponse(rsp *http.Response) (*PasskeysBeginStepUpResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginStepUpResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishStepUpResponse parses an HTTP response from a PasskeysFinishStepUpWithResponse call
+func ParsePasskeysFinishStepUpResponse(rsp *http.Response) (*PasskeysFinishStepUpResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishStepUpResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *PasskeysProof `json:"data,omitempty"`
+			Message *string        `json:"message,omitempty"`
+			Success bool           `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysDeleteResponse parses an HTTP response from a PasskeysDeleteWithResponse call
+func ParsePasskeysDeleteResponse(rsp *http.Response) (*PasskeysDeleteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysRenameResponse parses an HTTP response from a PasskeysRenameWithResponse call
+func ParsePasskeysRenameResponse(rsp *http.Response) (*PasskeysRenameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysRenameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePluginRuntimeAIAdaptersResponse parses an HTTP response from a PluginRuntimeAIAdaptersWithResponse call
 func ParsePluginRuntimeAIAdaptersResponse(rsp *http.Response) (*PluginRuntimeAIAdaptersResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -167913,6 +174667,960 @@ func ParseScimUserByIDResponse(rsp *http.Response) (*ScimUserByIDResponse, error
 	return response, nil
 }
 
+// ParseUnsealCreateAutoUnsealResponse parses an HTTP response from a UnsealCreateAutoUnsealWithResponse call
+func ParseUnsealCreateAutoUnsealResponse(rsp *http.Response) (*UnsealCreateAutoUnsealResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealCreateAutoUnsealResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealAutoUnsealKey `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealRevokeAutoUnsealResponse parses an HTTP response from a UnsealRevokeAutoUnsealWithResponse call
+func ParseUnsealRevokeAutoUnsealResponse(rsp *http.Response) (*UnsealRevokeAutoUnsealResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealRevokeAutoUnsealResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealConfigResponse parses an HTTP response from a UnsealConfigWithResponse call
+func ParseUnsealConfigResponse(rsp *http.Response) (*UnsealConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *UnsealConfigView `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealResetResponse parses an HTTP response from a UnsealResetWithResponse call
+func ParseUnsealResetResponse(rsp *http.Response) (*UnsealResetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealResetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealResetResult `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealDisableResponse parses an HTTP response from a UnsealDisableWithResponse call
+func ParseUnsealDisableResponse(rsp *http.Response) (*UnsealDisableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealDisableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealDisableResult `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealEnableResponse parses an HTTP response from a UnsealEnableWithResponse call
+func ParseUnsealEnableResponse(rsp *http.Response) (*UnsealEnableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealEnableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealEnableResult `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealHandoverResponse parses an HTTP response from a UnsealHandoverWithResponse call
+func ParseUnsealHandoverResponse(rsp *http.Response) (*UnsealHandoverResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealHandoverResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealPassphraseResponse parses an HTTP response from a UnsealPassphraseWithResponse call
+func ParseUnsealPassphraseResponse(rsp *http.Response) (*UnsealPassphraseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealPassphraseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealRekeyResponse parses an HTTP response from a UnsealRekeyWithResponse call
+func ParseUnsealRekeyResponse(rsp *http.Response) (*UnsealRekeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealRekeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealNewCredentials `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealReshareResponse parses an HTTP response from a UnsealReshareWithResponse call
+func ParseUnsealReshareResponse(rsp *http.Response) (*UnsealReshareResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealReshareResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealNewCredentials `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealSealNowResponse parses an HTTP response from a UnsealSealNowWithResponse call
+func ParseUnsealSealNowResponse(rsp *http.Response) (*UnsealSealNowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealSealNowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealNodeState `json:"data,omitempty"`
+			Message *string          `json:"message,omitempty"`
+			Success bool             `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealCancelSessionResponse parses an HTTP response from a UnsealCancelSessionWithResponse call
+func ParseUnsealCancelSessionResponse(rsp *http.Response) (*UnsealCancelSessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealCancelSessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealStartSessionResponse parses an HTTP response from a UnsealStartSessionWithResponse call
+func ParseUnsealStartSessionResponse(rsp *http.Response) (*UnsealStartSessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealStartSessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealShareProgress `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealSettingsResponse parses an HTTP response from a UnsealSettingsWithResponse call
+func ParseUnsealSettingsResponse(rsp *http.Response) (*UnsealSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *UnsealSettings `json:"data,omitempty"`
+			Message *string         `json:"message,omitempty"`
+			Success bool            `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealStatusResponse parses an HTTP response from a UnsealStatusWithResponse call
+func ParseUnsealStatusResponse(rsp *http.Response) (*UnsealStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *UnsealStatus `json:"data,omitempty"`
+			Message *string       `json:"message,omitempty"`
+			Success bool          `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealUnsealResponse parses an HTTP response from a UnsealUnsealWithResponse call
+func ParseUnsealUnsealResponse(rsp *http.Response) (*UnsealUnsealResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealUnsealResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealNodeState `json:"data,omitempty"`
+			Message *string          `json:"message,omitempty"`
+			Success bool             `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUnsealAdminUnsealResponse parses an HTTP response from a UnsealAdminUnsealWithResponse call
+func ParseUnsealAdminUnsealResponse(rsp *http.Response) (*UnsealAdminUnsealResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UnsealAdminUnsealResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *UnsealNodeState `json:"data,omitempty"`
+			Message *string          `json:"message,omitempty"`
+			Success bool             `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSecretsListResponse parses an HTTP response from a SecretsListWithResponse call
 func ParseSecretsListResponse(rsp *http.Response) (*SecretsListResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -167994,6 +175702,122 @@ func ParseSecretsCreateResponse(rsp *http.Response) (*SecretsCreateResponse, err
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsBackupKeyStatusResponse parses an HTTP response from a SecretsBackupKeyStatusWithResponse call
+func ParseSecretsBackupKeyStatusResponse(rsp *http.Response) (*SecretsBackupKeyStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsBackupKeyStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSetBackupKeyResponse parses an HTTP response from a SecretsSetBackupKeyWithResponse call
+func ParseSecretsSetBackupKeyResponse(rsp *http.Response) (*SecretsSetBackupKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSetBackupKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsBackupKeyStatus `json:"data,omitempty"`
+			Message *string                 `json:"message,omitempty"`
+			Success bool                    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
@@ -168455,6 +176279,354 @@ func ParseSecretsGenerateResponse(rsp *http.Response) (*SecretsGenerateResponse,
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedStorageResponse parses an HTTP response from a SecretsSealedStorageWithResponse call
+func ParseSecretsSealedStorageResponse(rsp *http.Response) (*SecretsSealedStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSetSealedStorageResponse parses an HTTP response from a SecretsSetSealedStorageWithResponse call
+func ParseSecretsSetSealedStorageResponse(rsp *http.Response) (*SecretsSetSealedStorageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSetSealedStorageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedStorageSetupResponse parses an HTTP response from a SecretsSealedStorageSetupWithResponse call
+func ParseSecretsSealedStorageSetupResponse(rsp *http.Response) (*SecretsSealedStorageSetupResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedStorageSetupResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedStorageVerifyResponse parses an HTTP response from a SecretsSealedStorageVerifyWithResponse call
+func ParseSecretsSealedStorageVerifyResponse(rsp *http.Response) (*SecretsSealedStorageVerifyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedStorageVerifyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *SecretsSealedStorageState `json:"data,omitempty"`
+			Message *string                    `json:"message,omitempty"`
+			Success bool                       `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedContentResponse parses an HTTP response from a SecretsSealedContentWithResponse call
+func ParseSecretsSealedContentResponse(rsp *http.Response) (*SecretsSealedContentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedContentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *SecretsSealedFileContent `json:"data,omitempty"`
+			Message *string                   `json:"message,omitempty"`
+			Success bool                      `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSecretsSealedFilesResponse parses an HTTP response from a SecretsSealedFilesWithResponse call
+func ParseSecretsSealedFilesResponse(rsp *http.Response) (*SecretsSealedFilesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SecretsSealedFilesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]SecretsSealedFile `json:"data,omitempty"`
+			Message *string              `json:"message,omitempty"`
+			Success bool                 `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
@@ -180757,6 +188929,180 @@ func ParseApiKeysCreateForPrincipalResponse(rsp *http.Response) (*ApiKeysCreateF
 	return response, nil
 }
 
+// ParseApiKeysDisableOnBehalfResponse parses an HTTP response from a ApiKeysDisableOnBehalfWithResponse call
+func ParseApiKeysDisableOnBehalfResponse(rsp *http.Response) (*ApiKeysDisableOnBehalfResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysDisableOnBehalfResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysOnBehalfStatusResponse parses an HTTP response from a ApiKeysOnBehalfStatusWithResponse call
+func ParseApiKeysOnBehalfStatusResponse(rsp *http.Response) (*ApiKeysOnBehalfStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysOnBehalfStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysEnableOnBehalfResponse parses an HTTP response from a ApiKeysEnableOnBehalfWithResponse call
+func ParseApiKeysEnableOnBehalfResponse(rsp *http.Response) (*ApiKeysEnableOnBehalfResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysEnableOnBehalfResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseApiKeysRevokeForPrincipalResponse parses an HTTP response from a ApiKeysRevokeForPrincipalWithResponse call
 func ParseApiKeysRevokeForPrincipalResponse(rsp *http.Response) (*ApiKeysRevokeForPrincipalResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -181108,6 +189454,121 @@ func ParseUsersSetOverridesResponse(rsp *http.Response) (*UsersSetOverridesRespo
 	}
 
 	response := &UsersSetOverridesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysListForResponse parses an HTTP response from a PasskeysListForWithResponse call
+func ParsePasskeysListForResponse(rsp *http.Response) (*PasskeysListForResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysListForResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]PasskeysPasskey `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysDeleteForResponse parses an HTTP response from a PasskeysDeleteForWithResponse call
+func ParsePasskeysDeleteForResponse(rsp *http.Response) (*PasskeysDeleteForResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysDeleteForResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

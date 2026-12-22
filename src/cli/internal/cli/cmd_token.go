@@ -49,17 +49,24 @@ func addTokenCommands(root *cobra.Command, g *globals) {
 	var name string
 	var scopes, roles, envs, cidrs []string
 	var secretFile string
+	var oidc oidcFlags
 	exchange := &cobra.Command{
 		Use:   "exchange",
-		Short: "Trade the current API key for a short-lived, narrower one and print it",
+		Short: "Trade the current API key, or a CI job's OIDC token, for a short-lived key and print it",
 		Long: "exchange calls the server with the key in MCHARBOR_API_KEY (or the current context) and prints a new key that expires after --ttl (15 minutes by default, 60 at most). " +
 			"It can do no more than the key that minted it: --scope, --role, --env-scope and --allow-cidr only narrow it, and anything left out is inherited. " +
 			"Revoking or rotating the parent key ends it at once, and it cannot be exchanged again.\n\n" +
 			"A parent that requires signed requests (MCHARBOR_SIGNING_SECRET set) mints a child with a signing secret of its own; " +
 			"--signing-secret-file writes it to a new file readable only by you, and is required in that case.\n\n" +
-			"In CI: export MCHARBOR_API_KEY=\"$(mcharbor token exchange --ttl 15m --scope stacks.manage)\"",
+			"In CI: export MCHARBOR_API_KEY=\"$(mcharbor token exchange --ttl 15m --scope stacks.manage)\"\n\n" +
+			"With --oidc-token-file or --oidc-from-env github|gitlab it needs no key at all: it sends the CI system's OIDC token to " +
+			"POST /api/auth/workload/exchange, and a workload identity trust policy on the server decides what the key may do " +
+			"(Settings, API keys, Workload identity). --ttl then shortens the policy's lifetime; the narrowing flags do not apply.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if oidc.requested() {
+				return runOIDCExchange(cmd, g, &oidc, ttl)
+			}
 			if ttl <= 0 || ttl > maxExchangeTTL || ttl%time.Minute != 0 {
 				return usageError("--ttl must be whole minutes from 1m to 60m, such as 15m")
 			}
@@ -108,6 +115,7 @@ func addTokenCommands(root *cobra.Command, g *globals) {
 	exchange.Flags().StringArrayVar(&envs, "env-scope", nil, "fence the key to this environment id; repeat for more")
 	exchange.Flags().StringArrayVar(&cidrs, "allow-cidr", nil, "only accept the key from this address or CIDR, inside the parent's list; repeat for more")
 	exchange.Flags().StringVar(&secretFile, "signing-secret-file", "", "write the child's signing secret to this new file (mode 0600); required when the parent signs its requests")
+	oidc.register(exchange)
 	t.AddCommand(exchange)
 	root.AddCommand(t)
 }

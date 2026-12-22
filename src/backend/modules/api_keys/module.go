@@ -18,12 +18,16 @@ import (
 // pruner, so telemetry cleanup can neither delay audit cleanup nor be delayed by it.
 const usagePruneRole = "api-key-usage-pruner"
 
+// workloadCheckName is the registry name of this module's workload-key check.
+const workloadCheckName = "api_keys.workload_key"
+
 // init registers the API key routes and the hourly usage prune, which runs on the elected node.
 func init() {
 	module.Register(module.New("api_keys", func(r module.Registrar) error {
 		module.Require(r, router.AppKey)
 		module.Require(r, coordc.Key)
 		module.Provide(r, apikeysc.AlertReaderKey)
+		module.Provide(r, apikeysc.VouchedKeyIssuersKey)
 		var (
 			app    *router.AppDeps
 			coord  coordc.Leader
@@ -39,8 +43,16 @@ func init() {
 			Mount(app)
 			// The Bearer middleware lives in core and never reads this module's columns; it
 			// runs the allow-list and parent checks through this registration instead.
-			admit := NewService(app.DB, app.RBACService).Admission(clientIPFor(app))
-			if err := app.RBACService.APIKeyAdmissions().Register(admissionName, admit); err != nil {
+			svc := NewService(app.DB, app.RBACService)
+			if err := app.RBACService.APIKeyAdmissions().Register(admissionName, svc.Admission(clientIPFor(app))); err != nil {
+				return err
+			}
+			// The only service-principal keys that authenticate: a workload key of an enabled policy, or
+			// an approvals-only key of a principal flagged for on-behalf decisions.
+			if err := app.RBACService.APIKeyAdmissions().RegisterWorkloadCheck(workloadCheckName, svc.VouchServicePrincipalKey); err != nil {
+				return err
+			}
+			if err := module.Set[apikeysc.VouchedKeyIssuers](s, apikeysc.VouchedKeyIssuersKey, svc); err != nil {
 				return err
 			}
 			// Registered second, so a key refused by its allow-list never costs a body read.
@@ -65,9 +77,9 @@ func init() {
 	}))
 }
 
-// pruneUsage applies the usage retention, deletes exchanged keys expired over 24 hours and
-// spent signature nonces, on startup and every hour after, on the leader only. No step's
-// failure skips another.
+// pruneUsage applies the usage retention, deletes exchanged keys expired over 24 hours, spent signature
+// nonces and workload-token records past their expiry, on startup and every hour after, on the leader
+// only. No step's failure skips another.
 func pruneUsage(ctx context.Context, app *router.AppDeps, coord coordc.Leader) {
 	svc := NewService(app.DB, app.RBACService)
 	once := func(when string) {
@@ -84,6 +96,11 @@ func pruneUsage(ctx context.Context, app *router.AppDeps, coord coordc.Leader) {
 			app.Logger.Error("api key ephemeral purge failed", "error", err)
 		} else if purged > 0 {
 			app.Logger.Info("expired exchanged api keys deleted", "count", purged)
+		}
+		if purged, err := svc.PurgeWorkloadJTIs(ctx, time.Now().UTC()); err != nil {
+			app.Logger.Error("workload token replay purge failed", "error", err)
+		} else if purged > 0 {
+			app.Logger.Info("expired workload token records deleted", "count", purged)
 		}
 		result, err := svc.PurgeUsageByRetention(ctx)
 		if err != nil {

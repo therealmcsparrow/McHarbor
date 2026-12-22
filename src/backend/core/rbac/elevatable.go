@@ -39,6 +39,12 @@ var elevatableActions = map[string]bool{
 	"rollback": true, "shell": true, "console": true, "update": true, "create": true,
 }
 
+// elevatableKeys are exact keys borrowed by default although their last segment is not an operational verb.
+var elevatableKeys = map[string]bool{"secrets.mount.view": true}
+
+// nonElevatableKeys are exact keys never borrowed: a temporary grant over the backup passphrase or the sealed root could be kept for good.
+var nonElevatableKeys = map[string]bool{"secrets.backup_key.manage": true, "secrets.sealed_storage.manage": true}
+
 var nonElevatableCategories = map[string]bool{
 	"users": true, "roles": true, "groups": true, "permissions": true, "api_keys": true,
 	"approvals": true, "account": true, "sessions": true, "identity_providers": true,
@@ -49,6 +55,12 @@ var nonElevatableCategories = map[string]bool{
 // may be borrowed, while anything that administers access itself never can, since
 // a temporary grant there could make itself permanent.
 func DefaultElevatable(key string) bool {
+	if nonElevatableKeys[key] {
+		return false
+	}
+	if elevatableKeys[key] {
+		return true
+	}
 	category, action := splitKey(key)
 	if category == "" || nonElevatableCategories[category] {
 		return false

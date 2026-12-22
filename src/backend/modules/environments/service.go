@@ -280,7 +280,10 @@ func (s *Service) Create(ctx context.Context, req CreateRequest) (*Environment, 
 			return nil, "", fmt.Errorf("encrypting agent token: %w", err)
 		}
 		agentToken = &encrypted
-		hash := s.enc.StableHash(resolved)
+		hash, err := s.enc.StableHashChecked(resolved)
+		if err != nil {
+			return nil, "", fmt.Errorf("fingerprinting agent token: %w", err)
+		}
 		agentTokenHash = &hash
 	}
 

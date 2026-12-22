@@ -393,8 +393,8 @@
         },
         "encryptionKey": {
           "title": "Same encryption key on every node",
-          "pass": "The key comes from ENCRYPTION_KEY or ENCRYPTION_KEY_FILE and matches the key check every node verifies at boot.",
-          "fail": "The key is generated per node or does not match the database. Set the same ENCRYPTION_KEY (or ENCRYPTION_KEY_FILE) on every node."
+          "pass": "The key comes from ENCRYPTION_KEY, ENCRYPTION_KEY_FILE or /run/secrets/mcharbor_master_key and matches the key check every node verifies at boot.",
+          "fail": "The key is generated per node or does not match the database. Set the same ENCRYPTION_KEY (or /run/secrets/mcharbor_master_key) on every node."
         },
         "pluginStore": {
           "title": "Shared plugin package store",

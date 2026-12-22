@@ -91,8 +91,6 @@ services:
       MCHARBOR_NODE_ID: ${MCHARBOR_NODE_ID:-mcharbor-1}
       MCHARBOR_DB_DRIVER: postgres
       MCHARBOR_DB_DSN_FILE: /run/secrets/mcharbor_db_dsn
-      MCHARBOR_SECRET: ${MCHARBOR_SECRET:?set MCHARBOR_SECRET}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
       BACKUP_ENCRYPTION_KEY_FILE: /run/secrets/mcharbor_backup_key
       MCHARBOR_PLUGIN_STORE: ${MCHARBOR_PLUGIN_STORE:-}
       TLS_ENABLED: ${TLS_ENABLED:-true}
@@ -107,6 +105,10 @@ services:
     secrets:
       - source: mcharbor_backup_key
         target: mcharbor_backup_key
+      - source: mcharbor_secret
+        target: mcharbor_secret
+      - source: mcharbor_master_key
+        target: mcharbor_master_key
       - source: mcharbor_db_dsn
         target: mcharbor_db_dsn
     volumes:
@@ -137,6 +139,10 @@ services:
 secrets:
   mcharbor_backup_key:
     file: ${MCHARBOR_BACKUP_KEY_FILE:-./secrets/mcharbor_backup_key}
+  mcharbor_secret:
+    file: ${MCHARBOR_SECRET_HOST_FILE:-./secrets/mcharbor_secret}
+  mcharbor_master_key:
+    file: ${MCHARBOR_MASTER_KEY_HOST_FILE:-./secrets/mcharbor_master_key}
   mcharbor_db_dsn:
     file: ${MCHARBOR_DB_DSN_HOST_FILE:-./secrets/mcharbor_db_dsn}
   postgres_password:

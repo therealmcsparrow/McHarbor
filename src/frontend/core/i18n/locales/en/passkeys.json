@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Sign in with your fingerprint, face, PIN or a security key instead of your password. Your password keeps working.",
+    "empty": "You have no passkeys yet.",
+    "unavailable": "Passkeys do not work on this address. They need https and the web address an administrator set under Settings → Security."
+  },
+  "add": {
+    "action": "Add passkey",
+    "title": "Add a passkey",
+    "description": "Confirm it is you. Your browser then asks for your fingerprint, face, PIN or security key.",
+    "name": "Name",
+    "namePlaceholder": "For example: work laptop",
+    "submit": "Continue",
+    "cancelled": "No passkey was made. Try again when you are ready."
+  },
+  "remove": {
+    "title": "Remove {{name}}?",
+    "description": "It stops working at once. Confirm it is you.",
+    "submit": "Remove passkey"
+  },
+  "list": {
+    "synced": "Synced",
+    "otherAddress": "Other web address",
+    "added": "Added {{date}}",
+    "lastUsed": "last used {{date}}",
+    "neverUsed": "never used",
+    "remove": "Remove {{name}}"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys this user signs in with. Remove one when a device is lost.",
+    "empty": "This user has no passkeys.",
+    "removeDescription": "The user can no longer sign in with it. Sessions that are already open stay open; end them on the Sessions tab."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Let users sign in with a passkey instead of their password. A passkey belongs to one web address.",
+    "label": "Web address of McHarbor",
+    "help": "Must be https with a host name; an IP address does not work. Leave empty to turn passkeys off.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "Use {{address}}",
+    "strands_one": "{{count}} passkey stops working, because it belongs to the current host name.",
+    "strands_other": "{{count}} passkeys stop working, because they belong to the current host name."
+  },
+  "toast": {
+    "added": "Passkey added",
+    "removed": "Passkey removed",
+    "saved": "Passkey address saved"
+  }
+}

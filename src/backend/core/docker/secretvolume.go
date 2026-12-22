@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"path"
 	"sort"
 	"strings"
 	"time"
@@ -41,8 +42,11 @@ func SecretVolumeName(owner string) string {
 			return '-'
 		}
 	}, owner)
-	return "mcharbor-secrets-" + strings.Trim(safe, "-")
+	return secretVolumeNamePrefix + strings.Trim(safe, "-")
 }
+
+// secretVolumeNamePrefix starts every secret volume name SecretVolumeName builds.
+const secretVolumeNamePrefix = "mcharbor-secrets-"
 
 // MaterialiseSecretVolume creates the volume for an owner and writes the given
 // files into it, replacing whatever was there before.
@@ -69,14 +73,28 @@ func SecretVolumeName(owner string) string {
 // until the owner is removed. That is a higher bar than `docker inspect`, which
 // any other Docker manager on the host reads trivially — it is not the same as
 // never touching disk.
+//
+// With at.Mode "tpm" the volume is the local driver bound into a per-volume
+// directory under at.Root, the TPM-unlocked folder; a missing Root refuses
+// rather than falling back to plain storage.
 func MaterialiseSecretVolume(
 	ctx context.Context,
 	cli *sdkclient.Client,
 	owner, image string,
 	files map[string]string,
+	at AtRest,
 ) (string, error) {
 	if len(files) == 0 {
 		return "", nil
+	}
+	switch at.Mode {
+	case AtRestPlain:
+	case AtRestTPM:
+		if err := CheckSealedRoot(ctx, cli, image, at.Root); err != nil {
+			return "", fmt.Errorf("sealed storage for %s: %w", owner, err)
+		}
+	default:
+		return "", fmt.Errorf("sealed storage for %s: unknown storage mode %q", owner, at.Mode)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
@@ -91,13 +109,29 @@ func MaterialiseSecretVolume(
 		return "", err
 	}
 
-	if _, err := cli.VolumeCreate(ctx, sdkclient.VolumeCreateOptions{
+	create := sdkclient.VolumeCreateOptions{
 		Name: name,
 		Labels: map[string]string{
 			SecretVolumeLabel:      "true",
 			SecretVolumeOwnerLabel: owner,
 		},
-	}); err != nil {
+	}
+	if at.Mode == AtRestTPM {
+		clearImage := at.HelperImage
+		if clearImage == "" {
+			clearImage = image
+		}
+		if err := ensureSealedDir(ctx, cli, image, clearImage, at.Root, name); err != nil {
+			return "", err
+		}
+		create.Driver = "local"
+		create.DriverOpts = map[string]string{
+			"type":   "none",
+			"o":      "bind",
+			"device": path.Join(at.Root, name),
+		}
+	}
+	if _, err := cli.VolumeCreate(ctx, create); err != nil {
 		return "", fmt.Errorf("creating secret volume %s: %w", name, err)
 	}
 
@@ -248,7 +282,8 @@ func SignalContainer(ctx context.Context, cli *sdkclient.Client, containerID, si
 // mistaken for the real thing.
 const secretSeedPath = "/mcharbor-secret-seed"
 
-// secretTar renders the files as a tar stream, 0400 and owned by root.
+// secretTar renders the files as a tar stream, 0400 and owned by root, behind
+// a 0700 entry for the volume root so the directory itself is closed too.
 //
 // 0400 rather than 0600: nothing should be writing these, including the
 // process that reads them. The volume is mounted read-only into the target as
@@ -257,6 +292,15 @@ const secretSeedPath = "/mcharbor-secret-seed"
 func secretTar(files map[string]string) (*bytes.Buffer, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
+
+	if err := tw.WriteHeader(&tar.Header{
+		Typeflag: tar.TypeDir,
+		Name:     "./",
+		Mode:     0o700,
+		ModTime:  time.Unix(0, 0),
+	}); err != nil {
+		return nil, fmt.Errorf("writing secret tar root header: %w", err)
+	}
 
 	// Sorted so the archive is byte-identical for identical input, which makes
 	// a diff of two seeding runs meaningful.
@@ -288,11 +332,58 @@ func secretTar(files map[string]string) (*bytes.Buffer, error) {
 
 // RemoveSecretVolume deletes an owner's secret volume. Called when the
 // container or stack it belongs to is removed, so a credential does not
-// outlive the thing that used it.
-func RemoveSecretVolume(ctx context.Context, cli *sdkclient.Client, owner string) error {
+// outlive the thing that used it. A TPM volume is only a bind into the sealed
+// root, so removing it leaves the files; once the volume is really gone its
+// directory is deleted with the image helperImage resolves, the pinned helper that has a shell. It
+// is asked only then, so a plain volume never makes the host pull the helper.
+func RemoveSecretVolume(ctx context.Context, cli *sdkclient.Client, owner string, helperImage func(context.Context) string) error {
 	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
 	defer cancel()
-	return removeVolume(ctx, cli, SecretVolumeName(owner))
+	name := SecretVolumeName(owner)
+	root, bound, err := sealedBindRoot(ctx, cli, name)
+	if err != nil {
+		return err
+	}
+	if err := removeVolume(ctx, cli, name); err != nil {
+		return err
+	}
+	if !bound {
+		return nil
+	}
+	// removeVolume tolerates a volume still held by a container; its files
+	// are in use then. Once no container mounts it, the sealed storage
+	// monitor removes the idle volume and then sweeps its directory.
+	if _, err := cli.VolumeInspect(ctx, name, sdkclient.VolumeInspectOptions{}); err == nil {
+		return nil
+	} else if !cerrdefs.IsNotFound(err) {
+		return fmt.Errorf("inspecting secret volume %s after removal: %w", name, err)
+	}
+	image := ""
+	if helperImage != nil {
+		image = helperImage(ctx)
+	}
+	if image == "" {
+		return fmt.Errorf("secret files of %s under %s not deleted: no helper image", name, root)
+	}
+	return deleteSealedDir(ctx, cli, image, root, name)
+}
+
+// sealedBindRoot reports the sealed root a TPM secret volume is bound into. A
+// missing volume or a plain one reports bound false.
+func sealedBindRoot(ctx context.Context, cli *sdkclient.Client, name string) (string, bool, error) {
+	res, err := cli.VolumeInspect(ctx, name, sdkclient.VolumeInspectOptions{})
+	if err != nil {
+		if cerrdefs.IsNotFound(err) {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("inspecting secret volume %s: %w", name, err)
+	}
+	opts := res.Volume.Options
+	device := opts["device"]
+	if opts["o"] != "bind" || device == "" || path.Base(device) != name {
+		return "", false, nil
+	}
+	return path.Dir(device), true, nil
 }
 
 func removeVolume(ctx context.Context, cli *sdkclient.Client, name string) error {

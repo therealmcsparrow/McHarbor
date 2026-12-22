@@ -1,5 +1,7 @@
 # Authentication endpoints
 
+Passkey routes are on [Passkeys](../../screens/security/passkeys/README.md).
+
 35 endpoints: logging in, the first-run wizard, the caller's own profile, preferences,
 sessions and second factor, the step-up window, the caller's saved table layouts and
 filters, and the device sign-in the CLI uses.
@@ -16,7 +18,8 @@ table.
 
 | Group | Routes |
 |---|---|
-| **auth**: rate-limited to 10/min per client address (resolved through `MCHARBOR_TRUSTED_PROXY_CIDRS`), no session | `login`, `login/mfa`, `logout`, `setup`, `status`, `password-policy`, `password/forgot`, `password/reset` |
+| **auth**: rate-limited to 10/min per client address (resolved through `MCHARBOR_TRUSTED_PROXY_CIDRS`), no session | `login`, `login/mfa`, `logout`, `setup`, `password/forgot`, `password/reset` |
+| **public**: 300/min per client address, no session | `status`, `password-policy` |
 | **protected**: session or API key | `session`, `session/policy`, `session/touch`, `me/permissions`, `profile`, `preferences`, `sessions/*`, `mfa/*`, `sudo`; and `/api/table-views/*` |
 
 ## Things worth knowing first

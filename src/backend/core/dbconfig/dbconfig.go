@@ -136,11 +136,20 @@ func Load(dataDir string, enc *encryption.Service) (*Stored, error) {
 		UpdatedAt: disk.UpdatedAt,
 		Previous:  disk.Previous,
 	}
-	if disk.DSN != "" {
+	if strings.HasPrefix(disk.DSN, bootPrefix) {
+		plain, err := openBoot(dataDir, strings.TrimPrefix(disk.DSN, bootPrefix))
+		if err != nil {
+			return nil, fmt.Errorf("decrypting database DSN: %w", err)
+		}
+		out.DSN = plain
+	} else if disk.DSN != "" {
 		if enc == nil {
 			return nil, errors.New("database config holds an encrypted DSN but no encryption service is configured")
 		}
 		plain, err := enc.Decrypt(disk.DSN)
+		if errors.Is(err, encryption.ErrVaultSealed) {
+			return nil, ErrSealedDSN
+		}
 		if err != nil {
 			return nil, fmt.Errorf("decrypting database DSN: %w", err)
 		}
@@ -152,7 +161,13 @@ func Load(dataDir string, enc *encryption.Service) (*Stored, error) {
 // Save encrypts the DSN and writes the secret atomically (temp file in the
 // same directory, then rename) so a crash mid-write can never leave a
 // truncated file that would make the next boot unable to find its database.
+// While the vault seal is on (a boot key exists) the DSN is sealed with the boot key instead, so the
+// database still opens on a sealed node.
 func Save(dataDir string, enc *encryption.Service, s Stored) error {
+	return save(dataDir, enc, s, BootKeyExists(dataDir))
+}
+
+func save(dataDir string, enc *encryption.Service, s Stored, bootForm bool) error {
 	if strings.TrimSpace(s.Driver) == "" {
 		return errors.New("database config requires a driver")
 	}
@@ -167,7 +182,13 @@ func Save(dataDir string, enc *encryption.Service, s Stored) error {
 		UpdatedAt: time.Now().UTC(),
 		Previous:  s.Previous,
 	}
-	if s.DSN != "" {
+	if s.DSN != "" && bootForm {
+		sealed, err := sealBoot(dataDir, s.DSN)
+		if err != nil {
+			return fmt.Errorf("encrypting database DSN: %w", err)
+		}
+		disk.DSN = bootPrefix + sealed
+	} else if s.DSN != "" {
 		if enc == nil {
 			return errors.New("cannot store a database DSN without an encryption service")
 		}

@@ -50,6 +50,11 @@ func defaultDiskRules() []defaultRule {
 // with the marker, and attaches the enabled default channel at critical severity. It runs
 // at boot as the system, so a concurrent second boot sees the marker and does nothing.
 func (s *Service) SeedDefaultRules(ctx context.Context) error {
+	return s.seedRules(ctx, defaultDiskRulesKey, defaultDiskRules(), sourceHost)
+}
+
+// seedRules inserts rules once under markerKey, on source, with the default channels attached.
+func (s *Service) seedRules(ctx context.Context, markerKey string, rules []defaultRule, source string) error {
 	return inTx(ctx, s.db, func(tx *sql.Tx) error {
 		now := time.Now().UTC().Format(time.RFC3339)
 		// Claiming the marker first makes the seed single-winner on every driver: a
@@ -58,9 +63,9 @@ func (s *Service) SeedDefaultRules(ctx context.Context) error {
 			`INSERT INTO settings (id, category, key, value, created_at, updated_at)
 			 VALUES (?, 'alerts', ?, '1', ?, ?)
 			 ON CONFLICT(key) DO NOTHING`,
-			xid.New().String(), defaultDiskRulesKey, now, now)
+			xid.New().String(), markerKey, now, now)
 		if err != nil {
-			return fmt.Errorf("claiming %s: %w", defaultDiskRulesKey, err)
+			return fmt.Errorf("claiming %s: %w", markerKey, err)
 		}
 		if db.RowsAffected(claim) == 0 {
 			return nil
@@ -75,7 +80,7 @@ func (s *Service) SeedDefaultRules(ctx context.Context) error {
 			destinations = append(destinations, DestinationInput{ChannelID: id, MinSeverity: "critical"})
 		}
 
-		for _, rule := range defaultDiskRules() {
+		for _, rule := range rules {
 			encoded, err := encodeConditionConfig(rule.cfg)
 			if err != nil {
 				return err
@@ -87,7 +92,7 @@ func (s *Service) SeedDefaultRules(ctx context.Context) error {
 				                    notify_on_recovery, message_template, send_in_app, enabled,
 				                    created_at, updated_at)
 				VALUES (?, ?, ?, ?, '', ?, ?, ?, '', '', ?, ?, '', 1, 1, ?, ?)`,
-				id, rule.name, rule.severity, rule.condition, sourceHost, rule.condition, encoded,
+				id, rule.name, rule.severity, rule.condition, source, rule.condition, encoded,
 				rule.cooldown, rule.recoveryOn, now, now); err != nil {
 				return fmt.Errorf("seeding alert %q: %w", rule.name, err)
 			}
@@ -166,4 +171,15 @@ func lowest(current, candidate float64) float64 {
 		return candidate
 	}
 	return current
+}
+
+// defaultSealedRulesKey is the settings marker that makes the sealed-storage rule seed run once.
+const defaultSealedRulesKey = "alerts.default_sealed_storage_rule_seeded"
+
+// SeedSealedStorageRule creates the "sealed secret storage not available" rule once, so the
+// secrets module's monitor outage raises an alert without the operator writing a rule.
+func (s *Service) SeedSealedStorageRule(ctx context.Context) error {
+	return s.seedRules(ctx, defaultSealedRulesKey, []defaultRule{
+		{"Sealed secret storage not available", "critical", conditionSealedStorageUnavailable, ConditionConfig{}, 0, true},
+	}, sourcePlatform)
 }

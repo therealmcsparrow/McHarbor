@@ -84,7 +84,12 @@ export function APIKeyFormDialog({
         requireSignedRequests: form.state.requireSigned,
         ...form.grants,
       },
-      { onSuccess: (data) => onCreated(data) },
+      {
+        onSuccess: (data) => {
+          onCreated(data);
+          createKey.reset();
+        },
+      },
     );
   };
 

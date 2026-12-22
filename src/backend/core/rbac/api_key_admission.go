@@ -4,6 +4,7 @@
 package rbac
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -34,14 +35,70 @@ var (
 // APIKeyAdmissionRegistry holds the checks modules add to Bearer authentication, such as the
 // api_keys module's IP allow-list, so core never reads a module's columns. Empty is valid.
 type APIKeyAdmissionRegistry struct {
-	mu     sync.RWMutex
-	names  []string
-	checks map[string]APIKeyAdmission
+	mu       sync.RWMutex
+	names    []string
+	checks   map[string]APIKeyAdmission
+	workload map[string]APIKeyWorkloadCheck
+	wlNames  []string
 }
+
+// APIKeyWorkloadCheck reports whether the owning module vouches for keyID as a key ownerID, a
+// service principal, may use: a trust policy's workload key or a flagged on-behalf approval key.
+type APIKeyWorkloadCheck func(ctx context.Context, keyID, ownerID string) (bool, error)
+
+// Errors RegisterWorkloadCheck returns.
+var (
+	ErrWorkloadCheckNil   = errors.New("rbac: api key workload check is nil")
+	ErrWorkloadCheckTaken = errors.New("rbac: an api key workload check is already registered")
+)
 
 // NewAPIKeyAdmissionRegistry returns an empty registry.
 func NewAPIKeyAdmissionRegistry() *APIKeyAdmissionRegistry {
-	return &APIKeyAdmissionRegistry{checks: map[string]APIKeyAdmission{}}
+	return &APIKeyAdmissionRegistry{checks: map[string]APIKeyAdmission{}, workload: map[string]APIKeyWorkloadCheck{}}
+}
+
+// RegisterWorkloadCheck sets the one workload check; the same name replaces it, another name is
+// refused. With none registered no key owned by a service principal authenticates.
+func (r *APIKeyAdmissionRegistry) RegisterWorkloadCheck(name string, check APIKeyWorkloadCheck) error {
+	if name == "" {
+		return ErrAdmissionNoName
+	}
+	if check == nil {
+		return fmt.Errorf("%w: %s", ErrWorkloadCheckNil, name)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	// One owner only: a second vouch under another name would widen which service-principal
+	// keys authenticate without anyone noticing. A remount under the same name replaces it.
+	if _, ok := r.workload[name]; !ok && len(r.wlNames) > 0 {
+		return fmt.Errorf("%w: %s (already registered: %s)", ErrWorkloadCheckTaken, name, r.wlNames[0])
+	}
+	if _, ok := r.workload[name]; !ok {
+		r.wlNames = append(r.wlNames, name)
+	}
+	r.workload[name] = check
+	return nil
+}
+
+// isWorkloadKey asks each workload check in order; the first error or yes ends it. A nil
+// registry answers no.
+func (r *APIKeyAdmissionRegistry) isWorkloadKey(ctx context.Context, keyID, ownerID string) (bool, error) {
+	if r == nil {
+		return false, nil
+	}
+	r.mu.RLock()
+	checks := make([]APIKeyWorkloadCheck, 0, len(r.wlNames))
+	for _, n := range r.wlNames {
+		checks = append(checks, r.workload[n])
+	}
+	r.mu.RUnlock()
+	for _, check := range checks {
+		yes, err := check(ctx, keyID, ownerID)
+		if err != nil || yes {
+			return yes && err == nil, err
+		}
+	}
+	return false, nil
 }
 
 // Register adds check under name, or replaces the check already there in its original

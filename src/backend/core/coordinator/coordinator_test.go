@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/sqldialect"
@@ -75,6 +76,16 @@ func exercise(t *testing.T, c1, c2 *Coordinator, kill func(*Coordinator)) {
 	}
 	if err := c1.Ping(ctx); err != nil {
 		t.Fatalf("ping after reconnect: %v", err)
+	}
+
+	if !c1.LeaderOf(ctx, "one") {
+		t.Fatal("n1 must lead a free job")
+	}
+	if err := c1.Release(ctx, "one"); err != nil {
+		t.Fatal(err)
+	}
+	if c1.Holds("one") || !c2.LeaderOf(ctx, "one") || !c1.Holds("fresh") {
+		t.Fatal("releasing one lock must free that one and keep the others")
 	}
 
 	c1.SetEligible(func(name string) bool { return name == "ha-active" })
@@ -176,5 +187,31 @@ func TestCoordinatorSQLiteAlwaysLeads(t *testing.T) {
 	t.Cleanup(func() { ignoreErr(c.Close()) })
 	if !c.LeaderOf(context.Background(), "job") || !c.Holds("job") {
 		t.Fatal("a single SQLite node leads everything")
+	}
+}
+
+// TestCloseWhileRunStartsIsRaceFree starts Run and closes the coordinator at once, the order a
+// module's background loop and its platform shutdown meet in; under -race it fails on an
+// unsynchronised read of the closed database handle.
+func TestCloseWhileRunStartsIsRaceFree(t *testing.T) {
+	database, err := db.Open(db.Config{Driver: db.DriverSQLite, Path: t.TempDir() + "/c.db"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ignoreErr(database.Close()) })
+	for i := 0; i < 50; i++ {
+		c, err := New(database, "solo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			c.Run(ctx, "job", time.Millisecond, func(context.Context) {})
+		}()
+		ignoreErr(c.Close())
+		cancel()
+		<-done
 	}
 }
