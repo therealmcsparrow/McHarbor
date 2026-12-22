@@ -35,6 +35,12 @@ const (
 	// SudoScopeBreakGlass gates activating an emergency session, which grants
 	// everything: a hijacked session of a designated account must not be enough.
 	SudoScopeBreakGlass = "break_glass"
+	// SudoScopeWorkloadPolicy gates changing a workload identity trust policy, which decides
+	// which CI tokens become credentials.
+	SudoScopeWorkloadPolicy = "api_keys.workload_policy"
+	// SudoScopeOnBehalfKeys gates allowing a service principal on-behalf approval keys, and
+	// minting one: both put a credential that decides approvals into an integration.
+	SudoScopeOnBehalfKeys = "api_keys.on_behalf"
 )
 
 // ErrSudoRequired is returned when an action needs a live step-up window and

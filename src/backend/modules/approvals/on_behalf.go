@@ -8,8 +8,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
 // Sentinel errors for a decision made on behalf of a user.
@@ -18,12 +22,18 @@ var (
 	ErrOnBehalfUnknownUser = errors.New("no such user to decide on behalf of")
 	ErrOnBehalfNotPerson   = errors.New("a decision can be made on behalf of a person only")
 	ErrOnBehalfUnavailable = errors.New("the user is inactive, disabled or locked")
+	ErrOnBehalfIssuer      = errors.New("the requester issued the key that carries this decision")
+	ErrAccountVoteLimit    = errors.New("the service principal already carried an approval on this request")
+
+	errNoIssuerLookup = errors.New("api key issuers cannot be read")
 )
 
-// Via names the service principal that carries a decision for a person.
+// Via names the service principal that carries a decision for a person, and the people who issued
+// the API key it came with; none of them may have a request of their own decided through it.
 type Via struct {
-	ID   string
-	Name string
+	ID      string
+	Name    string
+	Issuers []string
 }
 
 // Person is the user a service principal decides for.
@@ -66,4 +76,36 @@ func (s *Service) ResolvePerson(ctx context.Context, username string) (*Person, 
 		}
 	}
 	return &p, nil
+}
+
+// issued reports whether userID issued the key that carries the decision.
+func (v *Via) issued(userID string) bool {
+	return v != nil && slices.Contains(v.Issuers, userID)
+}
+
+// keyIssuers names who issued the API key r came with; a request without a key has none. With no
+// lookup wired it is an error, so a missing provider refuses the vote instead of skipping the check.
+func (h *Handler) keyIssuers(r *http.Request) ([]string, error) {
+	key := rbac.APIKeyFromContext(r.Context())
+	if key == nil {
+		return nil, nil
+	}
+	if h.issuers == nil {
+		return nil, errNoIssuerLookup
+	}
+	return h.issuers.IssuersOf(r.Context(), key.KeyID)
+}
+
+// keyFence is the environment list the calling API key is limited to; empty means no limit.
+func keyFence(r *http.Request) []string {
+	if key := rbac.APIKeyFromContext(r.Context()); key != nil {
+		return key.EnvironmentIDs
+	}
+	return nil
+}
+
+// insideFence reports whether a key limited to fence may see req. A request that names no
+// environment is visible, as rbac lets such a key act on it.
+func insideFence(req *Request, fence []string) bool {
+	return len(fence) == 0 || req.EnvironmentID == nil || *req.EnvironmentID == "" || slices.Contains(fence, *req.EnvironmentID)
 }

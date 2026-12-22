@@ -31,6 +31,9 @@ var (
 
 	// ErrRoleAssignmentNotFound is returned when a role assignment does not exist.
 	ErrRoleAssignmentNotFound = errors.New("role assignment does not exist")
+	// ErrWorkloadPrincipalRoles refuses a role change on a workload identity principal, whose roles
+	// are its trust policy's grant and change only through that policy.
+	ErrWorkloadPrincipalRoles = errors.New("a workload identity principal's roles are set by its trust policy")
 
 	// ErrNoDefaultRole is returned when a local user is created
 	// without an explicit role AND the auth.default_user_role_id
@@ -465,8 +468,25 @@ func (s *Service) ListRoles(ctx context.Context, userID string) ([]UserRole, err
 	return items, nil
 }
 
+// refuseWorkloadPrincipal answers ErrWorkloadPrincipalRoles for a workload identity principal,
+// read from the shared users.auth_provider column so this module never imports api_keys.
+func (s *Service) refuseWorkloadPrincipal(ctx context.Context, userID string) error {
+	var n int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM users WHERE id = ? AND auth_provider = ?`, userID, auth.AuthProviderWorkload).Scan(&n); err != nil {
+		return fmt.Errorf("reading principal provider: %w", err)
+	}
+	if n > 0 {
+		return ErrWorkloadPrincipalRoles
+	}
+	return nil
+}
+
 // AssignRole creates a role assignment for a user and invalidates the RBAC cache.
 func (s *Service) AssignRole(ctx context.Context, userID string, input AssignRoleInput) error {
+	if err := s.refuseWorkloadPrincipal(ctx, userID); err != nil {
+		return err
+	}
 	id := xid.New().String()
 	now := time.Now().UTC().Format(time.RFC3339)
 
@@ -491,6 +511,9 @@ func (s *Service) AssignRole(ctx context.Context, userID string, input AssignRol
 // Phase 3 of the RBAC roadmap: returns the scope of the removed
 // assignment so the caller can include it in the audit entry.
 func (s *Service) UnassignRole(ctx context.Context, userID, assignmentID string) (scopeDesc string, err error) {
+	if err = s.refuseWorkloadPrincipal(ctx, userID); err != nil {
+		return "", err
+	}
 	// Read the scope before the delete so the audit log captures it.
 	var roleID, envID, stackName sql.NullString
 	if err = s.db.QueryRowContext(ctx,

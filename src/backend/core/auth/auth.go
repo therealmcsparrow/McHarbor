@@ -817,6 +817,31 @@ func (s *Service) ValidateUserByID(userID string) (*User, error) {
 
 // ValidateUserByIDContext is ValidateUserByID bound to ctx, so a request that goes away also cancels the lookup.
 func (s *Service) ValidateUserByIDContext(ctx context.Context, userID string) (*User, error) {
+	user, err := s.activeUserByID(ctx, userID)
+	if err != nil || user == nil {
+		return nil, err
+	}
+	// The API-key middleware resolves a key's owner here; a service principal
+	// owns no key that may authenticate, however the row came to exist. The one
+	// exception, a workload key, goes through ValidateWorkloadKeyOwnerContext.
+	if s.isServicePrincipal(ctx, userID) {
+		return nil, nil
+	}
+	return user, nil
+}
+
+// ValidateWorkloadKeyOwnerContext loads the owner of a key the module vouched for (a workload or
+// on-behalf key). Only an active service principal qualifies; a failed kind lookup refuses.
+func (s *Service) ValidateWorkloadKeyOwnerContext(ctx context.Context, userID string) (*User, error) {
+	service, err := s.strictServicePrincipal(ctx, userID)
+	if err != nil || !service {
+		return nil, err
+	}
+	return s.activeUserByID(ctx, userID)
+}
+
+// activeUserByID loads an active users row of either principal kind; nil when missing or disabled.
+func (s *Service) activeUserByID(ctx context.Context, userID string) (*User, error) {
 	var username, preferredLanguage, identityProviderID string
 	var timeFormat, dateFormat string
 	var toast toastOverrideScan
@@ -842,11 +867,6 @@ func (s *Service) ValidateUserByIDContext(ctx context.Context, userID string) (*
 	}
 	if err != nil {
 		return nil, fmt.Errorf("querying user by id: %w", err)
-	}
-	// The API-key middleware resolves a key's owner here; a service principal
-	// owns no key that may authenticate, however the row came to exist.
-	if s.isServicePrincipal(ctx, userID) {
-		return nil, nil
 	}
 
 	user := &User{

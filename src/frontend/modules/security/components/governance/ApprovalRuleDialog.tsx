@@ -46,12 +46,23 @@ const EMPTY: ApprovalRuleInput = {
   approverPermission: PERM.APPROVALS_DECIDE,
   expiryMinutes: 1440,
   description: '',
+  oneVotePerServiceAccount: true,
 };
 
 function toInput(rule: ApprovalRule | null): ApprovalRuleInput {
   if (!rule) return EMPTY;
   const { category, environmentId, enabled, requiredApprovers, approverPermission, expiryMinutes, description } = rule;
-  return { category, environmentId, enabled, requiredApprovers, approverPermission, expiryMinutes, description };
+  const { oneVotePerServiceAccount } = rule;
+  return {
+    category,
+    environmentId,
+    enabled,
+    requiredApprovers,
+    approverPermission,
+    expiryMinutes,
+    description,
+    oneVotePerServiceAccount,
+  };
 }
 
 export function ApprovalRuleDialog({ open: isOpen, rule, onOpenChange }: ApprovalRuleDialogProps) {
@@ -132,6 +143,22 @@ export function ApprovalRuleDialog({ open: isOpen, rule, onOpenChange }: Approva
               />
             </label>
           </div>
+          {/* With one approver there is no second vote to limit. */}
+          {draft.requiredApprovers > 1 && (
+            <div className="space-y-1">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch
+                  checked={draft.oneVotePerServiceAccount}
+                  onCheckedChange={(oneVotePerServiceAccount) => set({ oneVotePerServiceAccount })}
+                  aria-label={t('governance.rules.oneVotePerAccount')}
+                />
+                {t('governance.rules.oneVotePerAccount')}
+              </label>
+              <TypographyText size="xs" tone="muted">
+                {t('governance.rules.oneVotePerAccountHint')}
+              </TypographyText>
+            </div>
+          )}
           <Select
             ariaLabel={t('governance.rules.approverPermission')}
             value={draft.approverPermission}

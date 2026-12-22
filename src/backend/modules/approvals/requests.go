@@ -35,19 +35,21 @@ const requestColumns = `id, COALESCE(rule_id, ''), category, requester_id, reque
 	route_pattern, resource_name, body_redacted, body_encrypted, COALESCE(api_key_id, ''), status, required_approvers,
 	approvals_count, approver_permission, expires_at, decided_at, executed_at, result_status, result_code,
 	created_at, updated_at, source_plugin, source_subject, source_key, source_state, redeem_window_seconds, approver_principals, subject_fingerprint,
-	cancelled_by, cancelled_by_name, step_up_scope`
+	cancelled_by, cancelled_by_name, step_up_scope, one_vote_per_account`
 
 func scanRequest(row interface{ Scan(...any) error }) (*Request, error) {
 	var r Request
 	var env, decided, executed sql.NullString
 	var result sql.NullInt64
+	var oneVote int
 	if err := row.Scan(&r.ID, &r.RuleID, &r.Category, &r.RequesterID, &r.RequesterName, &env, &r.Method, &r.Path,
 		&r.RoutePattern, &r.ResourceName, &r.BodyRedacted, &r.bodyEncrypted, &r.apiKeyID, &r.Status, &r.RequiredApprovers,
 		&r.ApprovalsCount, &r.ApproverPermission, &r.ExpiresAt, &decided, &executed, &result, &r.ResultCode,
 		&r.CreatedAt, &r.UpdatedAt, &r.SourcePlugin, &r.SourceSubject, &r.sourceKey, &r.sourceState, &r.redeemWindow, &r.approverPrincipals, &r.subjectFingerprint,
-		&r.CancelledBy, &r.CancelledByName, &r.StepUpScope); err != nil {
+		&r.CancelledBy, &r.CancelledByName, &r.StepUpScope, &oneVote); err != nil {
 		return nil, err
 	}
+	r.OneVotePerServiceAccount = oneVote == 1
 	if env.Valid && env.String != "" {
 		r.EnvironmentID = &env.String
 	}
@@ -103,11 +105,11 @@ func (s *Service) Hold(ctx context.Context, in HoldInput) (*Request, bool, error
 	expires := s.now().UTC().Add(time.Duration(in.Rule.ExpiryMinutes) * time.Minute).Format(time.RFC3339)
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO approval_requests (id, rule_id, category, requester_id, requester_name,
 		environment_id, method, path, route_pattern, resource_name, body_redacted, body_encrypted, api_key_id, status,
-		required_approvers, approvals_count, approver_permission, expires_at, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+		required_approvers, approvals_count, approver_permission, expires_at, created_at, updated_at, one_vote_per_account)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
 		id, in.Rule.ID, in.Category, in.RequesterID, in.RequesterName, env, in.Method, in.Path, in.RoutePattern,
 		in.ResourceName, redactBody(in.Body), encrypted, keyID, StatusPending, in.Rule.RequiredApprovers,
-		in.Rule.ApproverPermission, expires, now, now); err != nil {
+		in.Rule.ApproverPermission, expires, now, now, boolInt(in.Rule.OneVotePerServiceAccount)); err != nil {
 		return nil, false, fmt.Errorf("holding request: %w", err)
 	}
 	req, err := s.Get(ctx, id)
@@ -127,7 +129,7 @@ func (s *Service) SweepExpired(ctx context.Context) error {
 
 // List returns one page of requests, newest first, filtered by status and,
 // when requesterID is set, to that requester's own.
-func (s *Service) List(ctx context.Context, status, requesterID string, page, perPage int) ([]Request, int64, error) {
+func (s *Service) List(ctx context.Context, status, requesterID string, page, perPage int, fence ...string) ([]Request, int64, error) {
 	if err := s.SweepExpired(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -140,6 +142,12 @@ func (s *Service) List(ctx context.Context, status, requesterID string, page, pe
 	if requesterID != "" {
 		where += ` AND requester_id = ?`
 		args = append(args, requesterID)
+	}
+	if len(fence) > 0 {
+		where += ` AND (environment_id IS NULL OR environment_id = '' OR environment_id IN (?` + strings.Repeat(`, ?`, len(fence)-1) + `))`
+		for _, env := range fence {
+			args = append(args, env)
+		}
 	}
 	var total int64
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM approval_requests`+where, args...).Scan(&total); err != nil {
@@ -220,7 +228,7 @@ func (s *Service) Decide(ctx context.Context, id, approverID, approverName strin
 
 // DecideVia is Decide for a decision a service principal carries for the approver: every check
 // runs against approverID, and the stored decision names via. A principal that filed the request
-// cannot carry its approval either. A nil via is a plain Decide.
+// cannot carry its approval either, nor can a key the requester issued. A nil via is a plain Decide.
 func (s *Service) DecideVia(ctx context.Context, id, approverID, approverName string, via *Via, in DecideInput, can PermissionCheck) (*Request, error) {
 	req, err := s.Get(ctx, id)
 	if err != nil {
@@ -228,6 +236,9 @@ func (s *Service) DecideVia(ctx context.Context, id, approverID, approverName st
 	}
 	if req.RequesterID == approverID || (via != nil && req.RequesterID == via.ID) {
 		return nil, ErrSelfApproval
+	}
+	if via.issued(req.RequesterID) {
+		return nil, ErrOnBehalfIssuer
 	}
 	switch req.Status {
 	case StatusPending:
@@ -298,12 +309,35 @@ func (s *Service) DecideVia(ctx context.Context, id, approverID, approverName st
 		if db.RowsAffected(res) == 0 {
 			return ErrNotPending
 		}
+		if in.Approve && req.OneVotePerServiceAccount {
+			return checkAccountVotes(ctx, tx, id, approverID, via)
+		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, id)
+}
+
+// checkAccountVotes refuses an approval when the service principal behind it already stands behind
+// another one on the request, carried for a person or cast as itself. It runs after the update of the
+// request row, whose lock makes two concurrent votes take turns, so the later one sees the earlier.
+func checkAccountVotes(ctx context.Context, tx *sql.Tx, requestID, approverID string, via *Via) error {
+	account := approverID
+	if via != nil {
+		account = via.ID
+	}
+	var n int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM approval_decisions
+		WHERE request_id = ? AND decision = 'approve' AND approver_id <> ? AND (via_id = ? OR approver_id = ?)`,
+		requestID, approverID, account, account).Scan(&n); err != nil {
+		return fmt.Errorf("counting votes of the service account: %w", err)
+	}
+	if n > 0 {
+		return ErrAccountVoteLimit
+	}
+	return nil
 }
 
 // Cancel withdraws the requester's own open request.

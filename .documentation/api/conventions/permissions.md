@@ -143,6 +143,7 @@ returns the same list at runtime, with any keys plugins have added.
 | `logs.view` | environment | View container and workload logs |
 | `api_keys.view` | account | List API keys and their grants |
 | `api_keys.manage` | account | Create, edit, revoke API keys |
+| `api_keys.workload.manage` | global | Create, edit and delete the workload identity trust policies that let CI jobs exchange an OIDC token for a short-lived API key |
 | `groups.view` | global | List groups and memberships |
 | `groups.manage` | global | Create, edit, remove groups |
 | `roles.view` | global | List roles and permissions |

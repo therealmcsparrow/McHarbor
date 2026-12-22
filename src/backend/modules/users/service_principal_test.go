@@ -5,6 +5,7 @@ package users
 
 import (
 	"context"
+	"errors"
 	"testing"
 )
 
@@ -56,5 +57,25 @@ func TestCreateServicePrincipal(t *testing.T) {
 		if item.Kind != want {
 			t.Fatalf("user %s lists as kind %q, want %q", item.Username, item.Kind, want)
 		}
+	}
+}
+
+// TestWorkloadPrincipalRolesAreNotEditable: a workload identity principal's roles are the trust
+// policy's grant; editing them in the users module would widen every key the policy mints.
+func TestWorkloadPrincipalRolesAreNotEditable(t *testing.T) {
+	ctx := context.Background()
+	database, svc := openGovernanceDB(t)
+	if _, err := database.Exec(
+		`INSERT INTO users (id, username, password_hash, is_active, principal_kind, auth_provider) VALUES ('wl-1', 'workload-p1', '', 1, 'service', 'workload')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.AssignRole(ctx, "wl-1", AssignRoleInput{RoleID: "role_viewer"}); !errors.Is(err, ErrWorkloadPrincipalRoles) {
+		t.Fatalf("assigning a role to a workload principal: %v, want ErrWorkloadPrincipalRoles", err)
+	}
+	if _, err := svc.UnassignRole(ctx, "wl-1", "any"); !errors.Is(err, ErrWorkloadPrincipalRoles) {
+		t.Fatalf("removing a role from a workload principal: %v, want ErrWorkloadPrincipalRoles", err)
+	}
+	if err := svc.AssignRole(ctx, "u1", AssignRoleInput{RoleID: "role_viewer"}); err != nil {
+		t.Fatalf("an ordinary user's roles must stay editable: %v", err)
 	}
 }

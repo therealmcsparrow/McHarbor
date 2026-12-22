@@ -24,17 +24,15 @@ var hostReservedCLINames = []string{
 	"group", "groups", "help", "host", "identity", "image", "images", "import",
 	"leakscan", "link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
 	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scan", "scim", "secret", "secrets",
-	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tls", "tui", "ui",
+	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tls", "token", "tui", "ui",
 	"user", "users", "version", "volume", "volumes", "whoami", "widgets",
 }
 
 // pendingHostReservation lists core command names the host list has not reserved yet, with
 // why. Reserving one means editing core/pluginruntime/cli_reserved.go, which is plugin-linked
 // and so waits for a full plugin rebuild release. Safe meanwhile because the plugin CLI
-// contract is not built, so no plugin can register a top-level command.
-var pendingHostReservation = map[string]string{
-	"token": "reserve in core/pluginruntime/cli_reserved.go in the scheduled full plugin-rebuild release; see .references/todo/2026-12-18-0815-oidc-workload-identity.md",
-}
+// contract is not built, so no plugin can register a top-level command. Empty is the goal.
+var pendingHostReservation = map[string]string{}
 
 // TestPendingHostReservationIsCleanedUp fails once a pending name is also in the host list, so
 // the entry is removed when the reservation lands.

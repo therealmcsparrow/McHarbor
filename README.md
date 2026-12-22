@@ -117,10 +117,10 @@ McHarbor is built for the work that happens after deployment.
 
 ## What's New in 2026.12.03
 
-McHarbor 2026.12.03 adds alert acknowledgement with its own permission, API keys for service principals, and approvals decided on behalf of a person. The full list is in [CHANGELOG.md](CHANGELOG.md).
+McHarbor 2026.12.03 adds alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a person. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 - **Acknowledge alerts without managing them**: The new `alerts.acknowledge` permission lets a phone, an integration or an on-call role acknowledge a firing alert without editing, testing or deleting rules. On upgrade every role, preset and API key that held `alerts.manage` also holds it.
-- **API keys for service principals**: An admin with `users.manage` and `api_keys.manage` creates, lists and revokes a service principal's keys from its page in Security → Users, so an outside system can act as it.
+- **OIDC workload identity for CI**: A GitHub Actions or GitLab job trades its own OIDC token for a key that lives at most 60 minutes, so no API key is stored in CI. Trust policies under Security → API keys → Workload identity name the issuer, the repository or project, and what the key may do; run `mcharbor token exchange --oidc-from-env github` in the job.
 - **Approve for a person**: A service principal can decide an approval on behalf of a named user with `onBehalfOf`. McHarbor checks the person, the principal and the key together, refuses the requester and a second vote, and shows the decision as "via" the principal. Home Assistant can approve from a phone this way.
 - **Leak scan**: Security → Leak scan finds a vault secret's value pasted into a stack variable or compose file, set in a container's environment, or printed in a container or build log, by matching keyed fingerprints; no value and no surrounding text is ever stored. Acknowledge a finding with a reason or replace a pasted variable with a vault reference; `mcharbor leakscan findings` from a terminal.
 - **Two-person reveal and per-secret policy**: A secret's **Policy** tab (Security → Secrets) can make it two-person (each reveal approved first by someone else holding `secrets.approve_reveal`), never revealable, linkable only by named roles or users, or blocked for new use after its expiry date. A policy only narrows what roles allow, and loosening a protected one needs a second person.

@@ -53,7 +53,7 @@ func (s *Service) WithEncryption(enc *encryption.Service) *Service {
 
 const selectKey = `SELECT ak.id, ak.user_id, u.username, ak.name, ak.key_prefix, ak.scopes,
         ak.expires_at, ak.last_used_at, ak.is_active, ak.created_at, ak.updated_at,
-        ak.allowed_cidrs, ak.parent_id, ak.ephemeral, ak.require_signed
+        ak.allowed_cidrs, ak.parent_id, ak.ephemeral, ak.require_signed, COALESCE(u.principal_kind, 'user')
    FROM api_keys ak
   INNER JOIN users u ON u.id = ak.user_id`
 
@@ -124,6 +124,12 @@ func (s *Service) Get(ctx context.Context, id string) (*APIKey, error) {
 // Create generates a new API key and returns it with the plaintext key.
 // The caller must have run ValidateGrants first.
 func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKeyInput) (*CreateAPIKeyResult, error) {
+	return s.createKey(ctx, userID, input, nil)
+}
+
+// createKey mints one key; prepare, when set, runs first in the same transaction and may complete
+// the row or refuse the mint, so its check and the insert cannot be separated.
+func (s *Service) createKey(ctx context.Context, userID string, input *CreateAPIKeyInput, prepare func(*sql.Tx, *keyRow) error) (*CreateAPIKeyResult, error) {
 	cidrs, err := NormalizeCIDRs(input.AllowedCIDRs)
 	if err != nil {
 		return nil, err
@@ -148,6 +154,11 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 		row.requireSigned = true
 	}
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
+		if prepare != nil {
+			if err := prepare(tx, &row); err != nil {
+				return err
+			}
+		}
 		if err := insertKeyRow(ctx, tx, &row); err != nil {
 			return err
 		}
@@ -194,7 +205,12 @@ type keyRow struct {
 	// requireSigned and sealedSecret are set together: the flag and its encrypted secret.
 	requireSigned bool
 	sealedSecret  string
-	now           string
+	// workloadPolicyID names the trust policy that minted the key from a CI token.
+	workloadPolicyID string
+	// onBehalfGrantID binds an on-behalf key to the grant it was minted under, and mintedBy names
+	// the admin who minted it. Rotate and exchange leave both empty, so no copy is ever vouched for.
+	onBehalfGrantID, mintedBy string
+	now                       string
 }
 
 // insertKeyRow is the one INSERT every way of minting a key goes through, so a new column
@@ -220,12 +236,24 @@ func insertKeyRow(ctx context.Context, tx *sql.Tx, k *keyRow) error {
 	if k.requireSigned {
 		requireSigned = 1
 	}
+	var policy any
+	if k.workloadPolicyID != "" {
+		policy = k.workloadPolicyID
+	}
+	var grant, minter any
+	if k.onBehalfGrantID != "" {
+		grant = k.onBehalfGrantID
+	}
+	if k.mintedBy != "" {
+		minter = k.mintedBy
+	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active,
-		                       allowed_cidrs, parent_id, ephemeral, require_signed, signing_secret, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
+		                       allowed_cidrs, parent_id, ephemeral, workload_policy_id, on_behalf_grant_id, minted_by,
+		                       require_signed, signing_secret, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		k.id, k.userID, k.name, k.hash, k.display, string(scopesJSON), k.expiresAt,
-		string(cidrsJSON), parent, ephemeral, requireSigned, k.sealedSecret, k.now, k.now,
+		string(cidrsJSON), parent, ephemeral, policy, grant, minter, requireSigned, k.sealedSecret, k.now, k.now,
 	); err != nil {
 		return fmt.Errorf("inserting api key: %w", err)
 	}
@@ -743,14 +771,15 @@ type scannable interface {
 
 func scanKey(s scannable) (*APIKey, error) {
 	var k APIKey
-	var scopesJSON, cidrsJSON string
+	var scopesJSON, cidrsJSON, ownerKind string
 	var expiresAt, lastUsedAt, parentID sql.NullString
 
 	if err := s.Scan(&k.ID, &k.UserID, &k.Username, &k.Name, &k.KeyPrefix, &scopesJSON,
 		&expiresAt, &lastUsedAt, &k.IsActive, &k.CreatedAt, &k.UpdatedAt,
-		&cidrsJSON, &parentID, &k.Ephemeral, &k.RequireSignedRequests); err != nil {
+		&cidrsJSON, &parentID, &k.Ephemeral, &k.RequireSignedRequests, &ownerKind); err != nil {
 		return nil, err
 	}
+	k.ServicePrincipal = ownerKind == rbac.PrincipalKindService
 
 	if err := json.Unmarshal([]byte(scopesJSON), &k.Scopes); err != nil || k.Scopes == nil {
 		k.Scopes = []string{}

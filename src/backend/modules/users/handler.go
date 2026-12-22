@@ -521,7 +521,10 @@ func (h *Handler) HandleAssignRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.AssignRole(r.Context(), userID, input); err != nil {
+	if err := h.service.AssignRole(r.Context(), userID, input); errors.Is(err, ErrWorkloadPrincipalRoles) {
+		response.ConflictCode(w, r, ErrUserWorkloadPrincipalRoles)
+		return
+	} else if err != nil {
 		h.app.Logger.Error("users: assign role error", "error", err, "userId", userID)
 		response.InternalErrorCause(w, r, ErrUserRoleAssignFailed, err)
 		return
@@ -572,6 +575,10 @@ func (h *Handler) HandleUnassignRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	scopeDesc, err := h.service.UnassignRole(r.Context(), userID, assignmentID)
+	if errors.Is(err, ErrWorkloadPrincipalRoles) {
+		response.ConflictCode(w, r, ErrUserWorkloadPrincipalRoles)
+		return
+	}
 	if errors.Is(err, ErrRoleAssignmentNotFound) {
 		response.NotFoundCode(w, r, i18n.ErrNotFound)
 		return

@@ -6,7 +6,6 @@ package apikeys
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -19,7 +18,6 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/apispec"
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
-	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 )
@@ -35,6 +33,18 @@ type principalFixture struct {
 }
 
 func newPrincipalFixture(t *testing.T) *principalFixture {
+	t.Helper()
+	return buildPrincipalFixture(t, false)
+}
+
+// newPrincipalFixtureWithAuth is newPrincipalFixture with the real auth service, so the step-up
+// gate runs, and an X-Key header that makes the request an API key of adm-both.
+func newPrincipalFixtureWithAuth(t *testing.T) *principalFixture {
+	t.Helper()
+	return buildPrincipalFixture(t, true)
+}
+
+func buildPrincipalFixture(t *testing.T, withAuth bool) *principalFixture {
 	t.Helper()
 	database := openMigratedAPIKeysDB(t)
 	exec := func(query string, args ...any) {
@@ -69,11 +79,17 @@ func newPrincipalFixture(t *testing.T) *principalFixture {
 		AuditLog:    audit.NewLogger(database, "test-secret"),
 		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
+	if withAuth {
+		app.AuthService = auth.NewService(database)
+	}
 	mux := chi.NewRouter()
 	mux.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id := r.Header.Get("X-User")
 			ctx := context.WithValue(r.Context(), auth.UserContextKey, &auth.User{ID: id, Username: id})
+			if key := r.Header.Get("X-Key"); key != "" {
+				ctx = rbac.WithAPIKey(ctx, &rbac.APIKeyPrincipal{KeyID: key, RoleIDs: []string{"r-both", "r-appr-adm"}})
+			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	})
@@ -91,6 +107,20 @@ func (f *principalFixture) do(method, path, caller, body string) *httptest.Respo
 	return rec
 }
 
+// grantDecide gives user approvals.decide globally, which issuing on-behalf keys needs.
+func (f *principalFixture) grantDecide(t *testing.T, user string) {
+	t.Helper()
+	for _, stmt := range []string{
+		`INSERT INTO roles (id, name, permissions) VALUES ('r-appr-adm', 'r-appr-adm', '["approvals.decide"]')`,
+		`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('ur-appr-adm', '` + user + `', 'r-appr-adm', NULL)`,
+	} {
+		if _, err := f.db.Exec(stmt); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+	f.svc.InvalidateCache(user)
+}
+
 func (f *principalFixture) keyCount(t *testing.T, userID string) int {
 	t.Helper()
 	var n int
@@ -104,6 +134,7 @@ const svcKeyBody = `{"name":"home-assistant","roleIds":["r-svc"]}`
 
 func TestPrincipalKeyRefusesPerson(t *testing.T) {
 	f := newPrincipalFixture(t)
+	f.grantDecide(t, "adm-both")
 
 	rec := f.do(http.MethodPost, "/api/users/per-1/api-keys", "adm-both", `{"name":"x","scopes":["containers.view"]}`)
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), string(ErrAPIKeyPrincipalNotService)) {
@@ -128,6 +159,7 @@ func TestPrincipalKeyRefusesPerson(t *testing.T) {
 
 func TestPrincipalKeyNeedsBothPerms(t *testing.T) {
 	f := newPrincipalFixture(t)
+	f.grantDecide(t, "adm-both")
 
 	for _, caller := range []string{"adm-users", "adm-keys", "per-1"} {
 		for _, call := range []struct{ method, path, body string }{
@@ -145,17 +177,11 @@ func TestPrincipalKeyNeedsBothPerms(t *testing.T) {
 	}
 
 	rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-both", svcKeyBody)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("both permissions: %d %s, want 201", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusGone || !strings.Contains(rec.Body.String(), string(ErrAPIKeyPrincipalKeysRetired)) {
+		t.Fatalf("both permissions: %d %s, want 410 %s", rec.Code, rec.Body.String(), ErrAPIKeyPrincipalKeysRetired)
 	}
-	var env struct {
-		Data CreateAPIKeyResult `json:"data"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil || !strings.HasPrefix(env.Data.Key, keyPrefix) || env.Data.UserID != "svc-1" {
-		t.Fatalf("response %s: owner/key not as expected (%v)", rec.Body.String(), err)
-	}
-	if n := f.keyCount(t, "svc-1"); n != 1 {
-		t.Fatalf("keys for svc-1 = %d, want 1", n)
+	if n := f.keyCount(t, "svc-1"); n != 0 {
+		t.Fatalf("keys for svc-1 = %d, want none: such a key could never authenticate", n)
 	}
 }
 
@@ -205,71 +231,29 @@ func TestPrincipalKeyIgnoresAnABACAllowPolicy(t *testing.T) {
 	}
 }
 
-func TestPrincipalKeyCannotExceedRoles(t *testing.T) {
+// TestPrincipalKeyCreationIsRetired: the Bearer check refuses every service-principal key a trust
+// policy did not mint, so the route mints nothing, whatever the caller holds or asks for, and
+// writes no created row; a person and an unknown account keep their own answers.
+func TestPrincipalKeyCreationIsRetired(t *testing.T) {
 	f := newPrincipalFixture(t)
-
-	// adm-wild holds everything, so only the principal's own roles can be the bound.
-	for _, body := range []string{
-		`{"name":"x","scopes":["containers.manage"]}`,
-		`{"name":"x","scopes":["*"]}`,
-		`{"name":"x","roleIds":["r-both"]}`,
-		`{"name":"x","roleIds":["r-wild"]}`,
-	} {
+	for _, body := range []string{svcKeyBody, `{"name":"x","scopes":["*"]}`, `{}`, `not json`} {
 		rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-wild", body)
-		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), string(i18n.ErrAPIKeyGrantExceedsCaller)) {
-			t.Errorf("%s: %d %s, want 400 %s", body, rec.Code, rec.Body.String(), i18n.ErrAPIKeyGrantExceedsCaller)
+		if rec.Code != http.StatusGone || !strings.Contains(rec.Body.String(), string(ErrAPIKeyPrincipalKeysRetired)) {
+			t.Errorf("%s: %d %s, want 410 %s", body, rec.Code, rec.Body.String(), ErrAPIKeyPrincipalKeysRetired)
 		}
 	}
 	if n := f.keyCount(t, "svc-1"); n != 0 {
-		t.Fatalf("an over-broad request minted %d keys", n)
+		t.Fatalf("the retired route minted %d keys", n)
 	}
-	if rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-wild", `{"name":"x"}`); rec.Code != http.StatusBadRequest {
-		t.Fatalf("no grants: %d, want 400", rec.Code)
-	}
-	if rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-wild", `{"scopes":["containers.view"]}`); rec.Code != http.StatusBadRequest {
-		t.Fatalf("no name: %d, want 400", rec.Code)
-	}
-	if rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-wild", `{"name":"ok","scopes":["containers.view"]}`); rec.Code != http.StatusCreated {
-		t.Fatalf("within the principal's roles: %d %s, want 201", rec.Code, rec.Body.String())
-	}
-}
-
-func TestPrincipalKeyAudited(t *testing.T) {
-	f := newPrincipalFixture(t)
-
-	rec := f.do(http.MethodPost, "/api/users/svc-1/api-keys", "adm-both", svcKeyBody)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
-	}
-	var env struct {
-		Data CreateAPIKeyResult `json:"data"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil {
-		t.Fatal(err)
-	}
-
-	var severity, actor, entityType, entityID, details string
-	err := f.db.QueryRow(`SELECT severity, COALESCE(user_id, ''), COALESCE(entity_type, ''), COALESCE(entity_id, ''), COALESCE(details, '')
-		FROM audit_logs WHERE action = 'api_key.created_for_principal'`).Scan(&severity, &actor, &entityType, &entityID, &details)
-	if err != nil {
-		t.Fatalf("no api_key.created_for_principal row: %v", err)
-	}
-	if severity != "warning" || actor != "adm-both" || entityType != "api_key" || entityID != env.Data.ID {
-		t.Fatalf("audit row = %q actor=%q %q/%q", severity, actor, entityType, entityID)
-	}
-	if !strings.Contains(details, "target_user_id=svc-1") {
-		t.Fatalf("details %q do not name the target principal", details)
-	}
-	var leaked int
-	if err := f.db.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE details LIKE ? OR entity_name LIKE ?`,
-		"%"+env.Data.Key+"%", "%"+env.Data.Key+"%").Scan(&leaked); err != nil || leaked != 0 {
-		t.Fatalf("the secret reached the audit log (%d rows, %v)", leaked, err)
-	}
-	// A refused call leaves no created row behind.
-	f.do(http.MethodPost, "/api/users/per-1/api-keys", "adm-both", svcKeyBody)
 	var n int
-	if err := f.db.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'api_key.created_for_principal'`).Scan(&n); err != nil || n != 1 {
-		t.Fatalf("created_for_principal rows = %d, want 1 (%v)", n, err)
+	if err := f.db.QueryRow(`SELECT COUNT(*) FROM audit_logs WHERE action = 'api_key.created_for_principal'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("created_for_principal rows = %d (%v), want 0", n, err)
+	}
+	if rec := f.do(http.MethodPost, "/api/users/per-1/api-keys", "adm-wild", svcKeyBody); rec.Code != http.StatusBadRequest {
+		t.Fatalf("a person: %d, want 400", rec.Code)
+	}
+	if rec := f.do(http.MethodPost, "/api/users/nobody/api-keys", "adm-wild", svcKeyBody); rec.Code != http.StatusNotFound {
+		t.Fatalf("an unknown account: %d, want 404", rec.Code)
 	}
 }
 

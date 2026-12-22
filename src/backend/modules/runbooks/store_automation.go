@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/therealmcsparrow/mcharbor/core/auth"
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
 )
 
@@ -38,14 +39,14 @@ func (s *Store) SetAutomation(ctx context.Context, id string, in AutomationInput
 	return nil
 }
 
-// ServicePrincipal returns one service principal. A person's id reads as not
-// found, which is what keeps automation from ever acting as a human.
+// ServicePrincipal returns one service principal. A person's id, and a workload identity
+// principal's, reads as not found: automation never acts as a human or borrows a CI grant.
 func (s *Store) ServicePrincipal(ctx context.Context, id string) (*ServicePrincipal, error) {
 	var p ServicePrincipal
 	var active bool
 	err := s.DB.QueryRowContext(ctx,
 		`SELECT id, username, COALESCE(display_name, ''), is_active FROM users
-		 WHERE id = ? AND principal_kind = ?`, id, principalKindService).Scan(&p.ID, &p.Username, &p.DisplayName, &active)
+		 WHERE id = ? AND principal_kind = ? AND COALESCE(auth_provider, '') <> ?`, id, principalKindService, auth.AuthProviderWorkload).Scan(&p.ID, &p.Username, &p.DisplayName, &active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -56,11 +57,12 @@ func (s *Store) ServicePrincipal(ctx context.Context, id string) (*ServicePrinci
 	return &p, nil
 }
 
-// ServicePrincipals lists every service principal for the automation picker.
+// ServicePrincipals lists every service principal for the automation picker, workload identity
+// principals excepted.
 func (s *Store) ServicePrincipals(ctx context.Context) ([]ServicePrincipal, error) {
 	rows, err := s.DB.QueryContext(ctx,
 		`SELECT id, username, COALESCE(display_name, ''), is_active FROM users
-		 WHERE principal_kind = ? ORDER BY username ASC LIMIT 1000`, principalKindService)
+		 WHERE principal_kind = ? AND COALESCE(auth_provider, '') <> ? ORDER BY username ASC LIMIT 1000`, principalKindService, auth.AuthProviderWorkload)
 	if err != nil {
 		return nil, fmt.Errorf("listing service principals: %w", err)
 	}

@@ -1,6 +1,6 @@
 ## mcharbor token exchange
 
-Trade the current API key for a short-lived, narrower one and print it
+Trade the current API key, or a CI job's OIDC token, for a short-lived key and print it
 
 ### Synopsis
 
@@ -9,6 +9,8 @@ exchange calls the server with the key in MCHARBOR_API_KEY (or the current conte
 A parent that requires signed requests (MCHARBOR_SIGNING_SECRET set) mints a child with a signing secret of its own; --signing-secret-file writes it to a new file readable only by you, and is required in that case.
 
 In CI: export MCHARBOR_API_KEY="$(mcharbor token exchange --ttl 15m --scope stacks.manage)"
+
+With --oidc-token-file or --oidc-from-env github|gitlab it needs no key at all: it sends the CI system's OIDC token to POST /api/auth/workload/exchange, and a workload identity trust policy on the server decides what the key may do (Settings, API keys, Workload identity). --ttl then shortens the policy's lifetime; the narrowing flags do not apply.
 
 ```
 mcharbor token exchange [flags]

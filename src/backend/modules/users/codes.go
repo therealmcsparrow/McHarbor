@@ -236,8 +236,21 @@ var usersMessages = i18n.Messages{
 	},
 }
 
+// ErrUserWorkloadPrincipalRoles refuses a role change on a workload identity principal.
+const ErrUserWorkloadPrincipalRoles i18n.MsgCode = "err.user_role.workload_principal"
+
+// workloadMessages holds the six translations of the code above.
+var workloadMessages = i18n.Messages{
+	i18n.EN: {ErrUserWorkloadPrincipalRoles: "This account belongs to a workload identity trust policy; change its roles by editing the policy under Security → API keys"},
+	i18n.NL: {ErrUserWorkloadPrincipalRoles: "Dit account hoort bij een vertrouwensbeleid voor workload-identiteit; wijzig de rollen door het beleid te bewerken onder Beveiliging → API-sleutels"},
+	i18n.DE: {ErrUserWorkloadPrincipalRoles: "Dieses Konto gehört zu einer Vertrauensrichtlinie für Workload-Identität; ändern Sie seine Rollen, indem Sie die Richtlinie unter Sicherheit → API-Schlüssel bearbeiten"},
+	i18n.ES: {ErrUserWorkloadPrincipalRoles: "Esta cuenta pertenece a una política de confianza de identidad de carga de trabajo; cambie sus roles editando la política en Seguridad → Claves API"},
+	i18n.FR: {ErrUserWorkloadPrincipalRoles: "Ce compte appartient à une politique de confiance d'identité de charge de travail ; modifiez ses rôles en éditant la politique sous Sécurité → Clés API"},
+	i18n.PT: {ErrUserWorkloadPrincipalRoles: "Esta conta pertence a uma política de confiança de identidade de carga de trabalho; altere as funções editando a política em Segurança → Chaves API"},
+}
+
 func init() {
-	if err := i18n.ModuleMessages.RegisterModule("users", usersMessages); err != nil {
+	if err := i18n.ModuleMessages.RegisterModule("users", usersMessages, workloadMessages); err != nil {
 		panic(err) // panic-ok: a code two owners claim, or one missing a language, must abort start-up
 	}
 }

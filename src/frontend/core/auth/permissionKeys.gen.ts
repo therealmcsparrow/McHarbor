@@ -81,6 +81,7 @@ export const PERM = {
   AI_ASSISTANT_MCP: 'ai_assistant.mcp',
   ALERTS_ACKNOWLEDGE: 'alerts.acknowledge',
   API_KEYS_VIEW: 'api_keys.view',
+  API_KEYS_WORKLOAD_MANAGE: 'api_keys.workload.manage',
   APPROVALS_VIEW: 'approvals.view',
   APPROVALS_MANAGE: 'approvals.manage',
   APPROVALS_DECIDE: 'approvals.decide',

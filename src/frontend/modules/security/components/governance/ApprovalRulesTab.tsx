@@ -69,6 +69,11 @@ export function ApprovalRulesTab() {
                   environment: envName(rule.environmentId),
                 })}
               </TypographyText>
+              {rule.requiredApprovers > 1 && !rule.oneVotePerServiceAccount && (
+                <TypographyText size="xs" className="text-warning">
+                  {t('governance.rules.manyVotesPerAccount')}
+                </TypographyText>
+              )}
               {rule.description && <TypographyText size="xs">{rule.description}</TypographyText>}
             </div>
             <div className="flex gap-2">

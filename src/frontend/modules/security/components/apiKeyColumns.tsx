@@ -31,8 +31,13 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
   const { t } = useTranslation('security');
   const optionalColumns = useAPIKeyOptionalColumns();
 
-  return useMemo<ColumnDef<APIKey, unknown>[]>(
-    () => [
+  return useMemo<ColumnDef<APIKey, unknown>[]>(() => {
+    // Why a key cannot be edited or rotated; undefined for an ordinary key.
+    const lockedHint = (key: APIKey) => {
+      if (key.ephemeral) return t('apiKeys.ephemeralHint');
+      return key.servicePrincipal ? t('apiKeys.principalKeyHint') : undefined;
+    };
+    return [
       {
         id: 'name',
         accessorFn: (key) => key.name,
@@ -171,8 +176,8 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
                   size="icon-sm"
                   onClick={() => onEdit(row.original)}
                   aria-label={t('apiKeys.editKey')}
-                  disabled={row.original.ephemeral}
-                  title={row.original.ephemeral ? t('apiKeys.ephemeralHint') : undefined}
+                  disabled={row.original.ephemeral || row.original.servicePrincipal}
+                  title={lockedHint(row.original)}
                 >
                   <IconPencil className="size-3.5" />
                 </Button>
@@ -182,8 +187,8 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
                   size="icon-sm"
                   onClick={() => onRotate(row.original)}
                   aria-label={t('governance.apiKeys.rotate')}
-                  disabled={row.original.ephemeral}
-                  title={row.original.ephemeral ? t('apiKeys.ephemeralHint') : undefined}
+                  disabled={row.original.ephemeral || row.original.servicePrincipal}
+                  title={lockedHint(row.original)}
                 >
                   <IconRefresh className="size-3.5" />
                 </Button>
@@ -211,7 +216,6 @@ export function useAPIKeyColumns({ onView, onEdit, onRevoke, onDelete, onRotate 
           </div>
         ),
       },
-    ],
-    [t, optionalColumns, onView, onEdit, onRevoke, onDelete, onRotate],
-  );
+    ];
+  }, [t, optionalColumns, onView, onEdit, onRevoke, onDelete, onRotate]);
 }
