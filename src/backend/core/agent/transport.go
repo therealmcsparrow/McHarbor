@@ -823,6 +823,7 @@ type AgentTransport struct {
 	hostOSInfoWaiters  map[string]chan *WSMessage
 	hostUpdateWaiters  map[string]chan *WSMessage
 	hostServiceWaiters map[string]chan *WSMessage
+	tokenRotateWaiters map[string]chan *WSMessage
 	// sealedStorageWaiters serves sealed_storage_setup and sealed_storage_status replies.
 	sealedStorageWaiters map[string]chan *WSMessage
 	hostLinkWaiters      map[string]chan *WSMessage
@@ -871,6 +872,7 @@ func NewAgentTransport(conn *AgentConnection, db *sql.DB, logger *slog.Logger, o
 		hostOSInfoWaiters:    make(map[string]chan *WSMessage),
 		hostUpdateWaiters:    make(map[string]chan *WSMessage),
 		hostServiceWaiters:   make(map[string]chan *WSMessage),
+		tokenRotateWaiters:   make(map[string]chan *WSMessage),
 		sealedStorageWaiters: make(map[string]chan *WSMessage),
 		hostLinkWaiters:      make(map[string]chan *WSMessage),
 		hostTerminalWaiters:  make(map[string]chan *WSMessage),
@@ -2105,6 +2107,9 @@ func (t *AgentTransport) ReadLoopContext(ctx context.Context) (loopErr error) {
 					t.logger.Warn("agent host service response dropped", "id", msg.ID)
 				}
 			}
+
+		case MsgTokenRotateResponse:
+			t.deliverTokenRotate(&msg)
 
 		case MsgSealedStorageSetupResult, MsgSealedStorageStatusResult:
 			if msg.SealedStorage == nil {

@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 19:58 — McHarbor 2026.12.03 — Agent token rotation
+
+### Changed
+- `agents/token/README.md`, `agents/README.md`, `agents/operations/README.md`, `api/endpoints/environments.md` — rotating the token of a connected agent from McHarbor.
+- `cli/reference/mcharbor_agent_rotate-token.md` — new command.
+
 ## 2026-12-22 19:48 — McHarbor 2026.12.03 — Single categories from a sealed export
 
 ### Changed

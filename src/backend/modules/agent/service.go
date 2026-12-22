@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	coreagent "github.com/therealmcsparrow/mcharbor/core/agent"
@@ -45,6 +46,9 @@ type Service struct {
 	// to pin the agent to this host's certificate instead of telling it to
 	// skip verification.
 	dataDir string
+	// rotating holds the environments whose token is being rotated by this node, the only one the agent
+	// is connected to.
+	rotating sync.Map
 }
 
 // NewService creates a new agent service.
@@ -72,6 +76,13 @@ func (s *Service) GenerateAgentToken() (string, error) {
 // A token fingerprinted before the key ring loaded is found by its raw-master
 // digest, verified the same way, and moved to the ring digest on this handshake.
 func (s *Service) ValidateAgentToken(ctx context.Context, token string) (string, error) {
+	// A rotated token the agent stored but whose answer was lost: signing in with it completes the change.
+	if envID, ok, err := s.promotePendingToken(ctx, token); err != nil {
+		return "", err
+	} else if ok {
+		slog.Info("agent token rotation completed at sign-in", "env_id", envID)
+		return envID, nil
+	}
 	if s.enc.Sealed() {
 		return s.validateSealed(ctx, token)
 	}
@@ -79,6 +90,7 @@ func (s *Service) ValidateAgentToken(ctx context.Context, token string) (string,
 	if err != nil {
 		return envID, err
 	}
+	s.dropAbandonedTokens(ctx, envID)
 	var fingerprint string
 	if err := s.db.QueryRowContext(ctx, `SELECT agent_token_hash FROM environments WHERE id = ?`, envID).Scan(&fingerprint); err != nil {
 		slog.Warn("reading an agent token fingerprint failed", "env_id", envID, "error", err)
@@ -333,6 +345,11 @@ func (s *Service) RegenerateToken(ctx context.Context, envID string) (string, er
 	tokenHash, err := s.enc.StableHashChecked(token)
 	if err != nil {
 		return "", fmt.Errorf("fingerprinting agent token: %w", err)
+	}
+
+	// A pending rotation would stay a second key beside the one made here.
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM agent_token_rotations WHERE environment_id = ?`, envID); err != nil {
+		return "", fmt.Errorf("clearing pending agent tokens: %w", err)
 	}
 
 	now := time.Now().UTC().Format(time.RFC3339)

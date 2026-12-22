@@ -34,6 +34,8 @@ func logTokenSource(logger *slog.Logger, res resolvedToken) {
 		logger.Warn("MCHARBOR_AGENT_TOKEN in the environment is deprecated: the token is sealed after the next successful " +
 			"connection, after which the variable can be removed. Prefer MCHARBOR_AGENT_TOKEN_FILE, a mcharbor_agent_token " +
 			"secret, or a systemd credential")
+	case res.FileStale != "":
+		logger.Info("McHarbor rotated the agent token, so the sealed token is used instead of the older one still configured", "configured", res.FileStale)
 	case res.EnvStale:
 		logger.Warn("MCHARBOR_AGENT_TOKEN holds a token the seal has replaced, so the sealed token is used; remove the variable "+
 			"from the agent's unit, compose file or docker run command", "source", res.Source)

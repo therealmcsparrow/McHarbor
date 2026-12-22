@@ -37,5 +37,6 @@ mcharbor agent [flags]
 * [mcharbor agent probe](mcharbor_agent_probe.md)	 - Report what a host has for an agent over SSH, changing nothing
 * [mcharbor agent releases](mcharbor_agent_releases.md)	 - Agent releases stored in McHarbor, which every install and update is served from
 * [mcharbor agent return](mcharbor_agent_return.md)	 - Return an agent from a prerelease to stable and pin it
+* [mcharbor agent rotate-token](mcharbor_agent_rotate-token.md)	 - Give a connected agent a new token over its own connection
 * [mcharbor agent unpin](mcharbor_agent_unpin.md)	 - Release an agent's pin so updates reach it again
 

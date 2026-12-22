@@ -238,6 +238,8 @@
     "never": "Nie",
     "agentInfo": "Agent-Info",
     "regenerateToken": "Token neu generieren",
+    "rotateToken": "Token wechseln",
+    "rotateTokenHelp": "Gibt dem verbundenen Agenten selbst ein neues Token. Das alte funktioniert, bis der Agent das neue gespeichert hat.",
     "hostname": "Hostname",
     "hostIp": "Host-IP",
     "os": "Betriebssystem",
@@ -857,6 +859,7 @@
         "persist": "Ergebnis speichern"
       }
     },
+    "agentTokenRotated": "Agent-Token gewechselt",
     "tokenRegenerated": "Token neu generiert — jetzt kopieren",
     "agentDeployed": "Agent-Bereitstellung gestartet",
     "agentDeployFailed": "Agent-Bereitstellung fehlgeschlagen",

@@ -33,7 +33,7 @@ var NeverExported = map[string]bool{
 	"mfa_login_challenges": true, "oidc_states": true, "saml_requests": true,
 	"password_reset_tokens": true, "device_codes": true, "storage_location_oauth_states": true,
 	"seal_node_state": true, "seal_share_sessions": true, "seal_share_submissions": true,
-	"install_tokens": true, "cluster_instances": true, "plugin_packages": true, "plugin_package_chunks": true,
+	"agent_token_rotations": true, "install_tokens": true, "cluster_instances": true, "plugin_packages": true, "plugin_package_chunks": true,
 }
 
 // MetricsTables regenerate on their own and dominate an instance's size, so

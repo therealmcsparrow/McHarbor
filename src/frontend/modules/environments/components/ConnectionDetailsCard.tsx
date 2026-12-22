@@ -2,11 +2,11 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { IconArrowsExchange, IconCloudUpload, IconRefresh, IconX } from '@tabler/icons-react';
+import { IconArrowsExchange, IconCloudUpload, IconKey, IconRefresh, IconX } from '@tabler/icons-react';
 import { StatusBadge, ENVIRONMENT_STATUS } from '@resources/components/ui/StatusBadge';
 import { Button } from '@resources/components/ui/Button';
 import { Spinner } from '@resources/components/ui/Spinner';
-import { useRedeployAgent } from '../hooks/useEnvironmentActions';
+import { useRedeployAgent, useRotateAgentToken } from '../hooks/useEnvironmentActions';
 import { PERM } from '@core/auth/permissionKeys';
 
 type Environment = {
@@ -119,6 +119,7 @@ type AgentInfoCardProps = {
 export function AgentInfoCard({ env, onRegenerateToken, isRegenerating }: AgentInfoCardProps) {
   const { t } = useTranslation('environments');
   const redeploy = useRedeployAgent();
+  const rotate = useRotateAgentToken();
 
   return (
     <div className="mc-glass rounded-lg p-6">
@@ -126,6 +127,17 @@ export function AgentInfoCard({ env, onRegenerateToken, isRegenerating }: AgentI
         <h3 className="text-sm font-medium text-foreground">{t('detail.agentInfo')}</h3>
         <div className="flex items-center gap-2">
           <StatusBadge status={env.agentStatus ?? 'disconnected'} map={ENVIRONMENT_STATUS} />
+          <Button
+            permission={PERM.ENVIRONMENTS_MANAGE}
+            variant="outline"
+            size="sm"
+            onClick={() => rotate.mutate(env.id)}
+            disabled={rotate.isPending || env.agentStatus !== 'connected'}
+            title={t('detail.rotateTokenHelp')}
+          >
+            {rotate.isPending ? <Spinner className="mr-1 h-3.5 w-3.5" /> : <IconKey className="mr-1 h-3.5 w-3.5" />}
+            {t('detail.rotateToken')}
+          </Button>
           <Button
             permission={PERM.ENVIRONMENTS_MANAGE}
             variant="outline"

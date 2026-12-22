@@ -113,6 +113,8 @@ type tokenHost struct {
 	dpapi *dpapiFuncs
 	// canSeal is false where no scheme can protect a seal: see errSealUnsupported.
 	canSeal bool
+	// persistent reports whether what is written to dir survives the agent being recreated; nil means yes.
+	persistent func(dir string) bool
 	// installKind is InstallKindNative or InstallKindContainer, for status output.
 	installKind string
 }
@@ -126,6 +128,7 @@ func newTokenHost() tokenHost {
 		machineID:   func() string { return "" },
 		checkPerms:  runtime.GOOS != "windows",
 		dpapi:       hostDPAPI(),
+		persistent:  func(dir string) bool { return kind != InstallKindContainer || onOwnMount(dir) },
 		canSeal:     runtime.GOOS != "windows" || hostDPAPI() != nil,
 		installKind: kind,
 	}
@@ -281,6 +284,8 @@ type resolvedToken struct {
 	EnvReplacesSeal bool
 	// EnvStale reports that MCHARBOR_AGENT_TOKEN holds a token the seal has since replaced.
 	EnvStale bool
+	// FileStale names the token file or credential whose token the seal has since replaced.
+	FileStale string
 	// Sealable is false where no seal can be written: see errSealUnsupported.
 	Sealable bool
 	// SealErr is why an existing seal could not be opened, when the env token stood in for it.
@@ -297,13 +302,17 @@ func (r resolvedToken) NeedsSeal() bool { return r.Source == tokenSourceEnv && r
 // resolveAgentToken picks the token to authenticate with. Order: MCHARBOR_AGENT_TOKEN_FILE, the
 // /run/secrets file, the systemd credential, the seal, then MCHARBOR_AGENT_TOKEN. A source that is
 // present but unusable is an error rather than a fall-through, so a broken secret never silently
-// hands over to an older token. Against a seal, MCHARBOR_AGENT_TOKEN wins only when it is new to
+// hands over to an older token. A token the seal records as superseded loses to it wherever it comes from:
+// that is what McHarbor rotated. Against a seal, MCHARBOR_AGENT_TOKEN wins only when it is new to
 // the seal: a token the seal records as superseded is stale and loses, any other differing token
 // is a regenerated one pasted into the unit or compose file and is sealed once it authenticates.
 func resolveAgentToken(ctx context.Context, h tokenHost, dataDir string) (resolvedToken, error) {
 	res, found, err := resolveTokenFiles(h)
-	if found || err != nil {
+	if err != nil {
 		return res, err
+	}
+	if found {
+		return res.unlessSuperseded(ctx, h, dataDir), nil
 	}
 	envTok := strings.TrimSpace(h.getenv(agentTokenEnv))
 
@@ -327,6 +336,19 @@ func resolveAgentToken(ctx context.Context, h tokenHost, dataDir string) (resolv
 		res.SealErr = sealErr
 	}
 	return res.fromEnv(envTok)
+}
+
+// unlessSuperseded returns the sealed token instead of r when the seal replaced r's token, so a rotated
+// token wins over the one still in a unit's credential or a secret file. Any other file token wins: an
+// operator put it there. A seal that does not open leaves r, as before.
+func (r resolvedToken) unlessSuperseded(ctx context.Context, h tokenHost, dataDir string) resolvedToken {
+	sealed, info, warnings, err := openTokenSeal(ctx, h, dataDir)
+	if err != nil || !slices.Contains(info.Supersedes, tokenDigest(r.Token)) {
+		return r
+	}
+	r.FileStale = r.Source
+	r.Token, r.Source, r.Path, r.Scheme, r.Warnings = sealed, tokenSourceSealed, filepath.Join(dataDir, tokenSealName), info.Scheme, warnings
+	return r
 }
 
 // resolveUnsealedToken is resolveAgentToken without the seal: what `token seal` seals.

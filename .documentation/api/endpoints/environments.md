@@ -65,6 +65,7 @@ set headers on a handshake. See [Streaming](../conventions/streaming.md).
 | `POST` | `/api/agents/{envId}/install-token` | `environments.manage` | Creates a one-time install token for an agent environment | `{envId}` |
 | `GET` | `/api/agents/{envId}/logs` | `environments.view` | Returns the agent's own log lines replayed from its offline buffer, newest first, paginated | `{envId}` |
 | `POST` | `/api/agents/{envId}/redeploy` | `environments.manage` | Repeats the last deployment from what was remembered: same host, user, method and vault credential | `{envId}` |
+| `POST` | `/api/agents/{envId}/rotate-token` | `environments.manage` | Gives the connected agent a new token over its own connection; the old one works until the agent has stored it | `{envId}` |
 | `POST` | `/api/agents/{envId}/regenerate-token` | `environments.manage` | Creates a new token for an agent environment | `{envId}` |
 | `GET` | `/api/agents/{envId}/status` | — | Returns agent status for a specific environment | `{envId}` |
 | `POST` | `/api/compute/console/ticket` | — | Issues a console ticket | — |

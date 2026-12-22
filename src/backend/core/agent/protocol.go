@@ -115,6 +115,11 @@ const (
 	MsgHostServiceRequest  = "host_service_request"  // Server->Agent: one systemd operation
 	MsgHostServiceResponse = "host_service_response" // Agent->Server: its result
 
+	// Agent token rotation: the agent stores the new token before it answers, and McHarbor accepts both
+	// tokens until then. Needs CapabilityTokenRotate.
+	MsgTokenRotateRequest  = "token_rotate_request"  //nolint:gosec // G101: a message name, not a credential. Server->Agent: store this token
+	MsgTokenRotateResponse = "token_rotate_response" // Agent->Server: stored, or why not
+
 	// Sealed secret storage on the host: set up the TPM-unlocked LUKS2 root the
 	// sealed volumes live under, or report its real state. Native Linux agents
 	// only; any other agent answers with ErrorCode "unsupported".
@@ -597,7 +602,24 @@ type WSMessage struct {
 	Buildx          *BuildxPayload             `json:"buildx,omitempty"`
 	Podman          *PodmanPayload             `json:"podman,omitempty"`
 	DataRoot        *DataRootPayload           `json:"dataRoot,omitempty"`
+	TokenRotate     *TokenRotatePayload        `json:"tokenRotate,omitempty"`
 }
+
+// TokenRotatePayload carries a new agent token to the agent, and its answer back without the token.
+type TokenRotatePayload struct {
+	Token     string `json:"token,omitempty"`
+	Success   bool   `json:"success,omitempty"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// TokenRotatePayload.ErrorCode values. With the first two the agent changed nothing; after "failed" it may
+// have stored the token, so McHarbor keeps accepting both.
+const (
+	TokenRotateErrUnsupported   = "unsupported"
+	TokenRotateErrNotPersistent = "not_persistent"
+	TokenRotateErrFailed        = "failed"
+)
 
 // ComposePayload carries an agent-side docker compose command.
 type ComposePayload struct {
@@ -750,6 +772,8 @@ const (
 	// CapabilityDataRootMove: copy, verify, seal, delete, rollback and journal are served, so
 	// later data-root work gates on this report instead of another core/agent constant.
 	CapabilityDataRootMove = "data_root_move"
+	// CapabilityTokenRotate: the agent can store a new token sent over its own connection.
+	CapabilityTokenRotate = "token_rotate"
 )
 
 // TransferPayload carries direct agent-to-agent transfer control metadata.

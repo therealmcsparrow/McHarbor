@@ -48,7 +48,7 @@ The things an operator actually does over SSH, and where each is written down:
 | Restart a native agent | [Operations → Restarting a native agent](./operations/README.md#restarting-a-native-agent) |
 | Change a variable (URL, token, log level, transfer listener) | [Configuration → Changing a variable on the host](./configuration/README.md#changing-a-variable-on-the-host-from-the-terminal) |
 | Turn the detail up while debugging | `LOG_LEVEL=debug` through a drop-in; see [Configuration](./configuration/README.md#changing-a-variable-on-the-host-from-the-terminal) |
-| Rotate a token | [Operations → Tokens](./operations/README.md#tokens): regenerate in McHarbor, then reinstall |
+| Rotate a token | [Operations → Tokens](./operations/README.md#tokens): **Rotate token** in McHarbor |
 | Get the token out of the unit or compose file | [Token storage](./token/README.md#moving-an-existing-install-off-mcharbor_agent_token) |
 | Update the agent | [Operations → Updating agents](./operations/README.md#updating-agents): centrally, not by hand |
 | Get a new agent version into McHarbor | [Releases](./releases/README.md): download, verify, make it the target |

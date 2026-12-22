@@ -238,6 +238,8 @@
     "never": "Never",
     "agentInfo": "Agent Info",
     "regenerateToken": "Regenerate Token",
+    "rotateToken": "Rotate token",
+    "rotateTokenHelp": "Gives the connected agent a new token by itself. The old one works until the agent has stored the new one.",
     "hostname": "Hostname",
     "hostIp": "Host IP",
     "os": "OS",
@@ -857,6 +859,7 @@
         "persist": "Persist result"
       }
     },
+    "agentTokenRotated": "Agent token rotated",
     "tokenRegenerated": "Token regenerated — copy it now",
     "agentDeployed": "Agent deployment initiated",
     "agentDeployFailed": "Agent deployment failed",

@@ -12605,6 +12605,9 @@ type ClientInterface interface {
 	// AgentRegenerateToken request
 	AgentRegenerateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AgentRotateToken request
+	AgentRotateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AgentStatus request
 	AgentStatus(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -16802,6 +16805,18 @@ func (c *Client) AgentRedeploy(ctx context.Context, envId string, body AgentRede
 
 func (c *Client) AgentRegenerateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAgentRegenerateTokenRequest(c.Server, envId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AgentRotateToken(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAgentRotateTokenRequest(c.Server, envId)
 	if err != nil {
 		return nil, err
 	}
@@ -34599,6 +34614,40 @@ func NewAgentRegenerateTokenRequest(server string, envId string) (*http.Request,
 	}
 
 	operationPath := fmt.Sprintf("/api/agents/%s/regenerate-token", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAgentRotateTokenRequest generates requests for AgentRotateToken
+func NewAgentRotateTokenRequest(server string, envId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "envId", runtime.ParamLocationPath, envId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/agents/%s/rotate-token", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -81818,6 +81867,9 @@ type ClientWithResponsesInterface interface {
 	// AgentRegenerateTokenWithResponse request
 	AgentRegenerateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRegenerateTokenResponse, error)
 
+	// AgentRotateTokenWithResponse request
+	AgentRotateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRotateTokenResponse, error)
+
 	// AgentStatusWithResponse request
 	AgentStatusWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentStatusResponse, error)
 
@@ -86374,6 +86426,35 @@ func (r AgentRegenerateTokenResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AgentRegenerateTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AgentRotateTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AgentRotateTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AgentRotateTokenResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -117559,6 +117640,15 @@ func (c *ClientWithResponses) AgentRegenerateTokenWithResponse(ctx context.Conte
 	return ParseAgentRegenerateTokenResponse(rsp)
 }
 
+// AgentRotateTokenWithResponse request returning *AgentRotateTokenResponse
+func (c *ClientWithResponses) AgentRotateTokenWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentRotateTokenResponse, error) {
+	rsp, err := c.AgentRotateToken(ctx, envId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAgentRotateTokenResponse(rsp)
+}
+
 // AgentStatusWithResponse request returning *AgentStatusResponse
 func (c *ClientWithResponses) AgentStatusWithResponse(ctx context.Context, envId string, reqEditors ...RequestEditorFn) (*AgentStatusResponse, error) {
 	rsp, err := c.AgentStatus(ctx, envId, reqEditors...)
@@ -130952,6 +131042,63 @@ func ParseAgentRegenerateTokenResponse(rsp *http.Response) (*AgentRegenerateToke
 	}
 
 	response := &AgentRegenerateTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAgentRotateTokenResponse parses an HTTP response from a AgentRotateTokenWithResponse call
+func ParseAgentRotateTokenResponse(rsp *http.Response) (*AgentRotateTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AgentRotateTokenResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

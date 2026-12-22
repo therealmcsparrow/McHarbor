@@ -71,6 +71,8 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 				// and it is read-only.
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsView)).Get("/health/history", h.HandleHealthHistory, apispec.Query("limit", ""))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/regenerate-token", h.HandleRegenerateToken)
+				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/rotate-token", h.HandleRotateToken,
+					apispec.Describe("Gives the connected agent a new token over its own connection. The old token works until the agent has stored the new one."))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/deploy", h.HandleDeploy, apispec.Request(DeployRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/redeploy", h.HandleRedeploy, apispec.Request(DeployRequest{}))
 				r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/install-token", h.HandleCreateInstallToken)

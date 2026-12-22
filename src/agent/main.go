@@ -176,6 +176,7 @@ func main() {
 	}()
 
 	agent := NewAgent(cfg, logger)
+	agent.tokenHost = &tokenHost
 	if token.NeedsSeal() {
 		agent.SetAuthenticatedHook(func(ctx context.Context) {
 			adoptAgentToken(ctx, tokenHost, cfg.DataDir, token, logger)

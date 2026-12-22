@@ -23,6 +23,7 @@ var byOperation = map[string][]string{
 	"agentProbe":                               []string{"environments.manage"},
 	"agentRedeploy":                            []string{"environments.manage"},
 	"agentRegenerateToken":                     []string{"environments.manage"},
+	"agentRotateToken":                         []string{"environments.manage"},
 	"agentSaveAccess":                          []string{"environments.manage"},
 	"agentStatus":                              []string{"environments.view"},
 	"agentreleasesCheck":                       []string{"updates.manage"},

@@ -12,6 +12,7 @@ Day-to-day: tokens, versions, seats, diagnostics.
 | `GET /api/agents/{id}/status` | Session |
 | `GET /api/agents/{id}/logs` | `environments.view` |
 | `GET /api/agents/{id}/health/history` | `environments.view` |
+| `POST /api/agents/{id}/rotate-token` | `environments.manage` |
 | `POST /api/agents/{id}/regenerate-token` | `environments.manage` |
 | `POST /api/agents/{id}/deploy` | `environments.manage` |
 | `POST /api/agents/{id}/install-token` | `environments.manage` |

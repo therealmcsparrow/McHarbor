@@ -96,6 +96,7 @@ func addEnvironmentCommands(root *cobra.Command, g *globals) {
 		},
 	})
 	agent.AddCommand(agentReleasesCommand(g))
+	agent.AddCommand(agentRotateTokenCommand(g))
 	agent.AddCommand(agentProbeCommands(g)...)
 	root.AddCommand(agent)
 }

@@ -75,6 +75,8 @@ var extraColumns = []Rule{
 	// API-key signing secrets, sealed whole by the api_keys module; a key without signing
 	// stores '', which the sweep's sealed-prefix filter leaves alone.
 	{Table: "api_keys", Keys: []string{"id"}, Value: "signing_secret"},
+	// A rotated agent token waiting for the agent to confirm it.
+	{Table: "agent_token_rotations", Keys: []string{"id"}, Value: "token_enc"},
 	// Sealed-backup passphrases, earlier ones included: a backup made under one restores only while it opens.
 	{Table: "secret_backup_keys", Keys: []string{"id"}, Value: "passphrase_enc"},
 	// Staged imports live 24 hours, long enough for a key change to fall inside.

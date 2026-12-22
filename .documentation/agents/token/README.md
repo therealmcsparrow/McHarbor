@@ -202,8 +202,17 @@ Child processes the agent starts (Compose, buildx, host shells, capability insta
 
 ## Rotating a token
 
-McHarbor has no message for re-issuing a token to a connected agent, so rotation is still:
-regenerate the token in McHarbor, then hand the agent the new one. Any of these works:
+**Rotate token** on the environment's agent card, or `mcharbor agent rotate-token <environment-id>`, gives a
+connected agent a new token over its own connection. Nobody sees the token and the agent stays connected.
+McHarbor accepts the old and the new token until the agent has stored the new one in its seal; if the answer
+is lost, the agent's next sign-in decides which one stays. A token still in a unit, secret file or variable is
+then stale and loses to the seal, so nothing has to be edited on the host. It needs:
+
+- An agent of this release or newer that is connected.
+- For a container agent, a volume on `/var/lib/mcharbor-agent`, or the token would be lost with the container.
+
+An agent that is offline or lost its token needs a new one by hand: **Regenerate token** in McHarbor (the old one
+stops working at once), then any of these:
 
 - Re-run the install script (it writes a new credential, or a new seal for a container).
 - `sudo mcharbor-agent token seal --stdin` with the new token, then restart the agent.

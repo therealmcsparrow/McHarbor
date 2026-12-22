@@ -108,6 +108,8 @@
   {"table":"import_items","column":"compose_enc","migration":"importer/001_import_staging.sql","protection":"encrypted","evidence":"src/backend/modules/importer/store.go:134"},
   {"table":"import_items","column":"env_enc","migration":"importer/001_import_staging.sql","protection":"encrypted","evidence":"src/backend/modules/importer/store.go:134"},
   {"table":"import_items","column":"overrides_enc","migration":"importer/001_import_staging.sql","protection":"encrypted","evidence":"src/backend/modules/importer/store.go:134"},
+  {"table":"agent_token_rotations","column":"token_enc","migration":"agent/002_agent_token_rotations.sql","protection":"encrypted","evidence":"src/backend/modules/agent/rotation.go:95"},
+  {"table":"agent_token_rotations","column":"token_fingerprint","migration":"agent/002_agent_token_rotations.sql","protection":"hashed","evidence":"src/backend/modules/agent/rotation.go:99"},
   {"table":"secret_backup_keys","column":"passphrase_enc","migration":"secrets/195_sealed.sql","protection":"encrypted","evidence":"src/backend/modules/secrets/sealed_store.go:40"},
   {"table":"import_items","column":"secret_enc","migration":"importer/001_import_staging.sql","protection":"encrypted","evidence":"src/backend/modules/importer/store.go:134"},
   {"table":"import_items","column":"result_secrets","migration":"importer/001_import_staging.sql","protection":"plaintext-accepted","evidence":"src/backend/modules/importer/store.go:371","note":"Names of the vault secrets an import created, never their values."},

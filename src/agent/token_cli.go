@@ -203,6 +203,8 @@ func tokenCLIStatus(ctx context.Context, h tokenHost, dataDir string, stdout io.
 	case res.Source == tokenSourceEnv:
 		out("warning:   the token comes from MCHARBOR_AGENT_TOKEN; it is sealed after the next successful connection, " +
 			"or now with `mcharbor-agent token seal`\n")
+	case res.FileStale != "":
+		out("note:      the %s token is older than the sealed one, which McHarbor rotated; the sealed one is used\n", res.FileStale)
 	case res.EnvStale:
 		out("warning:   MCHARBOR_AGENT_TOKEN holds a token the seal replaced; remove it from the agent's environment\n")
 	case res.EnvSet:

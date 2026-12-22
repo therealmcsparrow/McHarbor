@@ -127,6 +127,11 @@ type Agent struct {
 	// this process; main uses it to seal a token taken from the environment.
 	onAuthenticated     func(ctx context.Context)
 	onAuthenticatedOnce sync.Once
+	// tokenHost is where a rotated token is stored; nil refuses rotation. rotatedToken is the token in use
+	// once McHarbor rotated it, and rotateMu keeps two rotations apart.
+	tokenHost    *tokenHost
+	rotatedToken atomic.Pointer[string]
+	rotateMu     sync.Mutex
 }
 
 // SetAuthenticatedHook sets fn to run once, synchronously, after the first
@@ -413,7 +418,7 @@ func (a *Agent) dialServer(ctx context.Context, dialer *websocket.Dialer, wsURL 
 		}
 		return conn, older, err
 	}
-	conn, older, err := dial(wsURL, http.Header{"Authorization": {"Bearer " + a.cfg.AgentToken}})
+	conn, older, err := dial(wsURL, http.Header{"Authorization": {"Bearer " + a.token()}})
 	if err == nil || !older {
 		return conn, err
 	}
@@ -423,7 +428,7 @@ func (a *Agent) dialServer(ctx context.Context, dialer *websocket.Dialer, wsURL 
 		return nil, err
 	}
 	q := u.Query()
-	q.Set("token", a.cfg.AgentToken)
+	q.Set("token", a.token())
 	u.RawQuery = q.Encode()
 	conn, _, err = dial(u.String(), nil)
 	return conn, err
@@ -477,7 +482,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 	authMsg := WSMessage{
 		Type: MsgAuth,
 		Auth: &AuthPayload{
-			Token:         a.cfg.AgentToken,
+			Token:         a.token(),
 			Hostname:      hostname,
 			OS:            runtime.GOOS,
 			Arch:          runtime.GOARCH,
@@ -486,7 +491,7 @@ func (a *Agent) Connect(ctx context.Context) error {
 			HostIP:        primaryOutboundIP(ctx),
 			DockerVersion: dockerVersion,
 			InstallKind:   detectInstallKind(),
-			Capabilities:  append(append(append(agentCapabilities(), runtimeCaps...), dataRootCapabilities(runtime.GOOS)...), sealedStorageCapabilities()...),
+			Capabilities:  append(append(append(agentCapabilities(), runtimeCaps...), dataRootCapabilities(runtime.GOOS)...), append(sealedStorageCapabilities(), a.tokenRotateCapabilities()...)...),
 			DataRootHello: a.dataRootHello(),
 			TLSMode:       a.tlsMode(wsURL),
 			TransferURL:   a.transferAdvertiseURL(),
@@ -1009,6 +1014,12 @@ func (a *Agent) Connect(ctx context.Context) error {
 
 		// Host systemd services, native Linux agents only. Its own goroutine,
 		// because a stop blocks for the unit's whole stop timeout.
+		case MsgTokenRotateRequest:
+			if msg.TokenRotate == nil {
+				continue
+			}
+			go a.handleTokenRotate(ctx, conn, msg.ID, msg.TokenRotate.Token)
+
 		case MsgHostServiceRequest:
 			if msg.HostService == nil {
 				continue

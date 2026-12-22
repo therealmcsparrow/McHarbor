@@ -30631,6 +30631,79 @@
         ]
       }
     },
+    "/api/agents/{envId}/rotate-token": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "envId",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "description": "Gives the connected agent a new token over its own connection. The old token works until the agent has stored the new one.",
+        "operationId": "agentRotateToken",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Rotate token",
+        "tags": [
+          "agent"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "env_param": "envId",
+            "keys": [
+              "environments.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
     "/api/agents/{envId}/status": {
       "get": {
         "operationId": "agentStatus",
