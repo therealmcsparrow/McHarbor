@@ -6,6 +6,7 @@ package unseal
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -131,6 +132,33 @@ func TestClusterFollowsTheSeal(t *testing.T) {
 		t.Fatalf("after disable on a: b is %s", restarted.ctl().State())
 	}
 	f.opens(t, restarted)
+}
+
+// TestAStaleWriteNeverOverwritesANewSeal: "seal now", a settings change or a new passphrase on one node
+// reads the seal, works for a moment and writes. If another node replaced the master in between, writing
+// the old record back would leave a seal that no credential opens.
+func TestAStaleWriteNeverOverwritesANewSeal(t *testing.T) {
+	_, a, b, _ := twoNodes(t, Openers{Passphrase: pass1})
+	ctx := context.Background()
+	stale, err := b.store().Config(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Rekey(ctx, "admin", RekeyInput{Credential: Credential{Passphrase: pass1}, Confirm: ConfirmRekey,
+		New: Openers{Passphrase: "another passphrase of length"}, KeepDataKey: true}); err != nil {
+		t.Fatal(err)
+	}
+	err = b.store().Tx(ctx, func(tx *sql.Tx) error { return b.store().SaveConfigTx(ctx, tx, &stale) })
+	if !errors.Is(err, core.ErrSealChanged) {
+		t.Fatalf("a write from before the rekey = %v, want ErrSealChanged", err)
+	}
+	now, err := b.store().Config(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, found, err := b.store().EnvelopeOfKind(ctx, now.SealID, core.KindPassphrase); err != nil || !found || now.SealID == stale.SealID {
+		t.Fatalf("the new seal was damaged: found %v, %v", found, err)
+	}
 }
 
 // TestOnlyTrustedNodesGetTheKey guards the handover: a node that does not know MCHARBOR_SECRET gets nothing,

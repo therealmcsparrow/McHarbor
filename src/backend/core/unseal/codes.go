@@ -18,6 +18,7 @@ const (
 	ErrBusy                  i18n.MsgCode = "err.seal.busy"
 	ErrRingMismatch          i18n.MsgCode = "err.seal.ring_mismatch"
 	ErrRingNotLoaded         i18n.MsgCode = "err.seal.ring_not_loaded"
+	ErrChangedElsewhere      i18n.MsgCode = "err.seal.changed_elsewhere"
 	ErrRunActive             i18n.MsgCode = "err.seal.run_active"
 	ErrClusterUnsupported    i18n.MsgCode = "err.seal.cluster_unsupported"
 	ErrPassphraseShort       i18n.MsgCode = "err.seal.passphrase_too_short" //nolint:gosec // G101: a message code, not a credential
@@ -73,6 +74,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Another unseal attempt is running on this node. Try again in a moment.",
 		ErrRingMismatch:          "The encryption key ring does not open with the unsealed key, so McHarbor stays sealed",
 		ErrRingNotLoaded:         "Switch to the encryption key ring before turning the seal on",
+		ErrChangedElsewhere:      "The seal was changed on another node at the same time. Nothing was changed here; look at the new state and try again.",
 		ErrRunActive:             "A re-encryption run is in progress. Wait for it to finish.",
 		ErrClusterUnsupported:    "Every running node must report its seal state first. Upgrade all nodes to this version, wait a minute and try again.",
 		ErrPassphraseShort:       "The passphrase must be at least 15 characters",
@@ -113,6 +115,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Er loopt al een ontzegelpoging op deze node. Probeer het zo opnieuw.",
 		ErrRingMismatch:          "De sleutelring opent niet met de ontzegelde sleutel, dus McHarbor blijft verzegeld",
 		ErrRingNotLoaded:         "Schakel eerst over naar de sleutelring voordat je de verzegeling aanzet",
+		ErrChangedElsewhere:      "De verzegeling is tegelijk op een andere node gewijzigd. Hier is niets gewijzigd; bekijk de nieuwe toestand en probeer het opnieuw.",
 		ErrRunActive:             "Er loopt een herversleuteling. Wacht tot die klaar is.",
 		ErrClusterUnsupported:    "Alle actieve nodes moeten eerst hun verzegelingsstatus melden. Werk alle nodes bij naar deze versie, wacht een minuut en probeer het opnieuw.",
 		ErrPassphraseShort:       "De wachtzin moet minstens 15 tekens lang zijn",
@@ -153,6 +156,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Auf diesem Knoten läuft bereits ein Entsiegelungsversuch. Versuchen Sie es gleich erneut.",
 		ErrRingMismatch:          "Der Schlüsselring lässt sich mit dem entsiegelten Schlüssel nicht öffnen, McHarbor bleibt versiegelt",
 		ErrRingNotLoaded:         "Wechseln Sie zum Schlüsselring, bevor Sie die Versiegelung einschalten",
+		ErrChangedElsewhere:      "Die Versiegelung wurde gleichzeitig auf einem anderen Knoten geändert. Hier wurde nichts geändert; prüfen Sie den neuen Zustand und versuchen Sie es erneut.",
 		ErrRunActive:             "Eine Neuverschlüsselung läuft. Warten Sie, bis sie fertig ist.",
 		ErrClusterUnsupported:    "Alle laufenden Knoten müssen zuerst ihren Versiegelungsstatus melden. Aktualisieren Sie alle Knoten auf diese Version, warten Sie eine Minute und versuchen Sie es erneut.",
 		ErrPassphraseShort:       "Die Passphrase muss mindestens 15 Zeichen lang sein",
@@ -193,6 +197,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Ya hay un intento de desellado en curso en este nodo. Inténtelo de nuevo en un momento.",
 		ErrRingMismatch:          "El anillo de claves no se abre con la clave desellada, así que McHarbor sigue sellado",
 		ErrRingNotLoaded:         "Cambie al anillo de claves antes de activar el sellado",
+		ErrChangedElsewhere:      "El sellado se cambió en otro nodo al mismo tiempo. Aquí no se cambió nada; revise el nuevo estado e inténtelo de nuevo.",
 		ErrRunActive:             "Hay un recifrado en curso. Espere a que termine.",
 		ErrClusterUnsupported:    "Todos los nodos en marcha deben informar antes de su estado de sellado. Actualice todos los nodos a esta versión, espere un minuto e inténtelo de nuevo.",
 		ErrPassphraseShort:       "La frase de contraseña debe tener al menos 15 caracteres",
@@ -233,6 +238,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Une tentative de descellement est déjà en cours sur ce nœud. Réessayez dans un instant.",
 		ErrRingMismatch:          "Le trousseau de clés ne s'ouvre pas avec la clé descellée, McHarbor reste donc scellé",
 		ErrRingNotLoaded:         "Passez au trousseau de clés avant d'activer le scellement",
+		ErrChangedElsewhere:      "Le scellement a été modifié sur un autre nœud au même moment. Rien n'a été modifié ici ; vérifiez le nouvel état et réessayez.",
 		ErrRunActive:             "Un rechiffrement est en cours. Attendez qu'il se termine.",
 		ErrClusterUnsupported:    "Tous les nœuds démarrés doivent d'abord signaler leur état de scellement. Mettez-les tous à jour vers cette version, attendez une minute et réessayez.",
 		ErrPassphraseShort:       "La phrase secrète doit comporter au moins 15 caractères",
@@ -273,6 +279,7 @@ var sealMessages = i18n.Messages{
 		ErrBusy:                  "Já há uma tentativa de deselagem em curso neste nó. Tente novamente daqui a pouco.",
 		ErrRingMismatch:          "O anel de chaves não abre com a chave deselada, por isso o McHarbor continua selado",
 		ErrRingNotLoaded:         "Mude para o anel de chaves antes de ativar a selagem",
+		ErrChangedElsewhere:      "A selagem foi alterada noutro nó ao mesmo tempo. Nada foi alterado aqui; veja o novo estado e tente novamente.",
 		ErrRunActive:             "Está a decorrer uma recifragem. Aguarde que termine.",
 		ErrClusterUnsupported:    "Todos os nós em execução têm primeiro de comunicar o seu estado de selagem. Atualize todos os nós para esta versão, aguarde um minuto e tente novamente.",
 		ErrPassphraseShort:       "A frase-passe tem de ter pelo menos 15 caracteres",

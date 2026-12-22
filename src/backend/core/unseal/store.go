@@ -53,7 +53,12 @@ type Config struct {
 	LockedUntil            time.Time
 	PeerHandover           string
 	ResetWithoutPassphrase string
+	// Revision counts the writes of the row; SaveConfigTx writes only over the revision it was read at.
+	Revision int64
 }
+
+// ErrSealChanged means another node changed the seal between reading and writing it; nothing was written.
+var ErrSealChanged = errors.New("unseal: the seal was changed on another node at the same time")
 
 // DefaultConfig is the state of an install that never turned the seal on.
 func DefaultConfig() Config {
@@ -129,9 +134,9 @@ func (s *Store) config(ctx context.Context, q queryer) (Config, error) {
 	c := DefaultConfig()
 	var state, mode, locked, verifiers string
 	err := q.QueryRowContext(ctx, `SELECT state, mode, seal_id, master_check, share_threshold, share_count, share_verifiers, seal_generation, failed_attempts,
-		locked_until, peer_handover, reset_without_passphrase FROM seal_config WHERE id = ?`, ConfigRowID).
+		locked_until, peer_handover, reset_without_passphrase, revision FROM seal_config WHERE id = ?`, ConfigRowID).
 		Scan(&state, &mode, &c.SealID, &c.MasterCheck, &c.ShareThreshold, &c.ShareCount, &verifiers, &c.SealGeneration, &c.FailedAttempts, &locked,
-			&c.PeerHandover, &c.ResetWithoutPassphrase)
+			&c.PeerHandover, &c.ResetWithoutPassphrase, &c.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DefaultConfig(), nil
 	}
@@ -145,27 +150,43 @@ func (s *Store) config(ctx context.Context, q queryer) (Config, error) {
 	return c, nil
 }
 
-// SaveConfigTx writes the whole seal_config row inside tx.
-func (s *Store) SaveConfigTx(ctx context.Context, tx *sql.Tx, c Config) error {
+// SaveConfigTx writes c inside tx if the row is still the one c was read from, and ErrSealChanged
+// otherwise: nodes lock only within themselves, and an old record written over a new seal would leave
+// envelopes nothing can open. The failure count is kept unless c clears it, since other nodes add to it.
+func (s *Store) SaveConfigTx(ctx context.Context, tx *sql.Tx, c *Config) error {
 	now, locked := s.stamp(), ""
 	if !c.LockedUntil.IsZero() {
 		locked = c.LockedUntil.UTC().Format(time.RFC3339Nano)
 	}
-	_, err := tx.ExecContext(ctx, `INSERT INTO seal_config (id, state, mode, seal_id, master_check, share_threshold, share_count, share_verifiers, seal_generation,
-		failed_attempts, locked_until, peer_handover, reset_without_passphrase, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET state = excluded.state, mode = excluded.mode, seal_id = excluded.seal_id,
-		master_check = excluded.master_check, share_threshold = excluded.share_threshold,
-		share_count = excluded.share_count, share_verifiers = excluded.share_verifiers, seal_generation = excluded.seal_generation,
-		failed_attempts = excluded.failed_attempts, locked_until = excluded.locked_until,
-		peer_handover = excluded.peer_handover, reset_without_passphrase = excluded.reset_without_passphrase,
-		updated_at = excluded.updated_at`,
-		ConfigRowID, string(c.State), string(c.Mode), c.SealID, c.MasterCheck, c.ShareThreshold, c.ShareCount,
-		strings.Join(c.ShareVerifiers, ","), c.SealGeneration, c.FailedAttempts,
-		locked, c.PeerHandover, c.ResetWithoutPassphrase, now, now)
+	verifiers := strings.Join(c.ShareVerifiers, ",")
+	res, err := tx.ExecContext(ctx, `UPDATE seal_config SET state = ?, mode = ?, seal_id = ?, master_check = ?, share_threshold = ?, share_count = ?,
+		share_verifiers = ?, seal_generation = ?, failed_attempts = CASE WHEN ? = 0 THEN 0 ELSE failed_attempts END,
+		locked_until = CASE WHEN ? = 0 THEN '' ELSE locked_until END, peer_handover = ?, reset_without_passphrase = ?, revision = revision + 1, updated_at = ?
+		WHERE id = ? AND revision = ?`,
+		string(c.State), string(c.Mode), c.SealID, c.MasterCheck, c.ShareThreshold, c.ShareCount, verifiers, c.SealGeneration,
+		c.FailedAttempts, c.FailedAttempts, c.PeerHandover, c.ResetWithoutPassphrase, now, ConfigRowID, c.Revision)
 	if err != nil {
 		return fmt.Errorf("writing seal config: %w", err)
 	}
+	if db.RowsAffected(res) > 0 {
+		c.Revision++
+		return nil
+	}
+	var rows int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM seal_config WHERE id = ?`, ConfigRowID).Scan(&rows); err != nil {
+		return fmt.Errorf("writing seal config: %w", err)
+	}
+	if rows > 0 || c.Revision > 0 {
+		return ErrSealChanged
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO seal_config (id, state, mode, seal_id, master_check, share_threshold, share_count, share_verifiers, seal_generation,
+		failed_attempts, locked_until, peer_handover, reset_without_passphrase, revision, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		ConfigRowID, string(c.State), string(c.Mode), c.SealID, c.MasterCheck, c.ShareThreshold, c.ShareCount, verifiers, c.SealGeneration,
+		c.FailedAttempts, locked, c.PeerHandover, c.ResetWithoutPassphrase, now, now); err != nil {
+		return fmt.Errorf("writing seal config: %w", err)
+	}
+	c.Revision = 1
 	return nil
 }
 
@@ -308,7 +329,7 @@ func (s *Store) FinishDisableTx(ctx context.Context, tx *sql.Tx, c Config) error
 	c.ShareThreshold, c.ShareCount, c.ShareVerifiers = 0, 0, nil
 	c.FailedAttempts, c.LockedUntil = 0, time.Time{}
 	c.SealGeneration++
-	return s.SaveConfigTx(ctx, tx, c)
+	return s.SaveConfigTx(ctx, tx, &c)
 }
 
 // ResetFailures clears the counter after a credential opened the seal.

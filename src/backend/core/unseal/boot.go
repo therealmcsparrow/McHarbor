@@ -110,7 +110,7 @@ func (c *Controller) finishInterruptedDisable(ctx context.Context, cfg Config) (
 	defer clear(master)
 	if master == nil || !VerifyMasterCheck(master, cfg.SealID, cfg.MasterCheck) {
 		cfg.State = ConfigEnabled
-		if err := c.store.Tx(ctx, func(tx *sql.Tx) error { return c.store.SaveConfigTx(ctx, tx, cfg) }); err != nil {
+		if err := c.store.Tx(ctx, func(tx *sql.Tx) error { return c.store.SaveConfigTx(ctx, tx, &cfg) }); err != nil {
 			return false, err
 		}
 		c.logger.Warn("an interrupted disable left no matching key file; the vault seal stays on")

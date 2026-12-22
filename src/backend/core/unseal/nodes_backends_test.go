@@ -67,7 +67,7 @@ func exerciseNodes(t *testing.T, database *sql.DB) {
 	}
 	cfg := Config{State: ConfigEnabled, Mode: ModeShamir, SealID: NewID(), MasterCheck: "mc", ShareThreshold: 2, ShareCount: 2,
 		ShareVerifiers: []string{"a", "b"}, SealGeneration: 7, PeerHandover: PeerHandoverAutomatic, ResetWithoutPassphrase: ResetAllowed}
-	must(s.Tx(ctx, func(tx *sql.Tx) error { return s.SaveConfigTx(ctx, tx, cfg) }))
+	must(s.Tx(ctx, func(tx *sql.Tx) error { return s.SaveConfigTx(ctx, tx, &cfg) }))
 	a, err := NewNodeKey("a-"+NewID(), "secret")
 	must(err)
 	b, err := NewNodeKey("b-"+NewID(), "secret")

@@ -34,7 +34,7 @@ func enableRow(t *testing.T, database *sql.DB) {
 	s := NewStore(database)
 	cfg := DefaultConfig()
 	cfg.State, cfg.Mode, cfg.SealID, cfg.MasterCheck = ConfigEnabled, ModePassphrase, "seal1", check
-	if err := s.Tx(context.Background(), func(tx *sql.Tx) error { return s.SaveConfigTx(context.Background(), tx, cfg) }); err != nil {
+	if err := s.Tx(context.Background(), func(tx *sql.Tx) error { return s.SaveConfigTx(context.Background(), tx, &cfg) }); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -317,7 +317,7 @@ func rowWithMaster(t *testing.T, database *sql.DB, state ConfigState, master []b
 	}
 	cfg := DefaultConfig()
 	cfg.State, cfg.Mode, cfg.SealID, cfg.MasterCheck = state, ModePassphrase, "seal1", check
-	if err := s.Tx(context.Background(), func(tx *sql.Tx) error { return s.SaveConfigTx(context.Background(), tx, cfg) }); err != nil {
+	if err := s.Tx(context.Background(), func(tx *sql.Tx) error { return s.SaveConfigTx(context.Background(), tx, &cfg) }); err != nil {
 		t.Fatal(err)
 	}
 }

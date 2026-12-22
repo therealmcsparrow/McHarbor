@@ -137,6 +137,8 @@ func (h *Handler) refuse(w http.ResponseWriter, r *http.Request, method string, 
 		response.ConflictCode(w, r, core.ErrPreviousNotLoaded)
 	case errors.Is(err, errRingNotLoaded):
 		response.ConflictCode(w, r, core.ErrRingNotLoaded)
+	case errors.Is(err, core.ErrSealChanged):
+		response.ConflictCode(w, r, core.ErrChangedElsewhere)
 	case errors.Is(err, errRunActive):
 		response.ConflictCode(w, r, core.ErrRunActive)
 	case errors.Is(err, errClusterUnsupported):

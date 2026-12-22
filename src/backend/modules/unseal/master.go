@@ -209,7 +209,7 @@ func (s *Service) replaceMaster(ctx context.Context, actor string, cfg core.Conf
 		cfg.State, cfg.SealID, cfg.MasterCheck = core.ConfigEnabled, sealID, check
 		cfg.SealGeneration++
 		cfg.FailedAttempts, cfg.LockedUntil = 0, time.Time{}
-		return s.store().SaveConfigTx(ctx, tx, cfg)
+		return s.store().SaveConfigTx(ctx, tx, &cfg)
 	})
 	if err != nil {
 		return openerSet{}, err
@@ -371,7 +371,7 @@ func (s *Service) Reshare(ctx context.Context, actor string, in ReshareInput) (N
 				return err
 			}
 		}
-		return s.store().SaveConfigTx(ctx, tx, cfg)
+		return s.store().SaveConfigTx(ctx, tx, &cfg)
 	})
 	if err != nil {
 		return NewCredentials{}, err
@@ -436,7 +436,10 @@ func (s *Service) CreateAutoUnseal(ctx context.Context, actor string, in AutoUns
 		return AutoUnsealKey{}, err
 	}
 	err = s.store().Tx(ctx, func(tx *sql.Tx) error {
-		return s.store().InsertEnvelopeTx(ctx, tx, set.envs[0], label, actor)
+		if err := s.store().InsertEnvelopeTx(ctx, tx, set.envs[0], label, actor); err != nil {
+			return err
+		}
+		return s.store().SaveConfigTx(ctx, tx, &cfg)
 	})
 	if err != nil {
 		return AutoUnsealKey{}, err

@@ -41,6 +41,9 @@ func NewNodeKey(nodeID, secret string) (*NodeKey, error) {
 	if err != nil {
 		return nil, fmt.Errorf("unseal: generating the node key: %w", err)
 	}
+	if secret == "" {
+		return &NodeKey{NodeID: nodeID, BootID: NewID(), priv: priv}, nil // no macKey: trusts no other node
+	}
 	macKey, err := hkdf.Key(sha256.New, []byte(secret), nil, handoverMACInfo, keyLength)
 	if err != nil {
 		return nil, fmt.Errorf("unseal: deriving the node key's MAC key: %w", err)

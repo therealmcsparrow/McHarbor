@@ -177,12 +177,12 @@ func (s *Service) Disable(ctx context.Context, actor string, in DisableInput) (D
 	}
 
 	cfg.State = core.ConfigDisabling
-	if err := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, cfg) }); err != nil {
+	if err := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, &cfg) }); err != nil {
 		return DisableResult{}, err
 	}
 	if err := s.writeKeyFile(s.ctl().DataDir(), master); err != nil {
 		cfg.State = core.ConfigEnabled
-		if rerr := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, cfg) }); rerr != nil {
+		if rerr := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, &cfg) }); rerr != nil {
 			s.d.Logger.Error("rolling back an interrupted disable failed; the next start resolves it", "error", rerr)
 		}
 		return DisableResult{}, fmt.Errorf("writing the master key file: %w", err)
@@ -274,7 +274,10 @@ func (s *Service) ChangePassphrase(ctx context.Context, actor string, in Passphr
 		if err := s.store().DeleteEnvelopesTx(ctx, tx, cfg.SealID, core.KindPassphrase); err != nil {
 			return err
 		}
-		return s.store().InsertEnvelopeTx(ctx, tx, env, "", actor)
+		if err := s.store().InsertEnvelopeTx(ctx, tx, env, "", actor); err != nil {
+			return err
+		}
+		return s.store().SaveConfigTx(ctx, tx, &cfg)
 	})
 }
 
@@ -294,7 +297,7 @@ func (s *Service) SealNow(ctx context.Context) error {
 	}
 	err = s.store().Tx(ctx, func(tx *sql.Tx) error {
 		cfg.SealGeneration++
-		return s.store().SaveConfigTx(ctx, tx, cfg)
+		return s.store().SaveConfigTx(ctx, tx, &cfg)
 	})
 	if err != nil {
 		return err
@@ -363,7 +366,7 @@ func (s *Service) ResetCredentials(ctx context.Context, actor, actorName string,
 			return err
 		}
 		cfg.Mode, cfg.ShareThreshold, cfg.ShareCount, cfg.ShareVerifiers = core.ModePassphrase, 0, 0, nil
-		if err := s.store().SaveConfigTx(ctx, tx, cfg); err != nil {
+		if err := s.store().SaveConfigTx(ctx, tx, &cfg); err != nil {
 			return err
 		}
 		for _, e := range []core.Envelope{passEnv, recEnv} {
@@ -440,7 +443,7 @@ func (s *Service) UpdateSettings(ctx context.Context, actor string, in SettingsI
 		clear(master)
 	}
 	cfg.PeerHandover, cfg.ResetWithoutPassphrase = in.PeerHandover, in.ResetWithoutPassphrase
-	if err := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, cfg) }); err != nil {
+	if err := s.store().Tx(ctx, func(tx *sql.Tx) error { return s.store().SaveConfigTx(ctx, tx, &cfg) }); err != nil {
 		return Settings{}, err
 	}
 	return Settings{PeerHandover: cfg.PeerHandover, ResetWithoutPassphrase: cfg.ResetWithoutPassphrase}, nil
