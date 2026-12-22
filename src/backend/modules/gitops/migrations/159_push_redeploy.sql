@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS gitops_push_deliveries (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_gitops_push_deliveries_replay ON gitops_push_deliveries(repo_id, delivery_id);
 CREATE INDEX IF NOT EXISTS idx_gitops_push_deliveries_received ON gitops_push_deliveries(repo_id, received_at);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_gitops_push_deliveries_content ON gitops_push_deliveries(repo_id, ref, after_sha) WHERE status NOT IN ('ignored', 'failed');
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gitops_push_deliveries_content ON gitops_push_deliveries(repo_id, ref, after_sha) WHERE status <> 'ignored' AND status <> 'failed';
 
 CREATE TABLE IF NOT EXISTS gitops_push_results (
     id             TEXT PRIMARY KEY,
