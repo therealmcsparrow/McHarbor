@@ -24,7 +24,7 @@ const perHostMinMinor = 9
 const (
 	caddyWAFImageRepo   = "ghcr.io/therealmcsparrow/mcharbor-caddy"
 	caddyWAFImageTag    = "2.11.9-waf.1"
-	caddyWAFImageDigest = ""
+	caddyWAFImageDigest = "sha256:ba20919b8588cac45dab3702ff1df0744ddd0a399956a15ed63ebcdf43680450"
 )
 
 // pinnedCaddyWAFImage is the controller image an environment switches to when the WAF is first
