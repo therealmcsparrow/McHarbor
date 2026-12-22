@@ -44,6 +44,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **The agent list and the Docker daemon details now follow environment permissions.** `GET /api/agents` lists an agent environment only when the caller holds `environments.view` on it, and `GET /api/docker/info` needs `environments.view` or `containers.view` on the environment; a per-user deny closes either. Before, any signed-in user could read both.
 - **Role grants added by module migrations now apply on PostgreSQL, SQL Server, MySQL and MariaDB.** The `json_type` guard failed outright on PostgreSQL and SQL Server, and the correlated `json_each` guard was skipped on MySQL and MariaDB, so those installs never received grants such as `secrets.use`, `availability.view` or `alerts.acknowledge`. The dialect translator now expresses both, and a repair migration in each affected module grants what was missed (safe to replay). Module migrations also feed the keyed-column list before they run. **This edits `core/db`, which every plugin links: rebuild and republish all plugins with this release.**
 - Development databases that ran the first version of migrations 184 (secret policies, approval subjects) gain the `version` and `subject_fingerprint` columns they lack, through migrations that add a column only where it is missing.
 - On SQL Server, a `LIMIT` that ends a `UNION` after its `ORDER BY` is translated (the leak-print backfill's unprinted-versions list never ran there).
