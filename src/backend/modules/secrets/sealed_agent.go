@@ -7,8 +7,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"path"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -60,10 +58,6 @@ const (
 	sealedSetupDeadline = sealedSetupWait + 30*time.Second
 )
 
-// sealedSetupRootSegment is the one folder name allowed below sealedDefaultRoot: the setup script's
-// charset, not starting with a dot or a dash, so it never names a parent or reads as an option.
-var sealedSetupRootSegment = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$`)
-
 // SealedChecks is what a native agent read from the host about the sealed root.
 type SealedChecks struct {
 	TPM2Present  bool `json:"tpm2Present"`
@@ -108,15 +102,11 @@ type sealedAgent interface {
 	SealedStorageStatus(ctx context.Context, root string) (*coreagent.SealedStoragePayload, error)
 }
 
-// validSetupRoot admits only /var/lib/mcharbor-sealed or one folder directly below it, never a
-// system data directory the setup would mount over at every boot. It must stay in step with
-// validSealedRoot in src/agent/sealed_storage.go; the agent refuses the same on its side.
+// validSetupRoot admits only /var/lib/mcharbor-sealed: the setup's crypttab and fstab lines are named
+// for one sealed root per host, and a fixed root is never a system directory mounted over at boot. It
+// must stay in step with validSealedRoot in src/agent/sealed_storage.go, which refuses the same.
 func validSetupRoot(root string) bool {
-	if root == sealedDefaultRoot {
-		return true
-	}
-	rest, ok := strings.CutPrefix(root, sealedDefaultRoot+"/")
-	return ok && sealedSetupRootSegment.MatchString(rest) && !strings.Contains(rest, "..")
+	return root == sealedDefaultRoot
 }
 
 // nativeSealedAgent returns envID's native agent when it is connected and serves sealed storage,
@@ -198,7 +188,7 @@ func verifyRoot(req, stored string) (string, bool) {
 	if root == "" {
 		return sealedDefaultRoot, true
 	}
-	if !path.IsAbs(root) || path.Clean(root) != root || root == "/" {
+	if !validSetupRoot(root) {
 		return "", false
 	}
 	return root, true

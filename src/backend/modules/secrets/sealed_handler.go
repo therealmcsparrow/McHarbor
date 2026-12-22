@@ -458,8 +458,8 @@ func (h *sealedHandler) HandleSealedStorage(w http.ResponseWriter, r *http.Reque
 	response.OK(w, st)
 }
 
-// validStorageRequest normalises req: plain carries no root, tpm needs a clean root inside what setup
-// accepts (/var/lib/mcharbor-sealed or one folder below), never a system data directory.
+// validStorageRequest normalises req: plain carries no root, tpm needs the one root setup accepts,
+// /var/lib/mcharbor-sealed, never a system data directory.
 func validStorageRequest(req SealedStorageRequest) (sealedsecrets.AtRest, bool) {
 	switch req.Mode {
 	case docker.AtRestPlain:

@@ -1051,7 +1051,7 @@ func (s *Service) recreate(ctx context.Context, envID, id string, req RecreateRe
 	// A container built before the owner label keyed its volume by name; the first file-mode
 	// recreate moves it to an id, so the old volume and its secrets go once the old container does.
 	if stale := staleSecretOwner(fileMode, previousOwner, volumeOwner, secretOwner); stale != "" {
-		if err := docker.RemoveSecretVolume(ctx, cli, stale); err != nil {
+		if err := docker.RemoveSecretVolume(ctx, cli, stale, sealedDeleteImage(cli)); err != nil {
 			slog.Warn("containers: failed to remove secret volume after recreate", "error", err, "container", secretOwner)
 		}
 	}

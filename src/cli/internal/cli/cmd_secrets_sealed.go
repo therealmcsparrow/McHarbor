@@ -142,7 +142,7 @@ func addSecretsSealedStorageCommands(sx *cobra.Command, g *globals) {
 			"that has one. Changing the mode marks every sealed volume there for rematerialisation at its next deploy.\n" +
 			"All of them need secrets.sealed_storage.manage and the --env environment; status and verify work with an API key,\n" +
 			"set and setup need a fresh password check, which an API key cannot give. setup formats a new encrypted\n" +
-			"disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed or one folder below it.",
+			"disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed, the one sealed root a host has.",
 	}
 	envOf := func() (string, error) {
 		a, err := g.api()
@@ -208,7 +208,7 @@ func addSecretsSealedStorageCommands(sx *cobra.Command, g *globals) {
 			return sealedRefusal(err)
 		},
 	}
-	setup.Flags().StringVar(&setupRoot, "root", "/var/lib/mcharbor-sealed", "folder on the host: /var/lib/mcharbor-sealed or one folder below it")
+	setup.Flags().StringVar(&setupRoot, "root", "/var/lib/mcharbor-sealed", "folder on the host: only /var/lib/mcharbor-sealed is accepted")
 	setup.Flags().IntVar(&sizeGiB, "size-gib", 1, "size of the disk file in GiB (1 to 64)")
 	var verifyRoot string
 	verify := &cobra.Command{

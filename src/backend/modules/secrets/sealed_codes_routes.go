@@ -26,7 +26,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "The backup passphrase needs at least 12 characters, and a key id only letters, digits, dots, dashes and underscores",
 		ErrSealedBackupKeyDuplicate: "A backup key with this id already exists; choose another id",
 		ErrSealedBackupKeyFailed:    "The backup key could not be saved or read",
-		ErrSealedStorageModeInvalid: "The storage mode must be plain, or tpm with the root /var/lib/mcharbor-sealed or one folder directly below it",
+		ErrSealedStorageModeInvalid: "The storage mode must be plain, or tpm with the root /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "The sealed storage setting could not be saved or read",
 	},
 	i18n.NL: {
@@ -36,7 +36,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "De back-upwachtwoordzin heeft minstens 12 tekens nodig, en een sleutel-id alleen letters, cijfers, punten, streepjes en underscores",
 		ErrSealedBackupKeyDuplicate: "Er bestaat al een back-upsleutel met deze id; kies een andere id",
 		ErrSealedBackupKeyFailed:    "De back-upsleutel kon niet worden opgeslagen of gelezen",
-		ErrSealedStorageModeInvalid: "De opslagmodus moet plain zijn, of tpm met de hoofdmap /var/lib/mcharbor-sealed of één map direct daaronder",
+		ErrSealedStorageModeInvalid: "De opslagmodus moet plain zijn, of tpm met de hoofdmap /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "De instelling voor verzegelde opslag kon niet worden opgeslagen of gelezen",
 	},
 	i18n.DE: {
@@ -46,7 +46,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "Die Backup-Passphrase braucht mindestens 12 Zeichen, eine Schlüssel-ID nur Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche",
 		ErrSealedBackupKeyDuplicate: "Ein Backup-Schlüssel mit dieser ID existiert bereits; wähle eine andere ID",
 		ErrSealedBackupKeyFailed:    "Der Backup-Schlüssel konnte nicht gespeichert oder gelesen werden",
-		ErrSealedStorageModeInvalid: "Der Speichermodus muss plain sein, oder tpm mit dem Stammordner /var/lib/mcharbor-sealed oder einem Ordner direkt darunter",
+		ErrSealedStorageModeInvalid: "Der Speichermodus muss plain sein, oder tpm mit dem Stammordner /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "Die Einstellung für versiegelten Speicher konnte nicht gespeichert oder gelesen werden",
 	},
 	i18n.ES: {
@@ -56,7 +56,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "La frase de contraseña de copia necesita al menos 12 caracteres, y un id de clave solo letras, dígitos, puntos, guiones y guiones bajos",
 		ErrSealedBackupKeyDuplicate: "Ya existe una clave de copia con este id; elige otro id",
 		ErrSealedBackupKeyFailed:    "No se pudo guardar ni leer la clave de copia",
-		ErrSealedStorageModeInvalid: "El modo de almacenamiento debe ser plain, o tpm con la raíz /var/lib/mcharbor-sealed o una carpeta justo debajo",
+		ErrSealedStorageModeInvalid: "El modo de almacenamiento debe ser plain, o tpm con la raíz /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "No se pudo guardar ni leer la configuración del almacenamiento sellado",
 	},
 	i18n.FR: {
@@ -66,7 +66,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "La phrase secrète de sauvegarde doit compter au moins 12 caractères, et un identifiant de clé uniquement des lettres, chiffres, points, tirets et tirets bas",
 		ErrSealedBackupKeyDuplicate: "Une clé de sauvegarde avec cet identifiant existe déjà ; choisissez-en un autre",
 		ErrSealedBackupKeyFailed:    "La clé de sauvegarde n'a pas pu être enregistrée ou lue",
-		ErrSealedStorageModeInvalid: "Le mode de stockage doit être plain, ou tpm avec la racine /var/lib/mcharbor-sealed ou un dossier juste en dessous",
+		ErrSealedStorageModeInvalid: "Le mode de stockage doit être plain, ou tpm avec la racine /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "Le réglage du stockage scellé n'a pas pu être enregistré ou lu",
 	},
 	i18n.PT: {
@@ -76,7 +76,7 @@ var sealedRouteMessages = i18n.Messages{
 		ErrSealedBackupKeyInvalid:   "A frase secreta de backup precisa de pelo menos 12 caracteres, e um id de chave apenas letras, dígitos, pontos, hífens e sublinhados",
 		ErrSealedBackupKeyDuplicate: "Já existe uma chave de backup com este id; escolha outro id",
 		ErrSealedBackupKeyFailed:    "Não foi possível salvar ou ler a chave de backup",
-		ErrSealedStorageModeInvalid: "O modo de armazenamento deve ser plain, ou tpm com a raiz /var/lib/mcharbor-sealed ou uma pasta logo abaixo",
+		ErrSealedStorageModeInvalid: "O modo de armazenamento deve ser plain, ou tpm com a raiz /var/lib/mcharbor-sealed",
 		ErrSealedStorageFailed:      "Não foi possível salvar ou ler a configuração do armazenamento selado",
 	},
 }

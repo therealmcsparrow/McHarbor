@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -46,7 +47,11 @@ func newMonitorEvents(t *testing.T) *monitorEvents {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = e.bus.Close(context.Background()) })
+	t.Cleanup(func() {
+		if err := e.bus.Close(context.Background()); err != nil {
+			t.Logf("closing the bus: %v", err)
+		}
+	})
 	return e
 }
 
@@ -98,7 +103,10 @@ func TestMonitorRaisesAlertOnce(t *testing.T) {
 	mu.Unlock()
 	m.Tick(ctx)
 	m.Tick(ctx)
-	rec, _ = store.StorageRecord(ctx, "envT")
+	rec, err = store.StorageRecord(ctx, "envT")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if rec.VerifiedState != sealedStateOK {
 		t.Fatalf("a restored root must read ok: %+v", rec)
 	}
@@ -139,7 +147,10 @@ func TestMonitorSkipsUnreachableDaemonWithoutAnAlert(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Tick(ctx)
-	rec, _ := store.StorageRecord(ctx, "envT")
+	rec, err := store.StorageRecord(ctx, "envT")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if rec.VerifiedState != "" {
 		t.Fatalf("a daemon that did not answer says nothing about the root: %+v", rec)
 	}
@@ -197,5 +208,74 @@ func TestSweepRemovesOnlyOldSealedHelpers(t *testing.T) {
 		if !want[id] {
 			t.Fatalf("removed %s, which is not an old sealed helper (all %v)", id, d.removed)
 		}
+	}
+}
+
+// TestMonitorSweepsDirsOnlyUnderAMountedRoot is re-review finding 1: a TPM volume removed while a
+// container held it leaves its directory, so the monitor sweeps orphans, but only where it just saw
+// the marker; an unmounted or unreachable root is never swept.
+func TestMonitorSweepsDirsOnlyUnderAMountedRoot(t *testing.T) {
+	missing := fmt.Errorf("probe: %w", docker.ErrSealedRootMissing)
+	for _, tc := range []struct {
+		name  string
+		probe error
+		want  bool
+	}{
+		{"marker seen", nil, true},
+		{"marker missing", missing, false},
+		{"daemon unreachable", errors.New("dial"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, store, _ := newTestMonitor(t, func(context.Context, string, string) error { return tc.probe })
+			ctx := t.Context()
+			var swept []string
+			m.volumes = func(context.Context, string) ([]string, error) { return nil, nil }
+			m.dirSweep = func(_ context.Context, envID, root string, _ []string) { swept = append(swept, envID+":"+root) }
+			if err := store.SetAtRest(ctx, "envTPM", sealedsecrets.AtRest{Mode: docker.AtRestTPM, Root: "/sealed"}, "u"); err != nil {
+				t.Fatal(err)
+			}
+			m.Tick(ctx)
+			m.Tick(ctx)
+			if got := len(swept) > 0; got != tc.want {
+				t.Fatalf("swept %v, want sweep %v", swept, tc.want)
+			}
+			if tc.want && swept[0] != "envTPM:/sealed" {
+				t.Fatalf("swept %v", swept)
+			}
+		})
+	}
+}
+
+// TestDirSweepKeepsEveryEnvironmentsVolumes is re-review finding 2: two TPM environments may share a
+// root, so each sweep keeps the volumes of all of them, and one that cannot list stops the sweep.
+func TestDirSweepKeepsEveryEnvironmentsVolumes(t *testing.T) {
+	m, store, _ := newTestMonitor(t, func(context.Context, string, string) error { return nil })
+	ctx := t.Context()
+	for _, env := range []string{"envA", "envB"} {
+		if err := store.SetAtRest(ctx, env, sealedsecrets.AtRest{Mode: docker.AtRestTPM, Root: "/shared"}, "u"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lists := map[string][]string{"envA": {"vol-a"}, "envB": {"vol-b"}}
+	var failB bool
+	m.volumes = func(_ context.Context, envID string) ([]string, error) {
+		if failB && envID == "envB" {
+			return nil, errors.New("agent offline")
+		}
+		return lists[envID], nil
+	}
+	got := map[string][]string{}
+	m.dirSweep = func(_ context.Context, envID, _ string, keep []string) { got[envID] = keep }
+	m.Tick(ctx)
+	for _, env := range []string{"envA", "envB"} {
+		if k := strings.Join(got[env], ","); !strings.Contains(k, "vol-a") || !strings.Contains(k, "vol-b") {
+			t.Fatalf("%s swept keeping only %q", env, k)
+		}
+	}
+	failB = true
+	got = map[string][]string{}
+	m.Tick(ctx)
+	if len(got) != 0 {
+		t.Fatalf("an environment that cannot list its volumes must stop the sweep, swept %v", got)
 	}
 }

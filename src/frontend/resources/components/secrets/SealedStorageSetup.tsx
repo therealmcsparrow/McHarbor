@@ -57,7 +57,8 @@ export function SealedStorageSetup({ envId, state }: SealedStorageSetupProps) {
   const verify = useVerifySealedStorage(envId);
   const stepUp = useStepUp();
   const [asking, setAsking] = useState(false);
-  const [root, setRoot] = useState(state.defaultRoot || DEFAULT_ROOT);
+  // One sealed root per host: the setup names its crypttab and fstab lines for it, so the folder is fixed.
+  const root = state.defaultRoot || DEFAULT_ROOT;
   const [gib, setGib] = useState(1);
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -156,7 +157,7 @@ export function SealedStorageSetup({ envId, state }: SealedStorageSetupProps) {
           </DialogHeader>
           <div className="space-y-3">
             <FormField label={t('sealedSetup.root')} description={t('sealedSetup.rootHint')} htmlFor={`${ids}-root`}>
-              <Input id={`${ids}-root`} variant="outline" value={root} onChange={(e) => setRoot(e.target.value)} />
+              <Input id={`${ids}-root`} variant="outline" value={root} readOnly />
             </FormField>
             <FormField label={t('sealedSetup.size')} description={t('sealedSetup.sizeHint')} htmlFor={`${ids}-size`}>
               <NumberInput id={`${ids}-size`} min={1} max={MAX_GIB} value={gib} onChange={setGib} suffix="GiB" />

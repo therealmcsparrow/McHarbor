@@ -7,8 +7,6 @@ import (
 	"context"
 	_ "embed"
 	"errors"
-	"regexp"
-	"strings"
 
 	"github.com/gorilla/websocket"
 )
@@ -19,7 +17,7 @@ import (
 //go:embed sealed_storage_setup.sh
 var sealedSetupScript []byte
 
-// Bounds on a sealed storage request. The root is sealedRootBase or one folder directly below it,
+// Bounds on a sealed storage request. The root is sealedRootBase,
 // never a system data directory such as /var/lib/docker, which the setup would mount over at every
 // boot. The image is between 64 MiB and 64 GiB: a sealed volume holds a few small secret files.
 const (
@@ -28,20 +26,13 @@ const (
 	sealedSizeMax  = int64(64) << 30
 )
 
-// sealedRootSegment is the one folder name allowed below sealedRootBase: the setup script's
-// charset, not starting with a dot or a dash, so it never names a parent or reads as an option.
-var sealedRootSegment = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$`)
-
-// validSealedRoot admits only sealedRootBase or sealedRootBase/<one folder>. It must stay in step
-// with validSetupRoot in src/backend/modules/secrets/sealed_agent.go: both sides refuse, so a
-// patched server alone cannot point the setup at another folder.
+// validSealedRoot admits only sealedRootBase: the setup script names its crypttab and fstab lines
+// for one sealed root per host. It must stay in step with validSetupRoot in
+// src/backend/modules/secrets/sealed_agent.go: both sides refuse, so a patched server alone cannot
+// point the setup at another folder.
 func validSealedRoot(root string) error {
-	if root == sealedRootBase {
-		return nil
-	}
-	rest, ok := strings.CutPrefix(root, sealedRootBase+"/")
-	if !ok || !sealedRootSegment.MatchString(rest) || strings.Contains(rest, "..") {
-		return errors.New("the sealed root must be /var/lib/mcharbor-sealed or one folder directly below it")
+	if root != sealedRootBase {
+		return errors.New("the sealed root must be /var/lib/mcharbor-sealed")
 	}
 	return nil
 }

@@ -39,25 +39,33 @@ func (d *sealedDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		labels, ok := d.volumes[name]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = w.Write([]byte(`{"message":"no such volume"}`))
+			if _, err := w.Write([]byte(`{"message":"no such volume"}`)); err != nil {
+				return
+			}
 			return
 		}
 		parts := make([]string, 0, len(labels))
 		for k, v := range labels {
 			parts = append(parts, `"`+k+`":"`+v+`"`)
 		}
-		_, _ = w.Write([]byte(`{"Name":"` + name + `","Driver":"local","Labels":{` + strings.Join(parts, ",") + `}}`))
+		if _, err := w.Write([]byte(`{"Name":"` + name + `","Driver":"local","Labels":{` + strings.Join(parts, ",") + `}}`)); err != nil {
+			return
+		}
 		return
 	}
 	if strings.HasSuffix(r.URL.Path, "/containers/create") {
 		d.creates.Add(1)
 	}
 	if strings.HasSuffix(r.URL.Path, "/containers/json") {
-		_, _ = w.Write([]byte(`[]`))
+		if _, err := w.Write([]byte(`[]`)); err != nil {
+			return
+		}
 		return
 	}
 	w.WriteHeader(http.StatusNotFound)
-	_, _ = w.Write([]byte(`{"message":"not found"}`))
+	if _, err := w.Write([]byte(`{"message":"not found"}`)); err != nil {
+		return
+	}
 }
 
 // sealedStack builds a service whose environment envBBB is the fake daemon, with stack "shop"

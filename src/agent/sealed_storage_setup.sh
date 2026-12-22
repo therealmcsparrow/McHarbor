@@ -67,6 +67,11 @@ FSTAB_LINE="$MAPPER $ROOT ext4 defaults,nofail,x-systemd.before=docker.service 0
 
 [ "$(id -u)" -eq 0 ] || die "must run as root"
 
+existing=$(awk -v n="$NAME" '$1 == n { print $2; exit }' /etc/crypttab 2>/dev/null || true)
+if [ -n "$existing" ] && [ "$existing" != "$IMAGE" ]; then
+    die "sealed storage is already set up from $existing; a host has one sealed root, use that root or run --uninstall with its --root first"
+fi
+
 remove_line() {
     file=$1
     pattern=$2
@@ -141,7 +146,7 @@ if ! cryptsetup isLuks "$IMAGE" 2>/dev/null; then
     cryptsetup open --key-file "$keyfile" "$IMAGE" "$NAME"
     mkfs.ext4 -q -L "$NAME" "$MAPPER"
     cryptsetup close "$NAME"
-    systemd-cryptenroll --wipe-slot=password --unlock-tpm2-device=auto "$IMAGE"
+    systemd-cryptenroll --wipe-slot=password --unlock-key-file="$keyfile" "$IMAGE"
     rm -rf "$keydir"
     trap - EXIT
 fi

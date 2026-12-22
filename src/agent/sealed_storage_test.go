@@ -30,8 +30,8 @@ func TestEmbeddedSetupScriptMatchesTheRepoCopy(t *testing.T) {
 func TestValidSealedRoot(t *testing.T) {
 	cases := map[string]bool{
 		"/var/lib/mcharbor-sealed":                            true,
-		"/var/lib/mcharbor-sealed/prod":                       true,
-		"/var/lib/mcharbor-sealed/a_1.d-x":                    true,
+		"/var/lib/mcharbor-sealed/prod":                       false,
+		"/var/lib/mcharbor-sealed/a_1.d-x":                    false,
 		"/var/lib/docker":                                     false,
 		"/var/lib/containerd":                                 false,
 		"/var/lib/mcharbor":                                   false,

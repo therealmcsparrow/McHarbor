@@ -17,6 +17,7 @@ import (
 
 	"github.com/moby/moby/client"
 
+	backupc "github.com/therealmcsparrow/mcharbor/core/contracts/backup"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/sealedsecrets"
 )
 
@@ -226,5 +227,30 @@ func TestSealedEntryNeverOpensStoredKeyUngated(t *testing.T) {
 	}
 	if w.calls != 0 || len(port.asked) != 0 {
 		t.Fatalf("ungated stored key: writes %d, stored lookups %v", w.calls, port.asked)
+	}
+}
+
+// TestWorkflowRestoreSkipsSealed is review finding 3: a workflow restore of a run holding a sealed
+// mount passes the gate by skipping it, instead of failing on a passphrase it cannot supply.
+func TestWorkflowRestoreSkipsSealed(t *testing.T) {
+	pass := []byte("stored passphrase")
+	port := &fakeSealedPort{stored: map[string][]byte{"bk_a": pass}}
+	f, _, _ := gateFixture(t, port)
+	staged, err := f.svc.StageUploaded(context.Background(), RestoreUploadedBackupInput{
+		EnvironmentID: "envA", ContainerID: "web", SecretKey: gateArchiveKey,
+		Reader: bytes.NewReader(foreignSealedArchive(t, "bk_a", pass)),
+	})
+	if err != nil {
+		t.Fatalf("StageUploaded: %v", err)
+	}
+	in := workflowRestoreInput(backupc.RestoreInput{SecretKey: gateArchiveKey})
+	if in.AuthorizeStoredKey != nil || in.SealedPassphrase != "" {
+		t.Fatal("a workflow restore must never open the stored key")
+	}
+	if _, unlock, err := f.svc.gateSealedRestore(context.Background(), staged, "envA", in); err != nil || unlock != sealedUnlockSkipped {
+		t.Fatalf("workflow restore gate: %q, %v; want skipped", unlock, err)
+	}
+	if len(port.asked) != 0 {
+		t.Fatalf("stored key looked up: %v", port.asked)
 	}
 }

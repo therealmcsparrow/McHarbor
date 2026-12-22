@@ -188,6 +188,11 @@ func (s *Service) RefreshContainerSecrets(ctx context.Context, envID, containerI
 	if volumeOwner == "" {
 		volumeOwner = owner
 	}
+	// After a storage mode change the volume still sits in the old storage; writing there would put
+	// a rotated value where the operator no longer expects it, so recreate under the new mode instead.
+	if needsRematerialise(ctx, envID, docker.SecretVolumeName(volumeOwner)) {
+		return errRefreshUnavailable
+	}
 	if err := docker.RefreshSecretFiles(ctx, cli, volumeOwner, info.Config.Image, plan.Files); err != nil {
 		return err
 	}

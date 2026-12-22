@@ -13,10 +13,12 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/volume"
@@ -158,10 +160,22 @@ type fakeDocker struct {
 	calls    []apiCall
 	rootMiss bool
 	waitCode int
+	// volOpts, when set, makes the secret volume exist with these driver options until it is
+	// deleted; volBusy keeps it after a delete, like a volume a container still holds.
+	volOpts map[string]string
+	volBusy bool
+	volGone bool
+	// volList answers VolumeList with these names; listFail makes it fail.
+	volList    []string
+	listFail   bool
+	volCreated map[string]time.Time
 }
 
 func (f *fakeDocker) record(r *http.Request) apiCall {
-	b, _ := io.ReadAll(r.Body)
+	b, err := io.ReadAll(r.Body)
+	if err != nil {
+		b = []byte("unreadable body: " + err.Error())
+	}
 	c := apiCall{r.Method, r.URL.Path, r.URL.RawQuery, string(b)}
 	f.mu.Lock()
 	f.calls = append(f.calls, c)
@@ -187,20 +201,68 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasSuffix(c.path, "/_ping"):
 		w.Header().Set("API-Version", "1.47")
-		_, _ = w.Write([]byte("OK"))
+		if _, err := w.Write([]byte("OK")); err != nil {
+			return
+		}
+	case c.method == http.MethodGet && strings.HasSuffix(c.path, "/volumes"):
+		if f.listFail {
+			http.Error(w, `{"message":"daemon busy"}`, http.StatusInternalServerError)
+			return
+		}
+		items := make([]map[string]any, 0, len(f.volList))
+		for _, n := range f.volList {
+			items = append(items, map[string]any{"Name": n, "Labels": map[string]string{SecretVolumeLabel: "true"}, "CreatedAt": f.volCreated[n].Format(time.RFC3339)})
+		}
+		v, err := json.Marshal(map[string]any{"Volumes": items})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if _, err := w.Write(v); err != nil {
+			return
+		}
+	case f.volOpts != nil && c.method == http.MethodDelete && strings.Contains(c.path, "/volumes/"):
+		f.mu.Lock()
+		f.volGone = !f.volBusy
+		f.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	case f.volOpts != nil && c.method == http.MethodGet && strings.Contains(c.path, "/volumes/"):
+		f.mu.Lock()
+		gone := f.volGone
+		f.mu.Unlock()
+		if gone {
+			http.Error(w, `{"message":"no such volume"}`, http.StatusNotFound)
+			return
+		}
+		v, err := json.Marshal(map[string]any{"Name": path.Base(c.path), "Driver": "local", "Options": f.volOpts})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if _, err := w.Write(v); err != nil {
+			return
+		}
 	case c.method == http.MethodDelete && strings.Contains(c.path, "/volumes/"):
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"message":"no such volume"}`))
+		if _, err := w.Write([]byte(`{"message":"no such volume"}`)); err != nil {
+			return
+		}
 	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/volumes/create"):
 		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"Name":"x"}`))
+		if _, err := w.Write([]byte(`{"Name":"x"}`)); err != nil {
+			return
+		}
 	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/containers/create"):
 		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"Id":"helper1"}`))
+		if _, err := w.Write([]byte(`{"Id":"helper1"}`)); err != nil {
+			return
+		}
 	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/start"):
 		w.WriteHeader(http.StatusNoContent)
 	case c.method == http.MethodPost && strings.HasSuffix(c.path, "/wait"):
-		_, _ = fmt.Fprintf(w, `{"StatusCode":%d}`, f.waitCode)
+		if _, err := fmt.Fprintf(w, `{"StatusCode":%d}`, f.waitCode); err != nil {
+			return
+		}
 	case c.method == http.MethodPut && strings.HasSuffix(c.path, "/archive"):
 		w.WriteHeader(http.StatusOK)
 	case c.method == http.MethodHead && strings.HasSuffix(c.path, "/archive"):
@@ -208,14 +270,20 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		st, _ := json.Marshal(map[string]any{"name": sealedMarker, "size": 0, "mode": 0o644})
+		st, err := json.Marshal(map[string]any{"name": sealedMarker, "size": 0, "mode": 0o644})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("X-Docker-Container-Path-Stat", base64.StdEncoding.EncodeToString(st))
 		w.WriteHeader(http.StatusOK)
 	case c.method == http.MethodDelete && strings.Contains(c.path, "/containers/"):
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"message":"unexpected"}`))
+		if _, err := w.Write([]byte(`{"message":"unexpected"}`)); err != nil {
+			return
+		}
 	}
 }
 
@@ -227,7 +295,11 @@ func fakeClient(t *testing.T, f *fakeDocker) *sdkclient.Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = cli.Close() })
+	t.Cleanup(func() {
+		if err := cli.Close(); err != nil {
+			t.Logf("closing the docker client: %v", err)
+		}
+	})
 	return cli
 }
 
@@ -452,5 +524,132 @@ func TestMaterialiseTPMClearRunsOnHelperImage(t *testing.T) {
 		if !strings.Contains(creates[i].body, `"Image":"distroless:1"`) {
 			t.Fatalf("never-started helper %d must keep the stack image: %s", i, creates[i].body)
 		}
+	}
+}
+
+// TestRemoveSecretVolumeDeletesTPMDir is review finding 1: a TPM volume is a bind into the
+// sealed root, so removing the volume alone leaves the plaintext files; the directory goes too.
+// pinnedHelper is a RemoveSecretVolume image resolver that counts how often it was asked.
+func pinnedHelper(asked *int) func(context.Context) string {
+	return func(context.Context) string {
+		*asked++
+		return "busybox:pinned"
+	}
+}
+
+func TestRemoveSecretVolumeDeletesTPMDir(t *testing.T) {
+	name := SecretVolumeName("stk_A")
+	f := &fakeDocker{volOpts: map[string]string{"type": "none", "o": "bind", "device": "/sealed/" + name}}
+	cli := fakeClient(t, f)
+	var asked int
+	if err := RemoveSecretVolume(context.Background(), cli, "stk_A", pinnedHelper(&asked)); err != nil {
+		t.Fatal(err)
+	}
+	creates := f.find(http.MethodPost, "/containers/create")
+	if len(creates) != 1 {
+		t.Fatalf("want one delete helper, got %d", len(creates))
+	}
+	body := creates[0].body
+	if !strings.Contains(body, `"Image":"busybox:pinned"`) || !strings.Contains(body, "rm -rf") ||
+		!strings.Contains(body, "/mcharbor-sealed-root/"+name) || !strings.Contains(body, `"Source":"/sealed"`) {
+		t.Fatalf("delete helper must rm -rf the volume dir on the helper image: %s", body)
+	}
+	if len(f.find(http.MethodPost, "/start")) != 1 || asked != 1 {
+		t.Fatalf("the delete helper must run, resolved once (asked %d)", asked)
+	}
+}
+
+func TestRemoveSecretVolumePlainRunsNoHelper(t *testing.T) {
+	f := &fakeDocker{volOpts: map[string]string{}}
+	cli := fakeClient(t, f)
+	var asked int
+	if err := RemoveSecretVolume(context.Background(), cli, "stk_A", pinnedHelper(&asked)); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(f.find(http.MethodPost, "/containers/create")); n != 0 || asked != 0 {
+		t.Fatalf("a plain volume needs no helper and must not resolve (pull) one: %d helpers, asked %d", n, asked)
+	}
+}
+
+func TestRemoveSecretVolumeTPMInUseKeepsDir(t *testing.T) {
+	name := SecretVolumeName("stk_A")
+	f := &fakeDocker{volBusy: true, volOpts: map[string]string{"type": "none", "o": "bind", "device": "/sealed/" + name}}
+	cli := fakeClient(t, f)
+	var asked int
+	if err := RemoveSecretVolume(context.Background(), cli, "stk_A", pinnedHelper(&asked)); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(f.find(http.MethodPost, "/containers/create")); n != 0 || asked != 0 {
+		t.Fatalf("a volume a container still holds keeps its files: %d helpers, asked %d", n, asked)
+	}
+}
+
+func TestRemoveSecretVolumeTPMWithoutHelperImageReports(t *testing.T) {
+	name := SecretVolumeName("stk_A")
+	f := &fakeDocker{volOpts: map[string]string{"type": "none", "o": "bind", "device": "/sealed/" + name}}
+	cli := fakeClient(t, f)
+	if err := RemoveSecretVolume(context.Background(), cli, "stk_A", func(context.Context) string { return "" }); err == nil {
+		t.Fatal("files left under the sealed root must be reported")
+	}
+}
+
+// TestSweepSealedDirsKeepsBoundVolumes: the sweep runs on the helper image under the root, keeps
+// every secret volume Docker still has, and only touches secret-named directories older than ten minutes.
+func TestSweepSealedDirsKeepsBoundVolumes(t *testing.T) {
+	keep := SecretVolumeName("stk_live")
+	f := &fakeDocker{volList: []string{keep}}
+	cli := fakeClient(t, f)
+	if err := SweepSealedDirs(context.Background(), cli, "busybox:pinned", "/sealed", []string{keep}); err != nil {
+		t.Fatal(err)
+	}
+	creates := f.find(http.MethodPost, "/containers/create")
+	if len(creates) != 1 {
+		t.Fatalf("want one sweep helper, got %d", len(creates))
+	}
+	var body struct {
+		Image      string
+		Entrypoint []string
+		HostConfig struct {
+			Mounts []struct{ Type, Source, Target string }
+		}
+	}
+	if err := json.Unmarshal([]byte(creates[0].body), &body); err != nil {
+		t.Fatal(err)
+	}
+	ep := strings.Join(body.Entrypoint, " ")
+	if body.Image != "busybox:pinned" || !strings.Contains(ep, "-cmin +10") || !strings.Contains(ep, "-name '"+secretVolumeNamePrefix+"*'") {
+		t.Fatalf("sweep helper %s: %s", body.Image, ep)
+	}
+	if n := len(body.Entrypoint); n < 2 || body.Entrypoint[n-2] != sealedRootPath || body.Entrypoint[n-1] != keep {
+		t.Fatalf("the sweep must get the root and every live volume to keep: %q", body.Entrypoint)
+	}
+	if len(body.HostConfig.Mounts) != 1 || body.HostConfig.Mounts[0].Source != "/sealed" {
+		t.Fatalf("mounts %+v", body.HostConfig.Mounts)
+	}
+}
+
+func TestSweepSealedDirsChecksChangeTime(t *testing.T) {
+	if !strings.Contains(sealedOrphanSweepScript, "-cmin +10") || strings.Contains(sealedOrphanSweepScript, "-mmin") {
+		t.Fatal("the age test must read ctime: ensureSealedDir backdates the directory's mtime to 1970")
+	}
+}
+
+// TestRemoveIdleSecretVolumesOnlyOldOnes: only an unmounted secret volume older than minAge goes.
+func TestRemoveIdleSecretVolumesOnlyOldOnes(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	old, fresh := SecretVolumeName("stk_old"), SecretVolumeName("stk_new")
+	f := &fakeDocker{volOpts: map[string]string{}, volList: []string{old, fresh}, volCreated: map[string]time.Time{old: now.Add(-2 * time.Hour), fresh: now.Add(-5 * time.Minute)}}
+	cli := fakeClient(t, f)
+	n, err := RemoveIdleSecretVolumes(context.Background(), cli, time.Hour, now)
+	if err != nil || n != 1 {
+		t.Fatalf("removed %d, %v; want 1", n, err)
+	}
+	dels := f.find(http.MethodDelete, "/volumes/"+old)
+	if len(dels) != 1 || len(f.find(http.MethodDelete, "/volumes/"+fresh)) != 0 {
+		t.Fatalf("only the old idle volume goes: %+v", f.calls)
+	}
+	lists := f.find(http.MethodGet, "/volumes")
+	if len(lists) != 1 || !strings.Contains(lists[0].query, "dangling") {
+		t.Fatalf("the list must ask for dangling volumes only: %+v", lists)
 	}
 }

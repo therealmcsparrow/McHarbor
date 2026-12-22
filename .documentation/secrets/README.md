@@ -82,8 +82,8 @@ panel says so. If the TPM folder is locked or missing when a deploy, auto-update
 scheduled restart needs it, McHarbor refuses and **never falls back to plain storage**. The
 alert "sealed secret storage not available" is raised while it is missing.
 
-The TPM folder must be `/var/lib/mcharbor-sealed` or one folder directly below it, for the mode
-change as for setup (`400 err.sealed.storage_mode_invalid` otherwise). A folder prepared by hand
+The TPM folder must be `/var/lib/mcharbor-sealed`, for the mode change as for setup and verify: a host
+has one sealed folder, because the setup names its unlock and mount lines for it (`400 err.sealed.storage_mode_invalid` otherwise). A folder prepared by hand
 somewhere else has to be moved there first: mount the encrypted disk at the new folder, update the
 host's mount configuration to match, and only then choose the TPM-protected folder.
 
@@ -92,17 +92,25 @@ helper image (busybox) rather than the stack's own image, so an image without a 
 deploys too. When the host has that image neither loaded nor reachable to pull, the clear falls back
 to the stack's own image, and a deploy of an image without a shell is then refused.
 
+In TPM mode the files sit in a folder under `/var/lib/mcharbor-sealed` that outlives its Docker
+volume, so McHarbor deletes it too: removing a stack, or a recreate that moves a container to its
+id-named volume, deletes the old volume's folder once the volume is gone. A volume a container still
+held at that moment stays; while the TPM folder is mounted, McHarbor removes sealed volumes that no
+container has mounted for an hour and deletes every folder no sealed volume binds any more. A stack
+taken down for longer than that gets its volume back from the vault at its next deploy through
+McHarbor; a `docker compose up` run by hand on the host does not recreate it.
+
 ### Setting up TPM encryption through the agent
 
 On an environment with a **native agent** on a systemd host with a TPM2 device, **Set up TPM
 encryption** in the panel prepares the folder for you (`secrets.sealed_storage.manage`, with a
 step-up window). Setup:
 
-- asks for the folder (default `/var/lib/mcharbor-sealed`; only that folder or one folder directly
-  below it is accepted) and a size from 1 to 64 GiB, and asks you to confirm, because it formats a
+- shows the folder (`/var/lib/mcharbor-sealed`, the only one accepted) and asks for a size from 1 to 64 GiB, and asks you to confirm, because it formats a
   new encrypted disk file on the host;
 - runs the same script that ships with the agent: a LUKS2 disk file unlocked by the TPM, mounted at
   the folder before Docker starts, with a marker file inside;
+- needs systemd 252 or later on the host (Debian 12, Ubuntu 24.04 and newer) for `systemd-cryptenroll`;
 - refuses a second setup while one runs (`409 err.sealed.setup_busy`), refuses a folder that holds
   other data, and is audited before the agent runs (`sealed_storage_setup`);
 - verifies the result and stores it, but does **not** switch the mode: choose the TPM-protected

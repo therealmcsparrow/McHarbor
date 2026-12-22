@@ -50,20 +50,30 @@ func (d *tpmDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasSuffix(p, "/_ping"):
 		w.Header().Set("API-Version", "1.47")
-		_, _ = w.Write([]byte("OK"))
+		if _, err := w.Write([]byte("OK")); err != nil {
+			return
+		}
 	case r.Method == http.MethodDelete && strings.Contains(p, "/volumes/"):
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"message":"no such volume"}`))
+		if _, err := w.Write([]byte(`{"message":"no such volume"}`)); err != nil {
+			return
+		}
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/volumes/create"):
 		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"Name":"x"}`))
+		if _, err := w.Write([]byte(`{"Name":"x"}`)); err != nil {
+			return
+		}
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/containers/create"):
 		w.WriteHeader(http.StatusCreated)
-		_, _ = w.Write([]byte(`{"Id":"helper1"}`))
+		if _, err := w.Write([]byte(`{"Id":"helper1"}`)); err != nil {
+			return
+		}
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/start"):
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/wait"):
-		_, _ = w.Write([]byte(`{"StatusCode":0}`))
+		if _, err := w.Write([]byte(`{"StatusCode":0}`)); err != nil {
+			return
+		}
 	case r.Method == http.MethodPut && strings.HasSuffix(p, "/archive"):
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodHead && strings.HasSuffix(p, "/archive"):
@@ -71,14 +81,20 @@ func (d *tpmDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		st, _ := json.Marshal(map[string]any{"name": ".mcharbor-sealed", "size": 0, "mode": 0o644})
+		st, err := json.Marshal(map[string]any{"name": ".mcharbor-sealed", "size": 0, "mode": 0o644})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("X-Docker-Container-Path-Stat", base64.StdEncoding.EncodeToString(st))
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodDelete && strings.Contains(p, "/containers/"):
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"message":"not found"}`))
+		if _, err := w.Write([]byte(`{"message":"not found"}`)); err != nil {
+			return
+		}
 	}
 }
 

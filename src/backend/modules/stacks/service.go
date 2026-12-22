@@ -3597,7 +3597,7 @@ func (s *Service) removeSecretVolume(ctx context.Context, st *Stack) {
 		slog.Warn("removing stack secret volume: no docker client", "stack", st.Name, "error", err)
 		return
 	}
-	if err := docker.RemoveSecretVolume(ctx, cli, st.ID); err != nil {
+	if err := docker.RemoveSecretVolume(ctx, cli, st.ID, sealedDeleteImage(cli)); err != nil {
 		slog.Warn("removing stack secret volume failed", "stack", st.Name, "error", err)
 	}
 }

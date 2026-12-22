@@ -35,6 +35,10 @@ const sealedHelperMaxAge = 10 * time.Minute
 // and root helpers; the volumes themselves carry "true" and are never swept.
 const sealedSeederLabelValue = "seeder"
 
+// sealedIdleVolumeAge is how long a secret volume no container mounts is kept: past a deploy's seed,
+// image pull and compose start. Every deploy recreates its volume, so an older idle one is never reused.
+const sealedIdleVolumeAge = time.Hour
+
 // sealedMonitor watches the sealed root of every TPM environment and publishes one event when it
 // goes away and one when it returns. The probe and the sweep are fields so tests can answer them.
 type sealedMonitor struct {
@@ -44,8 +48,12 @@ type sealedMonitor struct {
 	probe func(ctx context.Context, envID, root string) error
 	// sweep removes leftover sealed helpers from envID's daemon.
 	sweep func(ctx context.Context, envID string)
-	bus   *hooks.Bus
-	log   *slog.Logger
+	// volumes removes envID's idle secret volumes, then names the secret volumes it still has.
+	volumes func(ctx context.Context, envID string) ([]string, error)
+	// dirSweep deletes the directories under a mounted TPM root that no name in keep binds any more.
+	dirSweep func(ctx context.Context, envID, root string, keep []string)
+	bus      *hooks.Bus
+	log      *slog.Logger
 	// demo reports demo mode, in which nothing outside the fake transport is touched; nil means off.
 	demo func() bool
 	now  func() time.Time
@@ -76,20 +84,49 @@ func (m *sealedMonitor) Tick(ctx context.Context) {
 		m.logger().Error("sealed storage monitor: listing environments failed", "error", err)
 		return
 	}
+	var mounted []TPMEnvironment
 	for _, env := range envs {
 		if ctx.Err() != nil {
 			return
 		}
-		m.check(ctx, env)
+		if m.check(ctx, env) {
+			mounted = append(mounted, env)
+		}
 		if m.sweep != nil {
 			m.sweep(ctx, env.EnvID)
 		}
 	}
+	m.sweepDirs(ctx, envs, mounted)
+}
+
+// sweepDirs sweeps the directories of each mounted TPM root, keeping the secret volumes of every TPM
+// environment: two environments may share a root, so one daemon's list alone would delete the
+// other's live files. Any environment that cannot list its volumes stops the sweep for this tick.
+func (m *sealedMonitor) sweepDirs(ctx context.Context, envs, mounted []TPMEnvironment) {
+	if m.volumes == nil || m.dirSweep == nil || len(mounted) == 0 {
+		return
+	}
+	var keep []string
+	for _, env := range envs {
+		names, err := m.volumes(ctx, env.EnvID)
+		if err != nil {
+			m.logger().Warn("sealed dir sweep skipped: listing secret volumes failed", "env", env.EnvID, "error", err)
+			return
+		}
+		keep = append(keep, names...)
+	}
+	for _, env := range mounted {
+		if ctx.Err() != nil {
+			return
+		}
+		m.dirSweep(ctx, env.EnvID, env.Root, keep)
+	}
 }
 
 // check probes one environment and, on a change of state, records it and publishes the event; the
-// state is recorded only after a successful publish so a full queue is retried on the next tick.
-func (m *sealedMonitor) check(ctx context.Context, env TPMEnvironment) {
+// state is recorded only after a successful publish so a full queue is retried on the next tick. It
+// reports whether the root's marker was seen, the one state in which its directories may be swept.
+func (m *sealedMonitor) check(ctx context.Context, env TPMEnvironment) bool {
 	err := m.probe(ctx, env.EnvID, env.Root)
 	var next string
 	switch {
@@ -99,10 +136,10 @@ func (m *sealedMonitor) check(ctx context.Context, env TPMEnvironment) {
 		next = sealedStateUnavailable
 	default:
 		m.logger().Warn("sealed storage monitor: root check inconclusive", "env", env.EnvID, "error", err)
-		return
+		return false
 	}
 	if next == env.VerifiedState {
-		return
+		return next == sealedStateOK
 	}
 	status := sealedsecrets.StorageStatus{EnvironmentID: env.EnvID, Root: env.Root}
 	switch {
@@ -110,19 +147,20 @@ func (m *sealedMonitor) check(ctx context.Context, env TPMEnvironment) {
 		status.Reason = "the sealed root's marker is not visible"
 		if !hooks.Publish(m.bus, sealedsecrets.UnavailableEvent, status) {
 			m.logger().Warn("sealed storage monitor: event queue full, will retry", "env", env.EnvID)
-			return
+			return next == sealedStateOK
 		}
 		m.logger().Error("sealed secret storage is not available", "env", env.EnvID, "root", env.Root, "error", err)
 	case env.VerifiedState == sealedStateUnavailable:
 		if !hooks.Publish(m.bus, sealedsecrets.ResolvedEvent, status) {
 			m.logger().Warn("sealed storage monitor: event queue full, will retry", "env", env.EnvID)
-			return
+			return next == sealedStateOK
 		}
 		m.logger().Info("sealed secret storage is available again", "env", env.EnvID)
 	}
 	if err := m.store.SetVerified(ctx, env.EnvID, next, m.clock()); err != nil {
 		m.logger().Error("sealed storage monitor: recording the state failed", "env", env.EnvID, "error", err)
 	}
+	return next == sealedStateOK
 }
 
 // sweepAll removes leftover sealed helpers from every environment once, so a crash that left one
@@ -221,6 +259,46 @@ func newDockerSealedMonitor(store *sealedStore, pool *docker.ClientPool, bus *ho
 				return
 			}
 			sweepSealedHelpers(ctx, cli, time.Now())
+		},
+		volumes: func(ctx context.Context, envID string) ([]string, error) {
+			if pool == nil {
+				return nil, errors.New("no docker pool")
+			}
+			cli, err := pool.GetContext(ctx, envID)
+			if err != nil {
+				return nil, fmt.Errorf("getting the docker client of %s: %w", envID, err)
+			}
+			if n, err := docker.RemoveIdleSecretVolumes(ctx, cli, sealedIdleVolumeAge, time.Now()); err != nil {
+				slog.Warn("removing idle secret volumes failed", "env", envID, "error", err)
+			} else if n > 0 {
+				slog.Info("removed idle secret volumes", "env", envID, "count", n)
+			}
+			vols, err := docker.ListSecretVolumes(ctx, cli)
+			if err != nil {
+				return nil, err
+			}
+			names := make([]string, 0, len(vols))
+			for _, v := range vols {
+				names = append(names, v.Name)
+			}
+			return names, nil
+		},
+		dirSweep: func(ctx context.Context, envID, root string, keep []string) {
+			if pool == nil {
+				return
+			}
+			cli, err := pool.GetContext(ctx, envID)
+			if err != nil {
+				return
+			}
+			img, err := helperctr.Resolve(ctx, cli)
+			if err != nil {
+				slog.Warn("sealed dir sweep: helper image unavailable", "env", envID, "error", err)
+				return
+			}
+			if err := docker.SweepSealedDirs(ctx, cli, img, root, keep); err != nil {
+				slog.Warn("sealed dir sweep failed", "env", envID, "root", root, "error", err)
+			}
 		},
 	}
 }

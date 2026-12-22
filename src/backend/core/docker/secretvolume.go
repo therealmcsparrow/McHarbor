@@ -332,11 +332,58 @@ func secretTar(files map[string]string) (*bytes.Buffer, error) {
 
 // RemoveSecretVolume deletes an owner's secret volume. Called when the
 // container or stack it belongs to is removed, so a credential does not
-// outlive the thing that used it.
-func RemoveSecretVolume(ctx context.Context, cli *sdkclient.Client, owner string) error {
+// outlive the thing that used it. A TPM volume is only a bind into the sealed
+// root, so removing it leaves the files; once the volume is really gone its
+// directory is deleted with the image helperImage resolves, the pinned helper that has a shell. It
+// is asked only then, so a plain volume never makes the host pull the helper.
+func RemoveSecretVolume(ctx context.Context, cli *sdkclient.Client, owner string, helperImage func(context.Context) string) error {
 	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
 	defer cancel()
-	return removeVolume(ctx, cli, SecretVolumeName(owner))
+	name := SecretVolumeName(owner)
+	root, bound, err := sealedBindRoot(ctx, cli, name)
+	if err != nil {
+		return err
+	}
+	if err := removeVolume(ctx, cli, name); err != nil {
+		return err
+	}
+	if !bound {
+		return nil
+	}
+	// removeVolume tolerates a volume still held by a container; its files
+	// are in use then. Once no container mounts it, the sealed storage
+	// monitor removes the idle volume and then sweeps its directory.
+	if _, err := cli.VolumeInspect(ctx, name, sdkclient.VolumeInspectOptions{}); err == nil {
+		return nil
+	} else if !cerrdefs.IsNotFound(err) {
+		return fmt.Errorf("inspecting secret volume %s after removal: %w", name, err)
+	}
+	image := ""
+	if helperImage != nil {
+		image = helperImage(ctx)
+	}
+	if image == "" {
+		return fmt.Errorf("secret files of %s under %s not deleted: no helper image", name, root)
+	}
+	return deleteSealedDir(ctx, cli, image, root, name)
+}
+
+// sealedBindRoot reports the sealed root a TPM secret volume is bound into. A
+// missing volume or a plain one reports bound false.
+func sealedBindRoot(ctx context.Context, cli *sdkclient.Client, name string) (string, bool, error) {
+	res, err := cli.VolumeInspect(ctx, name, sdkclient.VolumeInspectOptions{})
+	if err != nil {
+		if cerrdefs.IsNotFound(err) {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("inspecting secret volume %s: %w", name, err)
+	}
+	opts := res.Volume.Options
+	device := opts["device"]
+	if opts["o"] != "bind" || device == "" || path.Base(device) != name {
+		return "", false, nil
+	}
+	return path.Dir(device), true, nil
 }
 
 func removeVolume(ctx context.Context, cli *sdkclient.Client, name string) error {

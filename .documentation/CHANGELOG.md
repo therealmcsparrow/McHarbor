@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-21 23:10 — McHarbor 2026.12.03 — Sealed secret mounts: TPM file clean-up and host requirement
+
+### Changed
+- `secrets/README.md` — TPM mode deletes a removed volume's folder, and while the folder is mounted removes sealed volumes unmounted for an hour and the folders no volume binds; a stack left down longer gets its volume back at its next deploy through McHarbor. Agent setup needs systemd 252 or later.
+
+## 2026-12-21 21:30 — McHarbor 2026.12.03 — Sealed secret mounts: one sealed root per host
+
+### Changed
+- `secrets/README.md` — the TPM folder is only `/var/lib/mcharbor-sealed` (mode change, setup and verify), because the setup names its unlock and mount lines for one sealed root per host; setup shows the folder instead of asking for it.
+- `api/endpoints/secrets.md` — setup and the mode change accept only `/var/lib/mcharbor-sealed` as the root.
+- `cli/reference/mcharbor_secrets_sealed-storage.md`, `mcharbor_secrets_sealed-storage_setup.md` — `--root` accepts only `/var/lib/mcharbor-sealed`.
+
 ## 2026-12-21 19:50 — McHarbor 2026.12.03 — Sealed secret mounts: review fixes
 
 ### Added

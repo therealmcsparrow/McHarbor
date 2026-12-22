@@ -8,7 +8,7 @@ plain keeps them as Docker volumes owned by root; tpm keeps them in a TPM-protec
 that has one. Changing the mode marks every sealed volume there for rematerialisation at its next deploy.
 All of them need secrets.sealed_storage.manage and the --env environment; status and verify work with an API key,
 set and setup need a fresh password check, which an API key cannot give. setup formats a new encrypted
-disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed or one folder below it.
+disk file on the host through its native agent; the root must be /var/lib/mcharbor-sealed, the one sealed root a host has.
 
 ```
 mcharbor secrets sealed-storage [flags]

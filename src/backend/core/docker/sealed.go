@@ -219,26 +219,102 @@ func ensureSealedDir(ctx context.Context, cli *sdkclient.Client, image, clearIma
 // It is the one helper that actually runs, so its image is the pinned helper (a shell and find); if it
 // cannot clear the directory the deploy is refused rather than seeded over it.
 func clearSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, name string) error {
+	return runSealedDirScript(ctx, cli, image, root, name, "find $1 -mindepth 1 -delete", "clearing")
+}
+
+// deleteSealedDir removes the per-volume directory and everything in it, once
+// its volume is gone, so a removed owner leaves no secret under the sealed root.
+func deleteSealedDir(ctx context.Context, cli *sdkclient.Client, image, root, name string) error {
+	return runSealedDirScript(ctx, cli, image, root, name, "rm -rf -- $1", "deleting")
+}
+
+func runSealedDirScript(ctx context.Context, cli *sdkclient.Client, image, root, name, script, verb string) error {
 	// The directory name is built by SecretVolumeName, which only emits
 	// [A-Za-z0-9._-], so it needs no quoting.
+	if !IsSecretVolumeName(name) || strings.ContainsAny(name, "/") {
+		return fmt.Errorf("%s sealed dir: %q is not a secret volume name", verb, name)
+	}
+	return runRootScript(ctx, cli, image, root, verb+" sealed dir "+name, script, path.Join(sealedRootPath, name))
+}
+
+// runRootScript runs script in a helper of image with root bind-mounted at sealedRootPath, passing
+// args as $1.., and fails unless it exits 0.
+func runRootScript(ctx context.Context, cli *sdkclient.Client, image, root, what, script string, args ...string) error {
 	helperID, cleanup, err := createRootHelper(ctx, cli, image, root,
-		"/bin/sh", "-c", "find $1 -mindepth 1 -delete", "sh", path.Join(sealedRootPath, name))
+		append([]string{"/bin/sh", "-c", script, "sh"}, args...)...)
 	if err != nil {
 		return err
 	}
 	defer cleanup()
 
 	if _, err := cli.ContainerStart(ctx, helperID, sdkclient.ContainerStartOptions{}); err != nil {
-		return fmt.Errorf("clearing sealed dir %s: %w", name, err)
+		return fmt.Errorf("%s: %w", what, err)
 	}
 	wait := cli.ContainerWait(ctx, helperID, sdkclient.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
 	select {
 	case err := <-wait.Error:
-		return fmt.Errorf("waiting for sealed dir clear of %s: %w", name, err)
+		return fmt.Errorf("waiting for %s: %w", what, err)
 	case res := <-wait.Result:
 		if res.StatusCode != 0 {
-			return fmt.Errorf("clearing sealed dir %s exited with status %d", name, res.StatusCode)
+			return fmt.Errorf("%s exited with status %d", what, res.StatusCode)
 		}
 	}
 	return nil
+}
+
+// sealedOrphanSweepScript deletes each secret volume directory directly under $1 whose inode changed
+// more than ten minutes ago and that is not named in $2...: a deploy creates its directory just before
+// the volume, and ctime (unlike the mtime a tar extraction sets to 1970) cannot be backdated.
+const sealedOrphanSweepScript = `cd "$1" || exit 1
+shift
+find . -mindepth 1 -maxdepth 1 -type d -name '` + secretVolumeNamePrefix + `*' -cmin +10 | while read -r d; do
+	n=${d#./}
+	keep=0
+	for k in "$@"; do [ "$k" = "$n" ] && keep=1; done
+	[ "$keep" = 1 ] || rm -rf -- "$n"
+done`
+
+// SweepSealedDirs deletes the directories under a TPM root that no name in keep binds any more: a
+// secret volume removed while a container still held it, or by hand, leaves its plaintext files
+// behind. keep must hold the secret volumes of every daemon that may share root.
+func SweepSealedDirs(ctx context.Context, cli *sdkclient.Client, helperImage, root string, keep []string) error {
+	if root == "" || helperImage == "" {
+		return errors.New("sweeping sealed dirs needs a root and a helper image")
+	}
+	args := append([]string{sealedRootPath}, keep...)
+	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
+	defer cancel()
+	return runRootScript(ctx, cli, helperImage, root, "sweeping sealed dirs under "+root, sealedOrphanSweepScript, args...)
+}
+
+// RemoveIdleSecretVolumes removes the secret volumes no container mounts that were created more than
+// minAge before now. Every deploy recreates its secret volume, so an unmounted one is never reused;
+// minAge covers the gap between seeding a volume and compose starting the containers that mount it.
+func RemoveIdleSecretVolumes(ctx context.Context, cli *sdkclient.Client, minAge time.Duration, now time.Time) (int, error) {
+	listCtx, cancel := context.WithTimeout(ctx, CallTimeout)
+	list, err := cli.VolumeList(listCtx, sdkclient.VolumeListOptions{
+		Filters: make(sdkclient.Filters).Add("label", SecretVolumeLabel+"=true").Add("dangling", "true"),
+	})
+	cancel()
+	if err != nil {
+		return 0, fmt.Errorf("listing idle secret volumes: %w", err)
+	}
+	removed := 0
+	for _, v := range list.Items {
+		created, err := time.Parse(time.RFC3339, v.CreatedAt)
+		if !IsSealedVolume(v.Labels) || !IsSecretVolumeName(v.Name) || err != nil || now.Sub(created) < minAge {
+			continue
+		}
+		rmCtx, rmCancel := context.WithTimeout(ctx, CallTimeout)
+		_, err = cli.VolumeRemove(rmCtx, v.Name, sdkclient.VolumeRemoveOptions{})
+		rmCancel()
+		if err != nil {
+			if cerrdefs.IsNotFound(err) || cerrdefs.IsConflict(err) {
+				continue
+			}
+			return removed, fmt.Errorf("removing idle secret volume %s: %w", v.Name, err)
+		}
+		removed++
+	}
+	return removed, nil
 }

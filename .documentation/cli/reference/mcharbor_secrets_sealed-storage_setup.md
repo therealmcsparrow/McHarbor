@@ -22,7 +22,7 @@ mcharbor secrets sealed-storage setup [flags]
 
 ```
   -h, --help[=true|false]   help for setup
-      --root string         folder on the host: /var/lib/mcharbor-sealed or one folder below it (default "/var/lib/mcharbor-sealed")
+      --root string         folder on the host: only /var/lib/mcharbor-sealed is accepted (default "/var/lib/mcharbor-sealed")
       --size-gib int        size of the disk file in GiB (1 to 64) (default 1)
 ```
 

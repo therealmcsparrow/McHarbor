@@ -41,32 +41,44 @@ func (d *sealedDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && strings.HasSuffix(path, "/containers/create"):
 		d.creates++
 		w.WriteHeader(http.StatusCreated)
-		_, _ = io.WriteString(w, `{"Id":"c1","Warnings":[]}`)
+		if _, err := io.WriteString(w, `{"Id":"c1","Warnings":[]}`); err != nil {
+			return
+		}
 	case strings.Contains(path, "/volumes/"):
 		name := path[strings.LastIndex(path, "/volumes/")+len("/volumes/"):]
 		labels, ok := d.volumes[name]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = io.WriteString(w, `{"message":"no such volume"}`)
+			if _, err := io.WriteString(w, `{"message":"no such volume"}`); err != nil {
+				return
+			}
 			return
 		}
 		parts := make([]string, 0, len(labels))
 		for k, v := range labels {
 			parts = append(parts, `"`+k+`":"`+v+`"`)
 		}
-		_, _ = io.WriteString(w, `{"Name":"`+name+`","Driver":"local","Labels":{`+strings.Join(parts, ",")+`}}`)
+		if _, err := io.WriteString(w, `{"Name":"`+name+`","Driver":"local","Labels":{`+strings.Join(parts, ",")+`}}`); err != nil {
+			return
+		}
 	case strings.Contains(path, "/containers/") && strings.HasSuffix(path, "/json"):
 		id := strings.TrimSuffix(path[strings.LastIndex(path, "/containers/")+len("/containers/"):], "/json")
 		vol, ok := d.containers[id]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = io.WriteString(w, `{"message":"no such container"}`)
+			if _, err := io.WriteString(w, `{"message":"no such container"}`); err != nil {
+				return
+			}
 			return
 		}
-		_, _ = io.WriteString(w, `{"Id":"`+id+`","Name":"/`+id+`","Config":{"Image":"x","Labels":{}},"HostConfig":{},"Mounts":[{"Type":"volume","Name":"`+vol+`","Destination":"/run/secrets"}]}`)
+		if _, err := io.WriteString(w, `{"Id":"`+id+`","Name":"/`+id+`","Config":{"Image":"x","Labels":{}},"HostConfig":{},"Mounts":[{"Type":"volume","Name":"`+vol+`","Destination":"/run/secrets"}]}`); err != nil {
+			return
+		}
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = io.WriteString(w, `{"message":"not found"}`)
+		if _, err := io.WriteString(w, `{"message":"not found"}`); err != nil {
+			return
+		}
 	}
 }
 
@@ -193,8 +205,10 @@ func TestDataRootMoveSkipsBindBackedSealed(t *testing.T) {
 }
 
 type fakePort struct {
-	at    sealedsecrets.AtRest
-	marks *markLog
+	at      sealedsecrets.AtRest
+	marks   *markLog
+	pending map[string]bool
+	pendErr error
 }
 
 // markLog records the rematerialise marks a deploy cleared.
@@ -316,8 +330,8 @@ func TestFirstRecreateOfLegacyContainerRemovesNameKeyedVolume(t *testing.T) {
 	}
 }
 
-func (fakePort) PendingRematerialise(context.Context, string, string) (bool, error) {
-	return false, nil
+func (p fakePort) PendingRematerialise(_ context.Context, envID, volume string) (bool, error) {
+	return p.pending[envID+"/"+volume], p.pendErr
 }
 
 func (p fakePort) ClearRematerialise(_ context.Context, envID, volume string) error {
@@ -325,4 +339,28 @@ func (p fakePort) ClearRematerialise(_ context.Context, envID, volume string) er
 		p.marks.add(envID, volume)
 	}
 	return nil
+}
+
+// TestRefreshInPlaceStepsAsideForMarkedVolume is review finding 4: after a storage mode change the
+// in-place refresh would write into the old storage, so a marked volume (or an unreadable mark)
+// makes it step aside and the applier recreates under the new mode.
+func TestRefreshInPlaceStepsAsideForMarkedVolume(t *testing.T) {
+	vol := docker.SecretVolumeName("ctr_A")
+	t.Cleanup(func() { setSealedSecrets(nil) })
+
+	setSealedSecrets(nil)
+	if needsRematerialise(context.Background(), "envA", vol) {
+		t.Fatal("no port: nothing is marked")
+	}
+	setSealedSecrets(fakePort{pending: map[string]bool{"envA/" + vol: true}})
+	if !needsRematerialise(context.Background(), "envA", vol) {
+		t.Fatal("a marked volume must not be refreshed in place")
+	}
+	if needsRematerialise(context.Background(), "envB", vol) {
+		t.Fatal("the mark is per environment")
+	}
+	setSealedSecrets(fakePort{pendErr: errors.New("db locked")})
+	if !needsRematerialise(context.Background(), "envA", vol) {
+		t.Fatal("an unreadable mark must fall back to recreate")
+	}
 }

@@ -302,7 +302,7 @@ func TestTPMSupportAsksTheNativeAgent(t *testing.T) {
 func TestValidSetupRootMatchesTheAgentRule(t *testing.T) {
 	cases := map[string]bool{
 		"/var/lib/mcharbor-sealed":           true,
-		"/var/lib/mcharbor-sealed/prod":      true,
+		"/var/lib/mcharbor-sealed/prod":      false,
 		"/var/lib/docker":                    false,
 		"/var/lib/mcharbor":                  false,
 		"/var/lib/mcharbor-sealed/":          false,

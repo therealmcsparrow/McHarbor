@@ -64,14 +64,20 @@ func (listDaemon) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/volumes"):
-		_, _ = io.WriteString(w, `{"Volumes":[{"Name":"data","Driver":"local","Labels":{}},`+
+		if _, err := io.WriteString(w, `{"Volumes":[{"Name":"data","Driver":"local","Labels":{}},`+
 			`{"Name":"mcharbor-secrets-stk_A","Driver":"local","Labels":{"com.mcharbor.secret-volume":"true","com.mcharbor.secret-volume.owner":"stk_A"}},`+
-			`{"Name":"seed","Driver":"local","Labels":{"com.mcharbor.secret-volume":"seeder"}}]}`)
+			`{"Name":"seed","Driver":"local","Labels":{"com.mcharbor.secret-volume":"seeder"}}]}`); err != nil {
+			return
+		}
 	case strings.HasSuffix(r.URL.Path, "/containers/json"):
-		_, _ = io.WriteString(w, `[]`)
+		if _, err := io.WriteString(w, `[]`); err != nil {
+			return
+		}
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = io.WriteString(w, `{"message":"not found"}`)
+		if _, err := io.WriteString(w, `{"message":"not found"}`); err != nil {
+			return
+		}
 	}
 }
 

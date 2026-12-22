@@ -245,3 +245,32 @@ func withClearHelperImage(ctx context.Context, cli *client.Client, at docker.AtR
 	at.HelperImage = img
 	return at
 }
+
+// sealedDeleteImage resolves, only when RemoveSecretVolume asks, the pinned helper image that deletes a
+// TPM secret volume's files once the volume is gone; "" (logged) leaves them, and RemoveSecretVolume reports that.
+func sealedDeleteImage(cli *client.Client) func(context.Context) string {
+	return func(ctx context.Context) string {
+		img, err := helperctr.Resolve(ctx, cli)
+		if err != nil {
+			slog.Warn("sealed storage: helper image unavailable for deleting secret files", "error", err)
+			return ""
+		}
+		return img
+	}
+}
+
+// needsRematerialise reports whether a storage mode change marked volume and no deploy has rewritten
+// it yet. A failed lookup counts as marked: the caller then recreates, which is always safe.
+func needsRematerialise(ctx context.Context, envID, volume string) bool {
+	p := sealedPort.Load()
+	if p == nil {
+		return false
+	}
+	pending, err := (*p).PendingRematerialise(ctx, envID, volume)
+	if err != nil {
+		slog.Warn("reading the sealed rematerialise mark failed; recreating instead of refreshing in place",
+			"env", envID, "volume", volume, "error", err)
+		return true
+	}
+	return pending
+}

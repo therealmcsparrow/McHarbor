@@ -72,7 +72,7 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 | `PUT` | `/api/secrets/backup-key` | `secrets.backup_key.manage` | Sets a new passphrase `{passphrase, keyId?}` (12 to 1024 characters); earlier keys stay. Needs a step-up window. `409 err.sealed.backup_key_duplicate` for a used key id | — |
 | `GET` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | `{envId, mode, root, verifiedState, verifiedAt, tpmSupported, unsupportedReason?}`. No step-up; API keys allowed | `{env}` |
 | `PUT` | `/api/secrets/sealed-storage/{env}` | `secrets.sealed_storage.manage` | Sets `{mode: plain\|tpm}` and marks every sealed volume there for recreation at its next deploy; `tpm` is refused on a host without it. Needs a step-up window | `{env}` |
-| `POST` | `/api/secrets/sealed-storage/{env}/setup` | `secrets.sealed_storage.manage` | Formats a TPM-encrypted disk file on the host through its native agent `{root?, sizeBytes?}` (defaults `/var/lib/mcharbor-sealed`, 1 GiB; the root must be that folder or one folder below it), then verifies it; the mode is not changed. Needs a step-up window; an API key gets `403 err.auth.sudo_required`. `400 err.sealed.setup_invalid`, `409 err.sealed.setup_needs_agent` (no native agent), `409 err.sealed.setup_busy`, `409 err.sealed.setup_failed` (script error in `detail`). Audited before the agent runs | `{env}` |
+| `POST` | `/api/secrets/sealed-storage/{env}/setup` | `secrets.sealed_storage.manage` | Formats a TPM-encrypted disk file on the host through its native agent `{root?, sizeBytes?}` (defaults `/var/lib/mcharbor-sealed`, 1 GiB; no other root is accepted: a host has one sealed root), then verifies it; the mode is not changed. Needs a step-up window; an API key gets `403 err.auth.sudo_required`. `400 err.sealed.setup_invalid`, `409 err.sealed.setup_needs_agent` (no native agent), `409 err.sealed.setup_busy`, `409 err.sealed.setup_failed` (script error in `detail`). Audited before the agent runs | `{env}` |
 | `POST` | `/api/secrets/sealed-storage/{env}/verify` | `secrets.sealed_storage.manage` | Re-checks the sealed root `{root?}` and stores the result; answers the sealed storage state with `verification {state: verified\|manual\|failed, by: agent\|marker, root, at, checks}`. No step-up; API keys allowed | `{env}` |
 | `POST` | `/api/secrets/{id}/rollback` | `secrets.manage` | Restores a historical value as the current one, without displaying it | `{id}` |
 | `GET` | `/api/secrets/{id}/versions` | `secrets.view` | Lists a secret's rotation history, metadata only | `{id}` |
@@ -110,7 +110,7 @@ cannot see, so `secrets.manage_global` is enforced by the service for a `global`
 
 **`PUT` `/api/secrets/backup-key`**: `passphrase`, `keyId`? (letters, digits, dot, dash, underscore; a fresh id is made when empty)
 
-**`PUT` `/api/secrets/sealed-storage/{env}`**: `mode` (`plain` or `tpm`), `root`? (for `tpm`: `/var/lib/mcharbor-sealed` or one folder directly below it, else `400 err.sealed.storage_mode_invalid`)
+**`PUT` `/api/secrets/sealed-storage/{env}`**: `mode` (`plain` or `tpm`), `root`? (for `tpm`: only `/var/lib/mcharbor-sealed`, else `400 err.sealed.storage_mode_invalid`)
 
 ## Related
 

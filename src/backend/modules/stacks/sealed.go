@@ -145,3 +145,16 @@ func withClearHelperImage(ctx context.Context, cli *client.Client, at docker.AtR
 	at.HelperImage = img
 	return at
 }
+
+// sealedDeleteImage resolves, only when RemoveSecretVolume asks, the pinned helper image that deletes a
+// TPM secret volume's files once the volume is gone; "" (logged) leaves them, and RemoveSecretVolume reports that.
+func sealedDeleteImage(cli *client.Client) func(context.Context) string {
+	return func(ctx context.Context) string {
+		img, err := helperctr.Resolve(ctx, cli)
+		if err != nil {
+			slog.Warn("sealed storage: helper image unavailable for deleting secret files", "error", err)
+			return ""
+		}
+		return img
+	}
+}

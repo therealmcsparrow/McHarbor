@@ -28,14 +28,22 @@ func TestVolumeBackupNodeRefusesSealedVolume(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/containers/create"):
 			creates.Add(1)
 			w.WriteHeader(http.StatusCreated)
-			_, _ = io.WriteString(w, `{"Id":"h1"}`)
+			if _, err := io.WriteString(w, `{"Id":"h1"}`); err != nil {
+				return
+			}
 		case strings.Contains(r.URL.Path, "/volumes/mcharbor-secrets-stk_A"):
-			_, _ = io.WriteString(w, `{"Name":"mcharbor-secrets-stk_A","Labels":{"com.mcharbor.secret-volume":"true","com.mcharbor.secret-volume.owner":"stk_A"}}`)
+			if _, err := io.WriteString(w, `{"Name":"mcharbor-secrets-stk_A","Labels":{"com.mcharbor.secret-volume":"true","com.mcharbor.secret-volume.owner":"stk_A"}}`); err != nil {
+				return
+			}
 		case strings.Contains(r.URL.Path, "/volumes/pgdata"):
-			_, _ = io.WriteString(w, `{"Name":"pgdata","Labels":{}}`)
+			if _, err := io.WriteString(w, `{"Name":"pgdata","Labels":{}}`); err != nil {
+				return
+			}
 		default:
 			w.WriteHeader(http.StatusNotFound)
-			_, _ = io.WriteString(w, `{"message":"not found"}`)
+			if _, err := io.WriteString(w, `{"message":"not found"}`); err != nil {
+				return
+			}
 		}
 	}))
 	t.Cleanup(srv.Close)
