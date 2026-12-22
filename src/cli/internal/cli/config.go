@@ -102,6 +102,10 @@ type Target struct {
 	Insecure    bool
 	APIKey      string
 	KeySource   string
+	// SigningSecret signs every request (MCHARBOR_SIGNING_SECRET) for a key that requires
+	// signed requests. It is read from the environment only, never a flag, so it stays out
+	// of shell history and process lists.
+	SigningSecret string
 }
 
 // resolveTarget applies flag > environment variable > context precedence.
@@ -127,6 +131,7 @@ func resolveTarget(cfg *Config, g *globals) (*Target, error) {
 		return nil, err
 	}
 	t.APIKey, t.KeySource = key, source
+	t.SigningSecret = os.Getenv("MCHARBOR_SIGNING_SECRET")
 	return t, nil
 }
 

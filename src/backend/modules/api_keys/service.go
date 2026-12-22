@@ -17,6 +17,7 @@ import (
 	"github.com/rs/xid"
 
 	"github.com/therealmcsparrow/mcharbor/core/db"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 )
 
@@ -35,6 +36,8 @@ var (
 type Service struct {
 	db   *sql.DB
 	rbac *rbac.Service
+	// enc seals signing secrets; nil refuses turning signed requests on.
+	enc *encryption.Service
 }
 
 // NewService creates a new API keys service.
@@ -42,9 +45,15 @@ func NewService(database *sql.DB, rbacSvc *rbac.Service) *Service {
 	return &Service{db: database, rbac: rbacSvc}
 }
 
+// WithEncryption sets the service that seals signing secrets, and returns s for chaining.
+func (s *Service) WithEncryption(enc *encryption.Service) *Service {
+	s.enc = enc
+	return s
+}
+
 const selectKey = `SELECT ak.id, ak.user_id, u.username, ak.name, ak.key_prefix, ak.scopes,
         ak.expires_at, ak.last_used_at, ak.is_active, ak.created_at, ak.updated_at,
-        ak.allowed_cidrs, ak.parent_id, ak.ephemeral
+        ak.allowed_cidrs, ak.parent_id, ak.ephemeral, ak.require_signed
    FROM api_keys ak
   INNER JOIN users u ON u.id = ak.user_id`
 
@@ -131,6 +140,13 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 		id: id, userID: userID, name: input.Name, hash: keyHash, display: displayPrefix,
 		scopes: input.Scopes, cidrs: cidrs, expiresAt: input.ExpiresAt, now: now,
 	}
+	var signingSecret string
+	if input.RequireSignedRequests {
+		if signingSecret, row.sealedSecret, err = s.mintSigningSecret(); err != nil {
+			return nil, err
+		}
+		row.requireSigned = true
+	}
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
 		if err := insertKeyRow(ctx, tx, &row); err != nil {
 			return err
@@ -143,7 +159,29 @@ func (s *Service) Create(ctx context.Context, userID string, input *CreateAPIKey
 	if err != nil {
 		return nil, err
 	}
-	return s.resultFor(ctx, id, plainKey)
+	result, err := s.resultFor(ctx, id, plainKey)
+	if err != nil {
+		return nil, err
+	}
+	result.SigningSecret = signingSecret
+	return result, nil
+}
+
+// mintSigningSecret returns a new signing secret and its sealed form for storage. The
+// plaintext leaves the server once, in the response that turned signing on.
+func (s *Service) mintSigningSecret() (plain, sealed string, err error) {
+	if s.enc == nil {
+		return "", "", ErrSigningUnavailable
+	}
+	plain, err = newSigningSecret()
+	if err != nil {
+		return "", "", err
+	}
+	sealed, err = s.enc.Encrypt(plain)
+	if err != nil {
+		return "", "", fmt.Errorf("sealing signing secret: %w", err)
+	}
+	return plain, sealed, nil
 }
 
 // keyRow is one api_keys insert; parentID empty means an ordinary key.
@@ -153,7 +191,10 @@ type keyRow struct {
 	expiresAt                       *string
 	parentID                        string
 	ephemeral                       bool
-	now                             string
+	// requireSigned and sealedSecret are set together: the flag and its encrypted secret.
+	requireSigned bool
+	sealedSecret  string
+	now           string
 }
 
 // insertKeyRow is the one INSERT every way of minting a key goes through, so a new column
@@ -175,12 +216,16 @@ func insertKeyRow(ctx context.Context, tx *sql.Tx, k *keyRow) error {
 	if k.ephemeral {
 		ephemeral = 1
 	}
+	requireSigned := 0
+	if k.requireSigned {
+		requireSigned = 1
+	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix, scopes, expires_at, is_active,
-		                       allowed_cidrs, parent_id, ephemeral, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+		                       allowed_cidrs, parent_id, ephemeral, require_signed, signing_secret, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
 		k.id, k.userID, k.name, k.hash, k.display, string(scopesJSON), k.expiresAt,
-		string(cidrsJSON), parent, ephemeral, k.now, k.now,
+		string(cidrsJSON), parent, ephemeral, requireSigned, k.sealedSecret, k.now, k.now,
 	); err != nil {
 		return fmt.Errorf("inserting api key: %w", err)
 	}
@@ -199,9 +244,9 @@ func (s *Service) resultFor(ctx context.Context, id, plainKey string) (*CreateAP
 	return &CreateAPIKeyResult{APIKey: *key, Key: plainKey}, nil
 }
 
-// Update changes name and grants. Nil slices leave a grant list untouched.
-// The caller must have run ValidateGrants on the resulting lists first.
-func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInput) (*APIKey, error) {
+// Update changes name, grants and the signed-request flag. Nil slices leave a grant list
+// untouched. The caller must have run ValidateGrants on the resulting lists first.
+func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInput) (*UpdateAPIKeyResult, error) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	var cidrsJSON []byte
 	if input.AllowedCIDRs != nil {
@@ -213,8 +258,8 @@ func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInpu
 			return nil, fmt.Errorf("encoding allowed cidrs: %w", err)
 		}
 	}
-	var ephemeral bool
-	err := s.db.QueryRowContext(ctx, `SELECT ephemeral FROM api_keys WHERE id = ?`, id).Scan(&ephemeral)
+	var ephemeral, signed bool
+	err := s.db.QueryRowContext(ctx, `SELECT ephemeral, require_signed FROM api_keys WHERE id = ?`, id).Scan(&ephemeral, &signed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -224,8 +269,22 @@ func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInpu
 	if ephemeral {
 		return nil, ErrEphemeralImmutable
 	}
+	// Turning signing on mints a secret; turning it off forgets it; asking for what the key
+	// already has changes nothing, so a resubmitted form never replaces a secret in use.
+	var signingSecret, sealed string
+	toggleSigning := input.RequireSignedRequests != nil && *input.RequireSignedRequests != signed
+	if toggleSigning && *input.RequireSignedRequests {
+		if signingSecret, sealed, err = s.mintSigningSecret(); err != nil {
+			return nil, err
+		}
+	}
 
 	err = inTx(ctx, s.db, func(tx *sql.Tx) error {
+		if toggleSigning {
+			if err := writeSigningFlag(ctx, tx, id, *input.RequireSignedRequests, sealed); err != nil {
+				return err
+			}
+		}
 		if cidrsJSON != nil {
 			if _, err := tx.ExecContext(ctx, `UPDATE api_keys SET allowed_cidrs = ? WHERE id = ?`, string(cidrsJSON), id); err != nil {
 				return fmt.Errorf("updating api key allowed cidrs: %w", err)
@@ -265,7 +324,11 @@ func (s *Service) Update(ctx context.Context, id string, input *UpdateAPIKeyInpu
 	}
 
 	s.rbac.InvalidateAPIKeyCache(id)
-	return s.Get(ctx, id)
+	key, err := s.Get(ctx, id)
+	if err != nil || key == nil {
+		return nil, err
+	}
+	return &UpdateAPIKeyResult{APIKey: *key, SigningSecret: signingSecret}, nil
 }
 
 // Revoke deactivates an API key and every key exchanged from it, in one transaction.
@@ -685,7 +748,7 @@ func scanKey(s scannable) (*APIKey, error) {
 
 	if err := s.Scan(&k.ID, &k.UserID, &k.Username, &k.Name, &k.KeyPrefix, &scopesJSON,
 		&expiresAt, &lastUsedAt, &k.IsActive, &k.CreatedAt, &k.UpdatedAt,
-		&cidrsJSON, &parentID, &k.Ephemeral); err != nil {
+		&cidrsJSON, &parentID, &k.Ephemeral, &k.RequireSignedRequests); err != nil {
 		return nil, err
 	}
 

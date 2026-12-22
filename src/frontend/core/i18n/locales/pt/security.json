@@ -325,6 +325,25 @@
     },
     "ephemeral": "Curta duração",
     "ephemeralHint": "Trocada a partir de outra chave. Expira em menos de uma hora e não pode ser editada nem rodada.",
+    "signing": {
+      "label": "Exigir pedidos assinados",
+      "help": "Cada pedido tem de levar uma assinatura HMAC feita com um segredo de assinatura separado, uma marca temporal e um nonce de utilização única. Uma chave divulgada sozinha é então recusada.",
+      "enableNotice": "Depois de guardar, é mostrado uma única vez um novo segredo de assinatura. Os pedidos sem assinatura válida serão recusados.",
+      "disableNotice": "O segredo de assinatura é esquecido ao guardar; a chave passa a funcionar só com o cabeçalho Bearer.",
+      "badge": "Assinada",
+      "badgeHint": "Exige pedidos assinados",
+      "secretTitle": "Segredo de assinatura",
+      "secretWarning": "Copie o segredo de assinatura agora; não volta a ser mostrado. Assine com ele cada pedido feito com esta chave.",
+      "copySecret": "Copiar segredo de assinatura",
+      "secretCopied": "Segredo de assinatura copiado para a área de transferência"
+    },
+    "stepUp": {
+      "title": "Confirme que é você",
+      "description": "Para guardar alterações a uma chave API é preciso a sua palavra-passe ou um código da sua aplicação de autenticação.",
+      "password": "Palavra-passe",
+      "totp": "Código de autenticação",
+      "totpHint": "Se a sua conta tiver autenticação de dois fatores, introduza o código em vez da palavra-passe."
+    },
     "cannotGrant": "Não possui todas as permissões deste papel",
     "grantsCount_one": "{{count}} permissão",
     "grantsCount_other": "{{count}} permissões",
@@ -431,7 +450,8 @@
         "revoked": "Revogada",
         "expired": "Expirada",
         "owner_invalid": "Proprietário inválido",
-        "ip_denied": "IP não permitido"
+        "ip_denied": "IP não permitido",
+        "signature_invalid": "Assinatura recusada"
       }
     },
     "deleted": "Eliminada"

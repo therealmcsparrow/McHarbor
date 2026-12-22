@@ -43,6 +43,11 @@ func init() {
 			if err := app.RBACService.APIKeyAdmissions().Register(admissionName, admit); err != nil {
 				return err
 			}
+			// Registered second, so a key refused by its allow-list never costs a body read.
+			signer := newRequestSigner(app.DB, app.Encryption, app.AuditLog)
+			if err := app.RBACService.APIKeyAdmissions().Register(signingAdmissionName, signer.Admission()); err != nil {
+				return err
+			}
 			return module.Set[apikeysc.AlertReader](s, apikeysc.AlertReaderKey, NewAlertReader(app.DB))
 		})
 		r.OnStart(func(boot context.Context) error {
@@ -60,14 +65,20 @@ func init() {
 	}))
 }
 
-// pruneUsage applies the usage retention, and deletes exchanged keys expired over 24 hours,
-// on startup and every hour after, on the leader only. Neither step's failure skips the other.
+// pruneUsage applies the usage retention, deletes exchanged keys expired over 24 hours and
+// spent signature nonces, on startup and every hour after, on the leader only. No step's
+// failure skips another.
 func pruneUsage(ctx context.Context, app *router.AppDeps, coord coordc.Leader) {
 	svc := NewService(app.DB, app.RBACService)
 	once := func(when string) {
 		if !coord.LeaderOf(ctx, usagePruneRole) {
 			app.Logger.Debug("api key usage pruner: not leader "+when+"; skipping", "node", app.Config.NodeID)
 			return
+		}
+		if purged, err := svc.PurgeSignatureNonces(ctx, time.Now().UTC()); err != nil {
+			app.Logger.Error("api key signature nonce purge failed", "error", err)
+		} else if purged > 0 {
+			app.Logger.Debug("expired signature nonces deleted", "count", purged)
 		}
 		if purged, err := svc.PurgeEphemeral(ctx, time.Now().UTC()); err != nil {
 			app.Logger.Error("api key ephemeral purge failed", "error", err)

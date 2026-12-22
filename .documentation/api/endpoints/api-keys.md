@@ -66,6 +66,27 @@ match every address of their family; the UI and CLI warn about them. Short-lived
 left out of the API-key age and expiry alerts. See
 [Short-lived keys for CI](../../how-to/ci-tokens/README.md).
 
+**A key can require signed requests.** `requireSignedRequests: true` on create or `PATCH` mints a
+signing secret, returned once as `signingSecret` in that response and stored encrypted; `false`
+forgets it, and re-sending the current value changes nothing. Rotation keeps the flag and
+returns a new `signingSecret` next to the new `key`; a short-lived child exchanged from a signed
+key gets a `signingSecret` of its own in the exchange response. Every request with such a key
+must carry `X-McHarbor-Content-SHA256`, `X-McHarbor-Timestamp`, `X-McHarbor-Nonce` and
+`X-McHarbor-Signature: v1=<hex HMAC-SHA256>` over the canonical string, which starts with the
+key's first 12 characters; a Bearer-only request is answered `401 err.api_key.signature_required`.
+**Every edit needs a step-up.** `PATCH /api/api-keys/{id}` from a session needs a live
+step-up window for scope `api_keys.edit` (`POST /api/auth/sudo`; `403 err.auth.sudo_required`
+otherwise). An API key cannot step up: it may edit a key only when it signs its own requests
+(`403 err.api_key.signing_needs_signed_caller`), never change `requireSignedRequests`
+(`403 err.api_key.signing_needs_session`), and rotate a signed key only when it signs itself.
+A session turning signing off is audited at warning. An
+API key also cannot edit or rotate a key wider than itself (`400 err.api_key.grant_exceeds_caller`). The other refusals are
+`err.api_key.signature_malformed`, `signature_stale`, `signature_invalid`, `signature_replayed`
+and `signature_body_too_large`, all 401, recorded with the usage outcome `signature_invalid` and
+audited as `signature_refused` on `api_key` with the reason only. See
+[Signed API requests](../../how-to/signed-requests/README.md) for the canonical string and
+examples.
+
 **Clearing usage history is a retention decision, not a key action.** That is why
 `DELETE /api/api-keys/usage` is gated by `settings.manage` and deliberately leaves live and
 revoked credentials alone: an operator clearing history is saying "forget what happened", not
@@ -93,9 +114,9 @@ revoked credentials alone: an operator clearing history is saying "forget what h
 
 ## Request bodies
 
-**`POST` `/api/api-keys`**: `name`, `roleIds`, `scopes`, `environmentIds`, `expiresAt`?, `allowedCidrs`?
+**`POST` `/api/api-keys`**: `name`, `roleIds`, `scopes`, `environmentIds`, `expiresAt`?, `allowedCidrs`?, `requireSignedRequests`? (the response adds `signingSecret` when it is `true`)
 
-**`PATCH` `/api/api-keys/{id}`**: `name`?, `roleIds`, `scopes`, `environmentIds`, `allowedCidrs`? (omitted leaves the list; `[]` clears it)
+**`PATCH` `/api/api-keys/{id}`**: `name`?, `roleIds`, `scopes`, `environmentIds`, `allowedCidrs`? (omitted leaves the list; `[]` clears it), `requireSignedRequests`? (omitted leaves the flag; turning it on returns `signingSecret` once)
 
 **`POST` `/api/api-keys/exchange`**: `ttlMinutes`?, `name`?, `roleIds`?, `scopes`?, `environmentIds`?, `allowedCidrs`? (an omitted list is inherited; the body may be empty)
 

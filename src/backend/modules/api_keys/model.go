@@ -29,12 +29,15 @@ type APIKey struct {
 	// ParentID names the key this one was exchanged from; nil for an ordinary key.
 	ParentID *string `json:"parentId"`
 	// Ephemeral marks a short-lived exchanged key: never edited, rotated or exchanged again.
-	Ephemeral  bool    `json:"ephemeral"`
-	ExpiresAt  *string `json:"expiresAt"`
-	LastUsedAt *string `json:"lastUsedAt"`
-	IsActive   bool    `json:"isActive"`
-	CreatedAt  string  `json:"createdAt"`
-	UpdatedAt  string  `json:"updatedAt"`
+	Ephemeral bool `json:"ephemeral"`
+	// RequireSignedRequests refuses a Bearer-only request: each must carry an HMAC signature
+	// made with the signing secret shown once when the flag was turned on.
+	RequireSignedRequests bool    `json:"requireSignedRequests"`
+	ExpiresAt             *string `json:"expiresAt"`
+	LastUsedAt            *string `json:"lastUsedAt"`
+	IsActive              bool    `json:"isActive"`
+	CreatedAt             string  `json:"createdAt"`
+	UpdatedAt             string  `json:"updatedAt"`
 
 	// Status collapses is_active, expiry and deletion into the one word
 	// the table column shows: active, expired, revoked or deleted. The
@@ -52,10 +55,19 @@ type APIKey struct {
 	ExpiringSoon bool `json:"expiringSoon"`
 }
 
-// CreateAPIKeyResult includes the plaintext key (shown once).
+// CreateAPIKeyResult includes the plaintext key (shown once), and the signing secret when the
+// key requires signed requests (also shown once).
 type CreateAPIKeyResult struct {
 	APIKey
-	Key string `json:"key"`
+	Key           string `json:"key"`
+	SigningSecret string `json:"signingSecret,omitempty"`
+}
+
+// UpdateAPIKeyResult is the edited key, with the new signing secret (shown once) when this
+// edit turned signed requests on.
+type UpdateAPIKeyResult struct {
+	APIKey
+	SigningSecret string `json:"signingSecret,omitempty"`
 }
 
 // CreateAPIKeyInput is the request body for creating an API key.
@@ -67,6 +79,8 @@ type CreateAPIKeyInput struct {
 	ExpiresAt      *string  `json:"expiresAt"`
 	// AllowedCIDRs are IPv4/IPv6 CIDRs or single addresses, at most 32; empty means any.
 	AllowedCIDRs []string `json:"allowedCidrs"`
+	// RequireSignedRequests mints a signing secret, returned once, and refuses unsigned requests.
+	RequireSignedRequests bool `json:"requireSignedRequests"`
 }
 
 // UpdateAPIKeyInput is the request body for PATCH. A nil slice leaves that
@@ -77,6 +91,9 @@ type UpdateAPIKeyInput struct {
 	Scopes         []string `json:"scopes"`
 	EnvironmentIDs []string `json:"environmentIds"`
 	AllowedCIDRs   []string `json:"allowedCidrs"`
+	// RequireSignedRequests nil leaves the flag; true on a key without it mints a new signing
+	// secret, false clears the secret.
+	RequireSignedRequests *bool `json:"requireSignedRequests"`
 }
 
 // ExchangeAPIKeyInput is the request body for POST /api-keys/exchange. Every list left out

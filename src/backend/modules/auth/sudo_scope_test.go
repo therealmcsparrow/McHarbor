@@ -6,6 +6,7 @@ package auth
 import (
 	"testing"
 
+	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
 )
 
@@ -15,5 +16,13 @@ func TestSudoScopeAllowsADataRootMove(t *testing.T) {
 	}
 	if allowedSudoScopes["data_root.anything"] {
 		t.Fatal("the scope set must stay closed")
+	}
+}
+
+// TestSudoScopeAllowsAnAPIKeyEdit guards the key edit's step-up: without the scope in the closed
+// set the edit dialog could never open the window PATCH /api/api-keys/{id} checks.
+func TestSudoScopeAllowsAnAPIKeyEdit(t *testing.T) {
+	if !allowedSudoScopes[apikeysc.SudoScopeEdit] {
+		t.Fatalf("scope %q must be in the closed sudo scope set", apikeysc.SudoScopeEdit)
 	}
 }

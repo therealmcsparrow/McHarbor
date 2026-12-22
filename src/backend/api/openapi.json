@@ -1428,6 +1428,9 @@
           "parentId": {
             "type": "string"
           },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/ApiKeys.APIKeyRole"
@@ -1468,6 +1471,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "requireSignedRequests",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1555,6 +1559,9 @@
           "parentId": {
             "type": "string"
           },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
           "roleDetails": {
             "items": {
               "$ref": "#/components/schemas/ApiKeys.APIKeyRoleDetail"
@@ -1601,6 +1608,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "requireSignedRequests",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1692,6 +1700,9 @@
           "name": {
             "type": "string"
           },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
           "roleIds": {
             "items": {
               "type": "string"
@@ -1710,7 +1721,8 @@
           "roleIds",
           "scopes",
           "environmentIds",
-          "allowedCidrs"
+          "allowedCidrs",
+          "requireSignedRequests"
         ],
         "type": "object"
       },
@@ -1773,6 +1785,9 @@
           "parentId": {
             "type": "string"
           },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/ApiKeys.APIKeyRole"
@@ -1787,6 +1802,9 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "signingSecret": {
+            "type": "string"
           },
           "status": {
             "type": "string"
@@ -1813,6 +1831,7 @@
           "environmentNames",
           "allowedCidrs",
           "ephemeral",
+          "requireSignedRequests",
           "isActive",
           "createdAt",
           "updatedAt",
@@ -1884,6 +1903,9 @@
           "name": {
             "type": "string"
           },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
           "roleIds": {
             "items": {
               "type": "string"
@@ -1902,6 +1924,119 @@
           "scopes",
           "environmentIds",
           "allowedCidrs"
+        ],
+        "type": "object"
+      },
+      "ApiKeys.UpdateAPIKeyResult": {
+        "properties": {
+          "ageDays": {
+            "type": "integer"
+          },
+          "allowedCidrs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "deletedAt": {
+            "type": "string"
+          },
+          "environmentIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "environmentNames": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "expiringSoon": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "keyPrefix": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string"
+          },
+          "requireSignedRequests": {
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeys.APIKeyRole"
+            },
+            "type": "array"
+          },
+          "rotationDue": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signingSecret": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "username",
+          "name",
+          "keyPrefix",
+          "scopes",
+          "roles",
+          "environmentIds",
+          "environmentNames",
+          "allowedCidrs",
+          "ephemeral",
+          "requireSignedRequests",
+          "isActive",
+          "createdAt",
+          "updatedAt",
+          "status",
+          "ageDays",
+          "rotationDue",
+          "expiringSoon"
         ],
         "type": "object"
       },
@@ -32004,6 +32139,7 @@
         }
       ],
       "patch": {
+        "description": "Needs api_keys.manage. A session also needs a live step-up window for scope api_keys.edit (POST /api/auth/sudo; 403 err.auth.sudo_required otherwise). An API key cannot step up: it may edit only when it signs its own requests (403 err.api_key.signing_needs_signed_caller otherwise) and never change requireSignedRequests (403 err.api_key.signing_needs_session). Turning signing on returns signingSecret once; a concurrent toggle answers 409 err.api_key.signing_state_changed.",
         "operationId": "apiKeysUpdate",
         "requestBody": {
           "content": {
@@ -32022,7 +32158,7 @@
                 "schema": {
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/ApiKeys.APIKey"
+                      "$ref": "#/components/schemas/ApiKeys.UpdateAPIKeyResult"
                     },
                     "message": {
                       "type": "string"

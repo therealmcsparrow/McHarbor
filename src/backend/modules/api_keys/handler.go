@@ -24,12 +24,15 @@ import (
 type Handler struct {
 	svc *Service
 	app *router.AppDeps
+	// stepUp reports whether the request's session holds a live api_keys.edit step-up window;
+	// nil reads it from the auth service. Tests replace it.
+	stepUp func(*http.Request) bool
 }
 
 // NewHandler creates a new API keys handler.
 func NewHandler(app *router.AppDeps) *Handler {
 	return &Handler{
-		svc: NewService(app.DB, app.RBACService),
+		svc: NewService(app.DB, app.RBACService).WithEncryption(app.Encryption),
 		app: app,
 	}
 }
@@ -82,6 +85,9 @@ func (h *Handler) HandleRotate(w http.ResponseWriter, r *http.Request) {
 	}
 	if key.Ephemeral {
 		response.ConflictCode(w, r, ErrAPIKeyEphemeralImmutable)
+		return
+	}
+	if !h.keyCallerMayRotate(w, r, user.ID, key) {
 		return
 	}
 	result, err := h.svc.Rotate(r.Context(), key)
@@ -168,6 +174,7 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		EntityType: "api_key",
 		EntityID:   result.ID,
 		EntityName: input.Name,
+		Details:    signingDetails(input.RequireSignedRequests),
 	})
 
 	response.Created(w, result)
@@ -204,6 +211,19 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		input.Name = &trimmed
 	}
+	var toggle *bool
+	if input.RequireSignedRequests != nil && *input.RequireSignedRequests != existing.RequireSignedRequests {
+		toggle = input.RequireSignedRequests
+	}
+	// Checked before anything else about the edit, so a missing step-up never reveals
+	// whether the requested grants would have been valid.
+	if err := h.editGate(r, toggle != nil); err != nil {
+		if !h.writeKeyError(w, r, err) {
+			h.app.Logger.Error("api_keys: edit gate failed", "error", err, "id", id)
+			response.InternalErrorCause(w, r, ErrAPIKeyUpdateFailed, err)
+		}
+		return
+	}
 
 	// Validate against what the key will hold after the patch, so
 	// clearing roles while keeping no scopes is rejected.
@@ -229,6 +249,10 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if err := withinCallerFence(r, envIDs); err != nil {
+		h.writeGrantError(w, r, err)
+		return
+	}
 
 	updated, err := h.svc.Update(r.Context(), id, &input)
 	if err != nil {
@@ -243,11 +267,21 @@ func (h *Handler) HandleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Switching signing off lowers a key's protection, so it is recorded at warning.
+	details, severity := "", ""
+	if toggle != nil {
+		details = "require_signed=" + strconv.FormatBool(*toggle)
+		if !*toggle {
+			severity = "warning"
+		}
+	}
 	h.app.AuditLog.Log(r, audit.Entry{
 		Action:     "update",
+		Severity:   severity,
 		EntityType: "api_key",
 		EntityID:   id,
 		EntityName: updated.Name,
+		Details:    details,
 	})
 
 	response.OK(w, updated)
@@ -372,4 +406,13 @@ func queryDays(r *http.Request, name string) int {
 		return 0
 	}
 	return n
+}
+
+// signingDetails is the audit detail of a key created with signed requests required; the
+// secret itself is never recorded.
+func signingDetails(required bool) string {
+	if required {
+		return "require_signed=true"
+	}
+	return ""
 }

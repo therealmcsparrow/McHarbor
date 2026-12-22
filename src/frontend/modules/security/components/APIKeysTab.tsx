@@ -15,7 +15,7 @@ import {
   useDeleteAPIKey,
   useRevokeAPIKey,
   type APIKey,
-  type CreateAPIKeyResult,
+  type APIKeySecrets,
 } from '../hooks/useAPIKeys';
 import { APIKeyFormDialog } from './APIKeyFormDialog';
 import { APIKeyTokenDialog } from './APIKeyTokenDialog';
@@ -35,7 +35,7 @@ export function APIKeysTab() {
   const [cliOpen, setCliOpen] = useState(false);
   const [editing, setEditing] = useState<APIKey | null>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [createdKey, setCreatedKey] = useState<CreateAPIKeyResult | null>(null);
+  const [createdKey, setCreatedKey] = useState<APIKeySecrets | null>(null);
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
   const revokeKey = useRevokeAPIKey();

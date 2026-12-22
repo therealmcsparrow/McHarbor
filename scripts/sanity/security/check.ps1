@@ -36,7 +36,7 @@ $beScope = (Get-SanityScope -Root $Root -Paths $Paths -Default @('src/backend'))
 $beModFeScope = (Get-SanityScope -Root $Root -Paths $Paths -Default @('src/backend/modules', 'src/frontend'))
 $rawErrScope = (Get-SanityScope -Root $Root -Paths $Paths -Default (@('src/backend/modules', 'src/backend/core') + @(Get-SanityPluginPaths -Root $Root -SubPath 'backend')))
 $rawErrArgs = @{ Root = $Root; Paths = $rawErrScope; ExcludeMatch = @('_test\.go$') }
-$migrationScope = (Get-SanityScope -Root $Root -Paths $Paths -Default @('src/backend/core/db/migrations'))
+$migrationScope = (Get-SanityScope -Root $Root -Paths $Paths -Default @('src/backend/core/db/migrations', 'src/backend/modules'))
 $agentTokenScope = (Get-SanityScope -Root $Root -Paths $Paths -Default @('src/backend/modules/agent', 'src/backend/core', 'src/backend/modules/api_keys', 'src/backend/modules/auth'))
 
 # 1. SQL injection / fragile query construction

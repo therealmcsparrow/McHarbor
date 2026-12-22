@@ -28,6 +28,7 @@ McHarbor refused rolesCreate (HTTP 403): Permission denied [err.forbidden]. The 
 |---|---|---|
 | `endpoint` | `MCHARBOR_ENDPOINT` | Instance root URL, for example `https://mcharbor.example:8705`. Every path already carries its `/api` prefix. |
 | `api_key` | `MCHARBOR_API_KEY` | An API key from **Security → API Keys**, sent as `Authorization: Bearer`. Sensitive. |
+| `signing_secret` | `MCHARBOR_SIGNING_SECRET` | Signing secret of a key that requires signed requests; every request is then HMAC-signed ([Signed API requests](../how-to/signed-requests/README.md)). Updating an `mcharbor_api_key` resource is accepted only from such a key. Sensitive. |
 | `insecure_skip_verify` | none | Accept any TLS certificate. McHarbor ships a self-signed certificate by default; trusting its CA is the better fix. |
 
 The API key acts with the roles it was created with. It needs every permission listed in

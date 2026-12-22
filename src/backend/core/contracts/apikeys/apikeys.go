@@ -36,3 +36,8 @@ type AlertReader interface {
 
 // AlertReaderKey names the AlertReader the api_keys module provides.
 var AlertReaderKey = module.NewKey[AlertReader]("api_keys.alert_reader")
+
+// SudoScopeEdit is the step-up scope an edit of an API key needs: a session must re-prove
+// itself before it can change a credential's grants, allow-list or signing. modules/auth lists
+// it in its closed scope set.
+const SudoScopeEdit = "api_keys.edit"

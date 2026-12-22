@@ -64,7 +64,8 @@ func mountRoutes(r *apispec.Router, app *router.AppDeps, h *Handler) {
 		r.With(read).Get("/{id}/usage", h.HandleUsageSeries, apispec.Query("from", ""), apispec.Query("range", ""), apispec.Query("to", ""))
 		r.With(read).Get("/{id}/usage/events", h.HandleUsageEvents, apispec.Paginated(), apispec.Query("auth_outcome", ""), apispec.Query("environment_id", ""), apispec.Query("from", ""), apispec.Query("method", ""), apispec.Query("status_class", ""), apispec.Query("to", ""))
 		r.With(manage).Post("/", h.HandleCreate, apispec.Request(CreateAPIKeyInput{}), apispec.Response(CreateAPIKeyResult{}))
-		r.With(manage).Patch("/{id}", h.HandleUpdate, apispec.Request(UpdateAPIKeyInput{}), apispec.Response(APIKey{}))
+		r.With(manage).Patch("/{id}", h.HandleUpdate, apispec.Request(UpdateAPIKeyInput{}), apispec.Response(UpdateAPIKeyResult{}),
+			apispec.Describe("Needs api_keys.manage. A session also needs a live step-up window for scope api_keys.edit (POST /api/auth/sudo; 403 err.auth.sudo_required otherwise). An API key cannot step up: it may edit only when it signs its own requests (403 err.api_key.signing_needs_signed_caller otherwise) and never change requireSignedRequests (403 err.api_key.signing_needs_session). Turning signing on returns signingSecret once; a concurrent toggle answers 409 err.api_key.signing_state_changed."))
 		r.With(manage).Delete("/{id}", h.HandleRevoke)
 		// Rotation revokes the old secret and issues a new one with the same
 		// grants; it is a change to the key, so manage is the right key.

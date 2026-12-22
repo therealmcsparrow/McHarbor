@@ -22,6 +22,7 @@ const key: APIKey = {
   allowedCidrs: [],
   parentId: null,
   ephemeral: false,
+  requireSignedRequests: false,
   expiresAt: null,
   lastUsedAt: null,
   isActive: true,

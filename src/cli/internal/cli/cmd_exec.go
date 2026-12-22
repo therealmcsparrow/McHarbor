@@ -214,12 +214,18 @@ func (a *API) dialTerminal(ctx context.Context, target string, o execOptions) (*
 	ws.RawQuery = q.Encode()
 
 	dialer := websocket.Dialer{Proxy: http.ProxyFromEnvironment, HandshakeTimeout: 30 * time.Second}
-	if t, ok := a.http.Transport.(*http.Transport); ok {
+	if t := baseTransport(a.http.Transport); t != nil {
 		dialer.TLSClientConfig = t.TLSClientConfig
 	}
 	h := http.Header{"User-Agent": {"mcharbor-cli/" + Version}, "Origin": {origin}}
 	if a.target.APIKey != "" {
 		h.Set("Authorization", "Bearer "+a.target.APIKey)
+	}
+	// The upgrade bypasses the HTTP client, so a key that requires signing is signed here.
+	if a.target.SigningSecret != "" {
+		if err := signHeaders(h, http.MethodGet, &ws, emptyBodyHash(), a.target.APIKey, a.target.SigningSecret, time.Now()); err != nil {
+			return nil, err
+		}
 	}
 	conn, resp, err := dialer.DialContext(ctx, ws.String(), h)
 	if err == nil {
@@ -343,7 +349,7 @@ func (a *API) dialConsole(ctx context.Context, ticket string) (*websocket.Conn, 
 	ws.Path = base.Path + "/api/compute/console/" + url.PathEscape(ticket)
 
 	dialer := websocket.Dialer{Proxy: http.ProxyFromEnvironment, HandshakeTimeout: 30 * time.Second}
-	if t, ok := a.http.Transport.(*http.Transport); ok {
+	if t := baseTransport(a.http.Transport); t != nil {
 		dialer.TLSClientConfig = t.TLSClientConfig
 	}
 	conn, resp, err := dialer.DialContext(ctx, ws.String(),

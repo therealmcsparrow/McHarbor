@@ -14,6 +14,8 @@ export type APIKeyFormState = {
   selection: PermissionSelection;
   /** IP allow-list as typed: one entry per line. The server validates and canonicalises. */
   allowList: string;
+  /** Refuse Bearer-only requests; turning it on mints a signing secret shown once. */
+  requireSigned: boolean;
 };
 
 const EMPTY: APIKeyFormState = {
@@ -23,6 +25,7 @@ const EMPTY: APIKeyFormState = {
   environmentIds: [],
   selection: { overrides: {}, wildcard: false },
   allowList: '',
+  requireSigned: false,
 };
 
 /** Mirrors the backend's MaxAllowedCIDRs. */
@@ -66,6 +69,7 @@ function stateFromKey(key: APIKey | null): APIKeyFormState {
     environmentIds: [...key.environmentIds],
     selection: selectionFromScopes(key.scopes),
     allowList: (key.allowedCidrs ?? []).join('\n'),
+    requireSigned: key.requireSignedRequests ?? false,
   };
 }
 
@@ -111,5 +115,6 @@ export function useAPIKeyForm(existing: APIKey | null, isOpen: boolean) {
     setEnvironmentIds: (environmentIds: string[]) => setState((s) => ({ ...s, environmentIds })),
     setSelection: (selection: PermissionSelection) => setState((s) => ({ ...s, selection })),
     setAllowList: (allowList: string) => setState((s) => ({ ...s, allowList })),
+    setRequireSigned: (requireSigned: boolean) => setState((s) => ({ ...s, requireSigned })),
   };
 }

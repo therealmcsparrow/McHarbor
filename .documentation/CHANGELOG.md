@@ -10,6 +10,37 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 01:30 — McHarbor 2026.12.03 — API key edits need a step-up; Terraform and MCP clients sign
+
+### Added
+- `cli/reference/mcharbor_mcp_proxy.md` — the loopback signing proxy for MCP clients.
+
+### Changed
+- `how-to/signed-requests/README.md` — "Who may change it" now has the step-up rule for every edit and the key-caller rules; new Terraform and MCP clients sections; the caveat that the Terraform provider and MCP clients cannot sign is gone; `api-key update --require-signed` removed.
+- `api/endpoints/api-keys.md` — "Every edit needs a step-up" (scope `api_keys.edit`, `err.auth.sudo_required`).
+- `terraform/README.md` — `signing_secret` / `MCHARBOR_SIGNING_SECRET`.
+- `cli/README.md` — `mcp proxy`, `mcp config` with a signing secret, and `api-key update` without `--require-signed`.
+- `cli/reference/` — `mcharbor_api-key.md`, `mcharbor_api-key_update.md`, `mcharbor_mcp.md` regenerated.
+
+## 2026-12-22 00:30 — McHarbor 2026.12.03 — Signed API requests: security review changes
+
+### Changed
+- `how-to/signed-requests/README.md` — the canonical string gains the key line (first 12 characters of the key) and signs the always-sent `X-McHarbor-Content-SHA256`; the query sorts by key only, keeping a repeated key's values in order; `UNSIGNED-PAYLOAD` is limited to `multipart/form-data` and `application/octet-stream` uploads; an exchanged child has a signing secret of its own and shares its parent's nonce ledger; new "Who may change it" table; new worked-example signature; curl, Go and Python examples updated.
+- `api/endpoints/api-keys.md` — the signing paragraph names the new headers, the per-child secret and the API-key caller rules.
+- `cli/reference/mcharbor_token_exchange.md` — regenerated for `--signing-secret-file`.
+- `how-to/ci-tokens/README.md` — a signed parent's child has a signing secret of its own; `--signing-secret-file`.
+
+## 2026-12-21 23:40 — McHarbor 2026.12.03 — Signed API requests
+
+### Added
+- `how-to/signed-requests/README.md` — API keys that require signed requests: getting the signing secret, the canonical string and headers, a worked example vector, the `UNSIGNED-PAYLOAD` rule for bodies over 8 MiB, curl/openssl, Go, Python and CLI examples, the refusal codes and the limits.
+
+### Changed
+- `how-to/README.md` — guide row for Signed API requests.
+- `api/endpoints/api-keys.md` — "A key can require signed requests" paragraph; `requireSignedRequests` in the create and edit bodies and `signingSecret` in their responses.
+- `cli/README.md` — `MCHARBOR_SIGNING_SECRET` in the settings table; `api-key create|update --require-signed` and the `SIGNED` list column in the API keys row.
+- `cli/reference/` — `mcharbor_api-key.md`, `mcharbor_api-key_create.md`, `mcharbor_api-key_update.md` regenerated with `mcharbor docs markdown`.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added

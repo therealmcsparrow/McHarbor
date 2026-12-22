@@ -325,6 +325,25 @@
     },
     "ephemeral": "Courte durée",
     "ephemeralHint": "Échangée à partir d'une autre clé. Elle expire en moins d'une heure et ne peut être ni modifiée ni renouvelée.",
+    "signing": {
+      "label": "Exiger des requêtes signées",
+      "help": "Chaque requête doit porter une signature HMAC faite avec un secret de signature distinct, un horodatage et un nonce à usage unique. Une clé divulguée seule est alors refusée.",
+      "enableNotice": "Un nouveau secret de signature est affiché une seule fois après l'enregistrement. Les requêtes sans signature valide seront refusées.",
+      "disableNotice": "Le secret de signature est oublié à l'enregistrement ; la clé fonctionne alors avec le seul en-tête Bearer.",
+      "badge": "Signée",
+      "badgeHint": "Exige des requêtes signées",
+      "secretTitle": "Secret de signature",
+      "secretWarning": "Copiez le secret de signature maintenant ; il ne sera plus affiché. Signez avec lui chaque requête faite avec cette clé.",
+      "copySecret": "Copier le secret de signature",
+      "secretCopied": "Secret de signature copié dans le presse-papiers"
+    },
+    "stepUp": {
+      "title": "Confirmez votre identité",
+      "description": "L'enregistrement de modifications d'une clé API demande votre mot de passe ou un code de votre application d'authentification.",
+      "password": "Mot de passe",
+      "totp": "Code d'authentification",
+      "totpHint": "Si votre compte a l'authentification à deux facteurs, saisissez le code au lieu du mot de passe."
+    },
     "cannotGrant": "Vous ne détenez pas toutes les permissions de ce rôle",
     "grantsCount_one": "{{count}} permission",
     "grantsCount_other": "{{count}} permissions",
@@ -431,7 +450,8 @@
         "revoked": "Révoquée",
         "expired": "Expirée",
         "owner_invalid": "Propriétaire invalide",
-        "ip_denied": "IP non autorisée"
+        "ip_denied": "IP non autorisée",
+        "signature_invalid": "Signature refusée"
       }
     },
     "deleted": "Supprimée"
