@@ -22,6 +22,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_03.vaultSeal.description',
       },
       {
+        titleKey: 'whatsNew.2026_12_03.passkeys.title',
+        descriptionKey: 'whatsNew.2026_12_03.passkeys.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
         descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
       },
@@ -48,12 +52,12 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
       {
         titleKey: 'whatsNew.2026_12_03.signedRequests.title',
         descriptionKey: 'whatsNew.2026_12_03.signedRequests.description',
-        },
-        {
+      },
+      {
         titleKey: 'whatsNew.2026_12_03.sealedMounts.title',
         descriptionKey: 'whatsNew.2026_12_03.sealedMounts.description',
-        },
-        {
+      },
+      {
         titleKey: 'whatsNew.2026_12_03.workloadIdentity.title',
         descriptionKey: 'whatsNew.2026_12_03.workloadIdentity.description',
       },

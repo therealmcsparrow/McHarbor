@@ -72,6 +72,7 @@ import (
 	_ "github.com/therealmcsparrow/mcharbor/modules/networks"
 	_ "github.com/therealmcsparrow/mcharbor/modules/nodelink"
 	_ "github.com/therealmcsparrow/mcharbor/modules/openapi"
+	_ "github.com/therealmcsparrow/mcharbor/modules/passkeys"
 	_ "github.com/therealmcsparrow/mcharbor/modules/plugin_runtime"
 	_ "github.com/therealmcsparrow/mcharbor/modules/push"
 	_ "github.com/therealmcsparrow/mcharbor/modules/pwa"

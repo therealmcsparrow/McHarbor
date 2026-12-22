@@ -1,4 +1,5 @@
 {
+    "passkeyStepUp": {"use":"Stattdessen einen Passkey verwenden","confirmed":"Mit Ihrem Passkey bestätigt"},
     "agentSession":  {
                          "movedReopening":  "Der Agent ist auf einen anderen Knoten umgezogen. Dort wird eine neue Sitzung geöffnet…"
                      },
@@ -1538,6 +1539,7 @@
                      "gotIt":  "Verstanden",
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Tresorversiegelung", "description":  "Halten Sie den Hauptschlüssel von der Festplatte fern: Schalten Sie die Versiegelung unter Einstellungen → System → Sicherheit ein. Nach jedem Neustart fragt McHarbor nach einer Passphrase oder Schlüsselanteilen, bevor es gespeicherte Geheimnisse verwendet." },
+                                        "passkeys":  { "title":  "Mit einem Passkey anmelden", "description":  "Verwenden Sie Fingerabdruck, Gesicht, PIN oder einen Sicherheitsschlüssel statt Ihres Passworts, auch dort, wo McHarbor erneut danach fragt. Ein Administrator legt die Webadresse unter Einstellungen → Sicherheit → Passkeys fest; fügen Sie dann einen in Ihrem Profil hinzu. Ihr Passwort funktioniert weiterhin." },
                                         "alertsAcknowledge":  { "title":  "Alerts quittieren, ohne sie zu verwalten", "description":  "Mit der neuen Berechtigung alerts.acknowledge kann eine Rolle, eine Integration oder ein Telefon einen ausgelösten Alert quittieren, ohne alerts.manage zu besitzen. Wer alerts.manage hatte, hat sie nach dem Upgrade ebenfalls." },
                                         "approveOnBehalf":  { "title":  "Im Namen einer Person genehmigen", "description":  "Ein Service-Principal, etwa Home Assistant auf einem Telefon, kann jetzt eine Genehmigung für einen benannten Benutzer entscheiden. McHarbor prüft die Person, den Principal und den Schlüssel gemeinsam, weist den Antragsteller und eine zweite Stimme ab, und die Genehmigungsliste zeigt die Entscheidung als über den Principal." },
                                         "secretPolicy":  { "title":  "Anzeigen mit zwei Personen und Richtlinie pro Secret", "description":  "Sicherheit → Secrets → ein Secret → Richtlinie kann ein Zugangsdatum jetzt auf zwei Personen stellen (jemand anderes mit secrets.approve_reveal genehmigt jedes Anzeigen unter Sicherheit → Genehmigungen), nie anzeigbar machen, nur von genannten Rollen verknüpfen lassen oder nach dem Ablaufdatum sperren. Eine geschützte Richtlinie zu lockern braucht eine zweite Person." },

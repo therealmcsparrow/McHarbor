@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 20:26 — McHarbor 2026.12.03 — Passkeys
+
+### Added
+- `screens/security/passkeys/README.md` — turning passkeys on, using them, what is checked, routes and permissions.
+
+### Changed
+- `screens/security/README.md`, `screens/security/mfa-enforcement/README.md`, `api/endpoints/auth.md`, `cli/README.md` — link to it; `user passkeys`.
+
 ## 2026-12-22 19:58 — McHarbor 2026.12.03 — Agent token rotation
 
 ### Changed

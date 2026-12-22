@@ -6,11 +6,24 @@ import { api } from '@core/api/client';
 import { clearReadCache } from '@core/pwa/readCache';
 import { fetchLoginEndpoint } from '@core/plugins/capabilities';
 import { useLanguageStore } from '@resources/stores/language';
-import type { AuthState, LoginPayload, MFAPayload, OIDCProvider, User } from './authTypes';
+import type { AuthState, LoginPayload, MFAPayload, OIDCProvider, User, LoginResult } from './authTypes';
 import { applyUserLanguage, bareUser, postJson, syntheticAdminUser } from './authHelpers';
 import { isSetupTokenRefusal, setupTokenHeaders, setupTokenRefusalMessage } from './setupToken';
 
+import { PasskeyCancelled, signWithPasskey, type RequestOptionsJSON } from '@resources/utils/webauthn';
+
 export type { OIDCProvider, ToastPosition, User } from './authTypes';
+
+/** A refused sign-in with what the page needs to explain it: a lockout, a disabled account or a wrong credential. */
+function refusedLogin(data: LoginPayload): LoginResult {
+  return {
+    success: false,
+    error: data.error ?? 'Login failed',
+    locked: Boolean(data.locked),
+    disabled: Boolean(data.disabled),
+    retryAfterSeconds: data.retryAfterSeconds,
+  };
+}
 
 export const useAuth = create<AuthState>((set, get) => ({
   user: null,
@@ -192,6 +205,31 @@ export const useAuth = create<AuthState>((set, get) => ({
       disabled: Boolean(data.disabled),
       retryAfterSeconds: data.retryAfterSeconds,
     };
+  },
+
+  loginWithPasskey: async () => {
+    const begun = await postJson('/api/auth/passkey/begin', {});
+    const start = (await begun.json().catch(() => ({}))) as LoginPayload & { data?: RequestOptionsJSON };
+    if (!begun.ok || !start.data) return refusedLogin(start);
+    let credential;
+    try {
+      credential = await signWithPasskey(start.data);
+    } catch (err) {
+      if (err instanceof PasskeyCancelled) return null;
+      throw err;
+    }
+    const res = await postJson('/api/auth/passkey/finish', { credential });
+    const data = (await res.json().catch(() => ({}))) as LoginPayload;
+    if (!res.ok || !data.user?.id) return refusedLogin(data);
+    applyUserLanguage(data.user);
+    set({
+      user: data.user,
+      isAuthenticated: true,
+      mustResetPassword: false,
+      mfaEnrollmentRequired: false,
+      lastLoginPassword: null,
+    });
+    return { success: true };
   },
 
   verifyMFA: async (challengeId: string, code: string) => {

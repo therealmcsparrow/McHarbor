@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Connectez-vous avec votre empreinte, votre visage, un code PIN ou une clé de sécurité au lieu de votre mot de passe. Votre mot de passe continue de fonctionner.",
+    "empty": "Vous n'avez pas encore de passkey.",
+    "unavailable": "Les passkeys ne fonctionnent pas à cette adresse. Elles exigent https et l'adresse web définie par un administrateur dans Paramètres → Sécurité."
+  },
+  "add": {
+    "action": "Ajouter une passkey",
+    "title": "Ajouter une passkey",
+    "description": "Confirmez votre identité. Votre navigateur demandera ensuite votre empreinte, votre visage, un code PIN ou une clé de sécurité.",
+    "name": "Nom",
+    "namePlaceholder": "Par exemple : portable du bureau",
+    "submit": "Continuer",
+    "cancelled": "Aucune passkey n'a été créée. Réessayez quand vous êtes prêt."
+  },
+  "remove": {
+    "title": "Supprimer {{name}} ?",
+    "description": "Elle cesse de fonctionner immédiatement. Confirmez votre identité.",
+    "submit": "Supprimer la passkey"
+  },
+  "list": {
+    "synced": "Synchronisée",
+    "otherAddress": "Autre adresse web",
+    "added": "Ajoutée {{date}}",
+    "lastUsed": "dernière utilisation {{date}}",
+    "neverUsed": "jamais utilisée",
+    "remove": "Supprimer {{name}}"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys avec lesquelles cet utilisateur se connecte. Supprimez-en une si un appareil est perdu.",
+    "empty": "Cet utilisateur n'a pas de passkey.",
+    "removeDescription": "L'utilisateur ne pourra plus se connecter avec. Les sessions déjà ouvertes le restent ; fermez-les dans l'onglet Sessions."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Permettez aux utilisateurs de se connecter avec une passkey au lieu de leur mot de passe. Une passkey appartient à une seule adresse web.",
+    "label": "Adresse web de McHarbor",
+    "help": "Doit être en https avec un nom d'hôte ; une adresse IP ne fonctionne pas. Laissez vide pour désactiver les passkeys.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "Utiliser {{address}}",
+    "strands_one": "{{count}} passkey cessera de fonctionner, car elle appartient au nom d'hôte actuel.",
+    "strands_other": "{{count}} passkeys cesseront de fonctionner, car elles appartiennent au nom d'hôte actuel."
+  },
+  "toast": {
+    "added": "Passkey ajoutée",
+    "removed": "Passkey supprimée",
+    "saved": "Adresse des passkeys enregistrée"
+  }
+}

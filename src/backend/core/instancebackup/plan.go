@@ -62,7 +62,7 @@ var InstallerOwned = map[string]bool{
 var categoryTables = map[string]string{
 	"audit_logs": CategoryAudit, "audit_chain_tombstones": CategoryAudit,
 	"users": CategoryAccess, "user_roles": CategoryAccess, "user_permissions": CategoryAccess,
-	"user_labels": CategoryAccess, "user_mfa": CategoryAccess, "password_history": CategoryAccess,
+	"user_labels": CategoryAccess, "user_mfa": CategoryAccess, "user_passkeys": CategoryAccess, "password_history": CategoryAccess,
 	"roles": CategoryAccess, "role_presets": CategoryAccess, "groups": CategoryAccess,
 	"group_members": CategoryAccess, "group_roles": CategoryAccess, "permission_catalog": CategoryAccess,
 	"identity_providers": CategoryAccess, "auth_settings": CategoryAccess, "elevation_requests": CategoryAccess, "permission_elevation": CategoryAccess,

@@ -10,8 +10,10 @@ import { MfaForm, ResetRequestForm } from './LoginForms';
 import { LoginAlerts } from './LoginAlerts';
 import { SignInOptions } from './SignInOptions';
 import { LoginPasswordForm } from './LoginPasswordForm';
+import { PasskeyButton } from './PasskeyButton';
 import { formatCountdown, useLockoutCountdown } from './useLockoutCountdown';
 import { useAuth, type OIDCProvider } from './useAuth';
+import type { LoginResult } from './authTypes';
 import { useBrandLogo } from '@resources/hooks/useBranding';
 import { safeReturnTo } from './returnTo';
 
@@ -65,6 +67,12 @@ export default function LoginPage() {
 
     const result = directoryId ? await login(username, password, directoryId) : await login(username, password);
     setLoading(false);
+    finishLogin(result);
+  }
+
+  function finishLogin(result: LoginResult) {
+    setError('');
+    setLockoutUntil(undefined);
 
     if (!result.success && result.mfaRequired && result.challengeId) {
       setMfaChallengeId(result.challengeId);
@@ -222,6 +230,8 @@ export default function LoginPage() {
               countdown={countdown}
             />
           )}
+
+          {view === 'password' && !directoryId && <PasskeyButton disabled={submitDisabled} onResult={finishLogin} />}
 
           {view === 'password' && (
             <SignInOptions

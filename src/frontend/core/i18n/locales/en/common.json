@@ -1,4 +1,5 @@
 {
+    "passkeyStepUp": {"use":"Use a passkey instead","confirmed":"Confirmed with your passkey"},
     "agentSession":  {
                          "movedReopening":  "The agent moved to another node. Opening a new session there…"
                      },
@@ -1538,6 +1539,7 @@
                      "gotIt":  "Got it",
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Vault seal", "description":  "Keep the master key off the disk: turn on the seal under Settings → System → Security, and McHarbor asks for a passphrase or key shares after each restart before it uses stored secrets." },
+                                        "passkeys":  { "title":  "Sign in with a passkey", "description":  "Use your fingerprint, face, PIN or a security key instead of your password, also where McHarbor asks for it again. An administrator sets the web address under Settings → Security → Passkeys; then add one in your profile. Your password keeps working." },
                                         "alertsAcknowledge":  { "title":  "Acknowledge alerts without managing them", "description":  "The new alerts.acknowledge permission lets a role, an integration or a phone acknowledge a firing alert without alerts.manage. Everything that held alerts.manage holds it after the upgrade." },
                                         "approveOnBehalf":  { "title":  "Approve on behalf of a person", "description":  "A service principal, such as Home Assistant on a phone, can now decide an approval for a named user. McHarbor checks the person, the principal and the key together, refuses the requester and a second vote, and the approvals list shows the decision as via the principal." },
                                         "secretPolicy":  { "title":  "Two-person reveal and per-secret policy", "description":  "Security → Secrets → a secret → Policy can now make a credential two-person (another holder of secrets.approve_reveal approves each reveal on Security → Approvals), never revealable, linkable only by named roles, or blocked after its expiry date. Loosening a protected policy needs a second person." },

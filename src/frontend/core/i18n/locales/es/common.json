@@ -1,4 +1,5 @@
 {
+    "passkeyStepUp": {"use":"Usar una passkey","confirmed":"Confirmado con su passkey"},
     "agentSession":  {
                          "movedReopening":  "El agente se ha trasladado a otro nodo. Abriendo allí una nueva sesión…"
                      },
@@ -1538,6 +1539,7 @@
                      "gotIt":  "Entendido",
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Sellado de la bóveda", "description":  "Mantenga la clave maestra fuera del disco: active el sellado en Configuración → Sistema → Seguridad y McHarbor pedirá una frase de contraseña o fragmentos de clave tras cada reinicio antes de usar los secretos guardados." },
+                                        "passkeys":  { "title":  "Iniciar sesión con una passkey", "description":  "Use su huella, rostro, PIN o una llave de seguridad en lugar de la contraseña, también donde McHarbor la vuelve a pedir. Un administrador configura la dirección web en Ajustes → Seguridad → Passkeys; después, añada una en su perfil. Su contraseña sigue funcionando." },
                                         "alertsAcknowledge":  { "title":  "Reconocer alertas sin gestionarlas", "description":  "El nuevo permiso alerts.acknowledge permite que un rol, una integración o un teléfono reconozca una alerta activa sin alerts.manage. Todo lo que tenía alerts.manage lo tiene también tras la actualización." },
                                         "approveOnBehalf":  { "title":  "Aprobar en nombre de una persona", "description":  "Un principal de servicio, como Home Assistant en un teléfono, puede ahora decidir una aprobación para un usuario indicado. McHarbor comprueba a la vez a la persona, al principal y a la clave, rechaza al solicitante y un segundo voto, y la lista de aprobaciones muestra la decisión a través del principal." },
                                         "secretPolicy":  { "title":  "Revelado de dos personas y política por secreto", "description":  "Seguridad → Secretos → un secreto → Política puede ahora hacer que una credencial sea de dos personas (otra persona con secrets.approve_reveal aprueba cada revelado en Seguridad → Aprobaciones), que no se revele nunca, que solo la vinculen roles concretos o que quede bloqueada tras su caducidad. Relajar una política protegida necesita una segunda persona." },

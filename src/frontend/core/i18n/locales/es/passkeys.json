@@ -1,0 +1,51 @@
+{
+  "mine": {
+    "title": "Passkeys",
+    "description": "Inicie sesión con su huella, rostro, PIN o una llave de seguridad en lugar de la contraseña. Su contraseña sigue funcionando.",
+    "empty": "Aún no tiene passkeys.",
+    "unavailable": "Las passkeys no funcionan en esta dirección. Necesitan https y la dirección web que un administrador configuró en Ajustes → Seguridad."
+  },
+  "add": {
+    "action": "Añadir passkey",
+    "title": "Añadir una passkey",
+    "description": "Confirme que es usted. Después, el navegador pedirá su huella, rostro, PIN o llave de seguridad.",
+    "name": "Nombre",
+    "namePlaceholder": "Por ejemplo: portátil del trabajo",
+    "submit": "Continuar",
+    "cancelled": "No se creó ninguna passkey. Inténtelo de nuevo cuando quiera."
+  },
+  "remove": {
+    "title": "¿Eliminar {{name}}?",
+    "description": "Deja de funcionar al instante. Confirme que es usted.",
+    "submit": "Eliminar passkey"
+  },
+  "list": {
+    "synced": "Sincronizada",
+    "otherAddress": "Otra dirección web",
+    "added": "Añadida {{date}}",
+    "lastUsed": "último uso {{date}}",
+    "neverUsed": "nunca usada",
+    "remove": "Eliminar {{name}}"
+  },
+  "user": {
+    "title": "Passkeys",
+    "description": "Passkeys con las que este usuario inicia sesión. Elimine una si se pierde un dispositivo.",
+    "empty": "Este usuario no tiene passkeys.",
+    "removeDescription": "El usuario ya no podrá iniciar sesión con ella. Las sesiones abiertas siguen abiertas; ciérrelas en la pestaña Sesiones."
+  },
+  "address": {
+    "title": "Passkeys",
+    "description": "Permita que los usuarios inicien sesión con una passkey en lugar de la contraseña. Una passkey pertenece a una sola dirección web.",
+    "label": "Dirección web de McHarbor",
+    "help": "Debe ser https con un nombre de host; una dirección IP no funciona. Déjelo vacío para desactivar las passkeys.",
+    "placeholder": "https://harbor.example.com",
+    "useCurrent": "Usar {{address}}",
+    "strands_one": "{{count}} passkey dejará de funcionar, porque pertenece al nombre de host actual.",
+    "strands_other": "{{count}} passkeys dejarán de funcionar, porque pertenecen al nombre de host actual."
+  },
+  "toast": {
+    "added": "Passkey añadida",
+    "removed": "Passkey eliminada",
+    "saved": "Dirección de passkeys guardada"
+  }
+}

@@ -5633,6 +5633,55 @@ type NodelinkRelayStats struct {
 	Taps        int    `json:"taps"`
 }
 
+// PasskeysPasskey defines model for Passkeys.Passkey.
+type PasskeysPasskey struct {
+	CreatedAt  string  `json:"createdAt"`
+	Id         string  `json:"id"`
+	LastUsedAt *string `json:"lastUsedAt,omitempty"`
+	Name       string  `json:"name"`
+	Synced     bool    `json:"synced"`
+	Usable     bool    `json:"usable"`
+}
+
+// PasskeysProof defines model for Passkeys.Proof.
+type PasskeysProof struct {
+	Proof string `json:"proof"`
+}
+
+// PasskeysSettings defines model for Passkeys.Settings.
+type PasskeysSettings struct {
+	ForHost int    `json:"forHost"`
+	Host    string `json:"host"`
+	Origin  string `json:"origin"`
+	Other   int    `json:"other"`
+}
+
+// PasskeysStatus defines model for Passkeys.Status.
+type PasskeysStatus struct {
+	Origin string `json:"origin"`
+}
+
+// PasskeysCredentialInput defines model for Passkeys.credentialInput.
+type PasskeysCredentialInput struct {
+	Credential []byte `json:"credential"`
+}
+
+// PasskeysNameInput defines model for Passkeys.nameInput.
+type PasskeysNameInput struct {
+	Name string `json:"name"`
+}
+
+// PasskeysRegisterInput defines model for Passkeys.registerInput.
+type PasskeysRegisterInput struct {
+	Credential []byte `json:"credential"`
+	Name       string `json:"name"`
+}
+
+// PasskeysSettingsInput defines model for Passkeys.settingsInput.
+type PasskeysSettingsInput struct {
+	Origin string `json:"origin"`
+}
+
 // PluginRuntimeCLICommandEntry defines model for PluginRuntime.CLICommandEntry.
 type PluginRuntimeCLICommandEntry struct {
 	Args       *[]string            `json:"args,omitempty"`
@@ -11584,6 +11633,9 @@ type AuthLoginMFAJSONRequestBody = AuthLoginMFARequest
 // MfaConfirmEnrollmentJSONRequestBody defines body for MfaConfirmEnrollment for application/json ContentType.
 type MfaConfirmEnrollmentJSONRequestBody = MfaConfirmRequest
 
+// PasskeysFinishLoginJSONRequestBody defines body for PasskeysFinishLogin for application/json ContentType.
+type PasskeysFinishLoginJSONRequestBody = PasskeysCredentialInput
+
 // UsersForgotPasswordJSONRequestBody defines body for UsersForgotPassword for application/json ContentType.
 type UsersForgotPasswordJSONRequestBody = UsersForgotPasswordRequest
 
@@ -11997,6 +12049,18 @@ type NetworksRecreateJSONRequestBody = NetworksCreateRequest
 
 // InAppNotificationsPolicyPutJSONRequestBody defines body for InAppNotificationsPolicyPut for application/json ContentType.
 type InAppNotificationsPolicyPutJSONRequestBody = InAppNotificationsPolicyUpdateRequest
+
+// PasskeysFinishRegisterJSONRequestBody defines body for PasskeysFinishRegister for application/json ContentType.
+type PasskeysFinishRegisterJSONRequestBody = PasskeysRegisterInput
+
+// PasskeysSaveSettingsJSONRequestBody defines body for PasskeysSaveSettings for application/json ContentType.
+type PasskeysSaveSettingsJSONRequestBody = PasskeysSettingsInput
+
+// PasskeysFinishStepUpJSONRequestBody defines body for PasskeysFinishStepUp for application/json ContentType.
+type PasskeysFinishStepUpJSONRequestBody = PasskeysCredentialInput
+
+// PasskeysRenameJSONRequestBody defines body for PasskeysRename for application/json ContentType.
+type PasskeysRenameJSONRequestBody = PasskeysNameInput
 
 // InAppNotificationsPreferencesPutJSONRequestBody defines body for InAppNotificationsPreferencesPut for application/json ContentType.
 type InAppNotificationsPreferencesPutJSONRequestBody = InAppNotificationsPreferencesUpdateRequest
@@ -12994,6 +13058,17 @@ type ClientInterface interface {
 
 	// MfaStatus request
 	MfaStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysBeginLogin request
+	PasskeysBeginLogin(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishLoginWithBody request with any body
+	PasskeysFinishLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishLogin(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysStatus request
+	PasskeysStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AuthPasswordPolicy request
 	AuthPasswordPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14717,6 +14792,41 @@ type ClientInterface interface {
 
 	InAppNotificationsPolicyPut(ctx context.Context, body InAppNotificationsPolicyPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PasskeysList request
+	PasskeysList(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysBeginRegister request
+	PasskeysBeginRegister(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishRegisterWithBody request with any body
+	PasskeysFinishRegisterWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishRegister(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysSettings request
+	PasskeysSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysSaveSettingsWithBody request with any body
+	PasskeysSaveSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysSaveSettings(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysBeginStepUp request
+	PasskeysBeginStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysFinishStepUpWithBody request with any body
+	PasskeysFinishStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysFinishStepUp(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysDelete request
+	PasskeysDelete(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysRenameWithBody request with any body
+	PasskeysRenameWithBody(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PasskeysRename(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PluginRuntimeAIAdapters request
 	PluginRuntimeAIAdapters(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -16218,6 +16328,12 @@ type ClientInterface interface {
 	UsersSetOverridesWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UsersSetOverrides(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysListFor request
+	PasskeysListFor(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PasskeysDeleteFor request
+	PasskeysDeleteFor(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UsersChangePasswordWithBody request with any body
 	UsersChangePasswordWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -18485,6 +18601,54 @@ func (c *Client) MfaConfirmEnrollment(ctx context.Context, body MfaConfirmEnroll
 
 func (c *Client) MfaStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMfaStatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysBeginLogin(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginLoginRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishLoginWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishLoginRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishLogin(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishLoginRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysStatusRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -25935,6 +26099,162 @@ func (c *Client) InAppNotificationsPolicyPut(ctx context.Context, body InAppNoti
 	return c.Client.Do(req)
 }
 
+func (c *Client) PasskeysList(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysListRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysBeginRegister(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginRegisterRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishRegisterWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishRegisterRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishRegister(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishRegisterRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSettings(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSettingsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSaveSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSaveSettingsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysSaveSettings(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysSaveSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysBeginStepUp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysBeginStepUpRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishStepUpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishStepUpRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysFinishStepUp(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysFinishStepUpRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysDelete(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysDeleteRequest(c.Server, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysRenameWithBody(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysRenameRequestWithBody(c.Server, passkeyId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysRename(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysRenameRequest(c.Server, passkeyId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) PluginRuntimeAIAdapters(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPluginRuntimeAIAdaptersRequest(c.Server)
 	if err != nil {
@@ -32453,6 +32773,30 @@ func (c *Client) UsersSetOverridesWithBody(ctx context.Context, id string, conte
 
 func (c *Client) UsersSetOverrides(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUsersSetOverridesRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysListFor(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysListForRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PasskeysDeleteFor(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPasskeysDeleteForRequest(c.Server, id, passkeyId)
 	if err != nil {
 		return nil, err
 	}
@@ -39689,6 +40033,100 @@ func NewMfaStatusRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/auth/mfa/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysBeginLoginRequest generates requests for PasskeysBeginLogin
+func NewPasskeysBeginLoginRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishLoginRequest calls the generic PasskeysFinishLogin builder with application/json body
+func NewPasskeysFinishLoginRequest(server string, body PasskeysFinishLoginJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishLoginRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishLoginRequestWithBody generates requests for PasskeysFinishLogin with any type of body
+func NewPasskeysFinishLoginRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysStatusRequest generates requests for PasskeysStatus
+func NewPasskeysStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/passkey/status")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -61381,6 +61819,315 @@ func NewInAppNotificationsPolicyPutRequestWithBody(server string, contentType st
 	return req, nil
 }
 
+// NewPasskeysListRequest generates requests for PasskeysList
+func NewPasskeysListRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysBeginRegisterRequest generates requests for PasskeysBeginRegister
+func NewPasskeysBeginRegisterRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/register/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishRegisterRequest calls the generic PasskeysFinishRegister builder with application/json body
+func NewPasskeysFinishRegisterRequest(server string, body PasskeysFinishRegisterJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishRegisterRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishRegisterRequestWithBody generates requests for PasskeysFinishRegister with any type of body
+func NewPasskeysFinishRegisterRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/register/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysSettingsRequest generates requests for PasskeysSettings
+func NewPasskeysSettingsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysSaveSettingsRequest calls the generic PasskeysSaveSettings builder with application/json body
+func NewPasskeysSaveSettingsRequest(server string, body PasskeysSaveSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysSaveSettingsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysSaveSettingsRequestWithBody generates requests for PasskeysSaveSettings with any type of body
+func NewPasskeysSaveSettingsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysBeginStepUpRequest generates requests for PasskeysBeginStepUp
+func NewPasskeysBeginStepUpRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/step-up/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysFinishStepUpRequest calls the generic PasskeysFinishStepUp builder with application/json body
+func NewPasskeysFinishStepUpRequest(server string, body PasskeysFinishStepUpJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysFinishStepUpRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPasskeysFinishStepUpRequestWithBody generates requests for PasskeysFinishStepUp with any type of body
+func NewPasskeysFinishStepUpRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/step-up/finish")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPasskeysDeleteRequest generates requests for PasskeysDelete
+func NewPasskeysDeleteRequest(server string, passkeyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysRenameRequest calls the generic PasskeysRename builder with application/json body
+func NewPasskeysRenameRequest(server string, passkeyId string, body PasskeysRenameJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPasskeysRenameRequestWithBody(server, passkeyId, "application/json", bodyReader)
+}
+
+// NewPasskeysRenameRequestWithBody generates requests for PasskeysRename with any type of body
+func NewPasskeysRenameRequestWithBody(server string, passkeyId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/passkeys/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPluginRuntimeAIAdaptersRequest generates requests for PluginRuntimeAIAdapters
 func NewPluginRuntimeAIAdaptersRequest(server string) (*http.Request, error) {
 	var err error
@@ -79059,6 +79806,81 @@ func NewUsersSetOverridesRequestWithBody(server string, id string, contentType s
 	return req, nil
 }
 
+// NewPasskeysListForRequest generates requests for PasskeysListFor
+func NewPasskeysListForRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/passkeys", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPasskeysDeleteForRequest generates requests for PasskeysDeleteFor
+func NewPasskeysDeleteForRequest(server string, id string, passkeyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "passkeyId", runtime.ParamLocationPath, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/passkeys/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUsersChangePasswordRequest calls the generic UsersChangePassword builder with application/json body
 func NewUsersChangePasswordRequest(server string, id string, body UsersChangePasswordJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -82257,6 +83079,17 @@ type ClientWithResponsesInterface interface {
 	// MfaStatusWithResponse request
 	MfaStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*MfaStatusResponse, error)
 
+	// PasskeysBeginLoginWithResponse request
+	PasskeysBeginLoginWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginLoginResponse, error)
+
+	// PasskeysFinishLoginWithBodyWithResponse request with any body
+	PasskeysFinishLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error)
+
+	PasskeysFinishLoginWithResponse(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error)
+
+	// PasskeysStatusWithResponse request
+	PasskeysStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysStatusResponse, error)
+
 	// AuthPasswordPolicyWithResponse request
 	AuthPasswordPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuthPasswordPolicyResponse, error)
 
@@ -83979,6 +84812,41 @@ type ClientWithResponsesInterface interface {
 
 	InAppNotificationsPolicyPutWithResponse(ctx context.Context, body InAppNotificationsPolicyPutJSONRequestBody, reqEditors ...RequestEditorFn) (*InAppNotificationsPolicyPutResponse, error)
 
+	// PasskeysListWithResponse request
+	PasskeysListWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysListResponse, error)
+
+	// PasskeysBeginRegisterWithResponse request
+	PasskeysBeginRegisterWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginRegisterResponse, error)
+
+	// PasskeysFinishRegisterWithBodyWithResponse request with any body
+	PasskeysFinishRegisterWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error)
+
+	PasskeysFinishRegisterWithResponse(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error)
+
+	// PasskeysSettingsWithResponse request
+	PasskeysSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysSettingsResponse, error)
+
+	// PasskeysSaveSettingsWithBodyWithResponse request with any body
+	PasskeysSaveSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error)
+
+	PasskeysSaveSettingsWithResponse(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error)
+
+	// PasskeysBeginStepUpWithResponse request
+	PasskeysBeginStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginStepUpResponse, error)
+
+	// PasskeysFinishStepUpWithBodyWithResponse request with any body
+	PasskeysFinishStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error)
+
+	PasskeysFinishStepUpWithResponse(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error)
+
+	// PasskeysDeleteWithResponse request
+	PasskeysDeleteWithResponse(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteResponse, error)
+
+	// PasskeysRenameWithBodyWithResponse request with any body
+	PasskeysRenameWithBodyWithResponse(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error)
+
+	PasskeysRenameWithResponse(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error)
+
 	// PluginRuntimeAIAdaptersWithResponse request
 	PluginRuntimeAIAdaptersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PluginRuntimeAIAdaptersResponse, error)
 
@@ -85480,6 +86348,12 @@ type ClientWithResponsesInterface interface {
 	UsersSetOverridesWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UsersSetOverridesResponse, error)
 
 	UsersSetOverridesWithResponse(ctx context.Context, id string, body UsersSetOverridesJSONRequestBody, reqEditors ...RequestEditorFn) (*UsersSetOverridesResponse, error)
+
+	// PasskeysListForWithResponse request
+	PasskeysListForWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*PasskeysListForResponse, error)
+
+	// PasskeysDeleteForWithResponse request
+	PasskeysDeleteForWithResponse(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteForResponse, error)
 
 	// UsersChangePasswordWithBodyWithResponse request with any body
 	UsersChangePasswordWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UsersChangePasswordResponse, error)
@@ -89626,6 +90500,88 @@ func (r MfaStatusResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r MfaStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysBeginLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishLoginResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishLoginResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishLoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysStatus `json:"data,omitempty"`
+		Message *string         `json:"message,omitempty"`
+		Success bool            `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysStatusResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -103664,6 +104620,272 @@ func (r InAppNotificationsPolicyPutResponse) StatusCode() int {
 	return 0
 }
 
+type PasskeysListResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]PasskeysPasskey `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysListResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysListResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysBeginRegisterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginRegisterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginRegisterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishRegisterResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *PasskeysPasskey `json:"data,omitempty"`
+		Message *string          `json:"message,omitempty"`
+		Success bool             `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishRegisterResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishRegisterResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysSaveSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *PasskeysSettings `json:"data,omitempty"`
+		Message *string           `json:"message,omitempty"`
+		Success bool              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysSaveSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysSaveSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysBeginStepUpResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysBeginStepUpResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysBeginStepUpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysFinishStepUpResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *PasskeysProof `json:"data,omitempty"`
+		Message *string        `json:"message,omitempty"`
+		Success bool           `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysFinishStepUpResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysFinishStepUpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysDeleteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysDeleteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysRenameResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysRenameResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysRenameResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type PluginRuntimeAIAdaptersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -115763,6 +116985,65 @@ func (r UsersSetOverridesResponse) StatusCode() int {
 	return 0
 }
 
+type PasskeysListForResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]PasskeysPasskey `json:"data,omitempty"`
+		Message *string            `json:"message,omitempty"`
+		Success bool               `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysListForResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysListForResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PasskeysDeleteForResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r PasskeysDeleteForResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PasskeysDeleteForResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type UsersChangePasswordResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -118868,6 +120149,41 @@ func (c *ClientWithResponses) MfaStatusWithResponse(ctx context.Context, reqEdit
 		return nil, err
 	}
 	return ParseMfaStatusResponse(rsp)
+}
+
+// PasskeysBeginLoginWithResponse request returning *PasskeysBeginLoginResponse
+func (c *ClientWithResponses) PasskeysBeginLoginWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginLoginResponse, error) {
+	rsp, err := c.PasskeysBeginLogin(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginLoginResponse(rsp)
+}
+
+// PasskeysFinishLoginWithBodyWithResponse request with arbitrary body returning *PasskeysFinishLoginResponse
+func (c *ClientWithResponses) PasskeysFinishLoginWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error) {
+	rsp, err := c.PasskeysFinishLoginWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishLoginResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishLoginWithResponse(ctx context.Context, body PasskeysFinishLoginJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishLoginResponse, error) {
+	rsp, err := c.PasskeysFinishLogin(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishLoginResponse(rsp)
+}
+
+// PasskeysStatusWithResponse request returning *PasskeysStatusResponse
+func (c *ClientWithResponses) PasskeysStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysStatusResponse, error) {
+	rsp, err := c.PasskeysStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysStatusResponse(rsp)
 }
 
 // AuthPasswordPolicyWithResponse request returning *AuthPasswordPolicyResponse
@@ -124312,6 +125628,119 @@ func (c *ClientWithResponses) InAppNotificationsPolicyPutWithResponse(ctx contex
 	return ParseInAppNotificationsPolicyPutResponse(rsp)
 }
 
+// PasskeysListWithResponse request returning *PasskeysListResponse
+func (c *ClientWithResponses) PasskeysListWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysListResponse, error) {
+	rsp, err := c.PasskeysList(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysListResponse(rsp)
+}
+
+// PasskeysBeginRegisterWithResponse request returning *PasskeysBeginRegisterResponse
+func (c *ClientWithResponses) PasskeysBeginRegisterWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginRegisterResponse, error) {
+	rsp, err := c.PasskeysBeginRegister(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginRegisterResponse(rsp)
+}
+
+// PasskeysFinishRegisterWithBodyWithResponse request with arbitrary body returning *PasskeysFinishRegisterResponse
+func (c *ClientWithResponses) PasskeysFinishRegisterWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error) {
+	rsp, err := c.PasskeysFinishRegisterWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishRegisterResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishRegisterWithResponse(ctx context.Context, body PasskeysFinishRegisterJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishRegisterResponse, error) {
+	rsp, err := c.PasskeysFinishRegister(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishRegisterResponse(rsp)
+}
+
+// PasskeysSettingsWithResponse request returning *PasskeysSettingsResponse
+func (c *ClientWithResponses) PasskeysSettingsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysSettingsResponse, error) {
+	rsp, err := c.PasskeysSettings(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSettingsResponse(rsp)
+}
+
+// PasskeysSaveSettingsWithBodyWithResponse request with arbitrary body returning *PasskeysSaveSettingsResponse
+func (c *ClientWithResponses) PasskeysSaveSettingsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error) {
+	rsp, err := c.PasskeysSaveSettingsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSaveSettingsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysSaveSettingsWithResponse(ctx context.Context, body PasskeysSaveSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysSaveSettingsResponse, error) {
+	rsp, err := c.PasskeysSaveSettings(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysSaveSettingsResponse(rsp)
+}
+
+// PasskeysBeginStepUpWithResponse request returning *PasskeysBeginStepUpResponse
+func (c *ClientWithResponses) PasskeysBeginStepUpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PasskeysBeginStepUpResponse, error) {
+	rsp, err := c.PasskeysBeginStepUp(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysBeginStepUpResponse(rsp)
+}
+
+// PasskeysFinishStepUpWithBodyWithResponse request with arbitrary body returning *PasskeysFinishStepUpResponse
+func (c *ClientWithResponses) PasskeysFinishStepUpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error) {
+	rsp, err := c.PasskeysFinishStepUpWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishStepUpResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysFinishStepUpWithResponse(ctx context.Context, body PasskeysFinishStepUpJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysFinishStepUpResponse, error) {
+	rsp, err := c.PasskeysFinishStepUp(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysFinishStepUpResponse(rsp)
+}
+
+// PasskeysDeleteWithResponse request returning *PasskeysDeleteResponse
+func (c *ClientWithResponses) PasskeysDeleteWithResponse(ctx context.Context, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteResponse, error) {
+	rsp, err := c.PasskeysDelete(ctx, passkeyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysDeleteResponse(rsp)
+}
+
+// PasskeysRenameWithBodyWithResponse request with arbitrary body returning *PasskeysRenameResponse
+func (c *ClientWithResponses) PasskeysRenameWithBodyWithResponse(ctx context.Context, passkeyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error) {
+	rsp, err := c.PasskeysRenameWithBody(ctx, passkeyId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysRenameResponse(rsp)
+}
+
+func (c *ClientWithResponses) PasskeysRenameWithResponse(ctx context.Context, passkeyId string, body PasskeysRenameJSONRequestBody, reqEditors ...RequestEditorFn) (*PasskeysRenameResponse, error) {
+	rsp, err := c.PasskeysRename(ctx, passkeyId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysRenameResponse(rsp)
+}
+
 // PluginRuntimeAIAdaptersWithResponse request returning *PluginRuntimeAIAdaptersResponse
 func (c *ClientWithResponses) PluginRuntimeAIAdaptersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*PluginRuntimeAIAdaptersResponse, error) {
 	rsp, err := c.PluginRuntimeAIAdapters(ctx, reqEditors...)
@@ -129076,6 +130505,24 @@ func (c *ClientWithResponses) UsersSetOverridesWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseUsersSetOverridesResponse(rsp)
+}
+
+// PasskeysListForWithResponse request returning *PasskeysListForResponse
+func (c *ClientWithResponses) PasskeysListForWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*PasskeysListForResponse, error) {
+	rsp, err := c.PasskeysListFor(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysListForResponse(rsp)
+}
+
+// PasskeysDeleteForWithResponse request returning *PasskeysDeleteForResponse
+func (c *ClientWithResponses) PasskeysDeleteForWithResponse(ctx context.Context, id string, passkeyId string, reqEditors ...RequestEditorFn) (*PasskeysDeleteForResponse, error) {
+	rsp, err := c.PasskeysDeleteFor(ctx, id, passkeyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePasskeysDeleteForResponse(rsp)
 }
 
 // UsersChangePasswordWithBodyWithResponse request with arbitrary body returning *UsersChangePasswordResponse
@@ -137255,6 +138702,136 @@ func ParseMfaStatusResponse(rsp *http.Response) (*MfaStatusResponse, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysBeginLoginResponse parses an HTTP response from a PasskeysBeginLoginWithResponse call
+func ParsePasskeysBeginLoginResponse(rsp *http.Response) (*PasskeysBeginLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishLoginResponse parses an HTTP response from a PasskeysFinishLoginWithResponse call
+func ParsePasskeysFinishLoginResponse(rsp *http.Response) (*PasskeysFinishLoginResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishLoginResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysStatusResponse parses an HTTP response from a PasskeysStatusWithResponse call
+func ParsePasskeysStatusResponse(rsp *http.Response) (*PasskeysStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysStatus `json:"data,omitempty"`
+			Message *string         `json:"message,omitempty"`
+			Success bool            `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ServerError
@@ -164154,6 +165731,524 @@ func ParseInAppNotificationsPolicyPutResponse(rsp *http.Response) (*InAppNotific
 	return response, nil
 }
 
+// ParsePasskeysListResponse parses an HTTP response from a PasskeysListWithResponse call
+func ParsePasskeysListResponse(rsp *http.Response) (*PasskeysListResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysListResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]PasskeysPasskey `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysBeginRegisterResponse parses an HTTP response from a PasskeysBeginRegisterWithResponse call
+func ParsePasskeysBeginRegisterResponse(rsp *http.Response) (*PasskeysBeginRegisterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginRegisterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishRegisterResponse parses an HTTP response from a PasskeysFinishRegisterWithResponse call
+func ParsePasskeysFinishRegisterResponse(rsp *http.Response) (*PasskeysFinishRegisterResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishRegisterResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *PasskeysPasskey `json:"data,omitempty"`
+			Message *string          `json:"message,omitempty"`
+			Success bool             `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysSettingsResponse parses an HTTP response from a PasskeysSettingsWithResponse call
+func ParsePasskeysSettingsResponse(rsp *http.Response) (*PasskeysSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysSaveSettingsResponse parses an HTTP response from a PasskeysSaveSettingsWithResponse call
+func ParsePasskeysSaveSettingsResponse(rsp *http.Response) (*PasskeysSaveSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysSaveSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *PasskeysSettings `json:"data,omitempty"`
+			Message *string           `json:"message,omitempty"`
+			Success bool              `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysBeginStepUpResponse parses an HTTP response from a PasskeysBeginStepUpWithResponse call
+func ParsePasskeysBeginStepUpResponse(rsp *http.Response) (*PasskeysBeginStepUpResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysBeginStepUpResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysFinishStepUpResponse parses an HTTP response from a PasskeysFinishStepUpWithResponse call
+func ParsePasskeysFinishStepUpResponse(rsp *http.Response) (*PasskeysFinishStepUpResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysFinishStepUpResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *PasskeysProof `json:"data,omitempty"`
+			Message *string        `json:"message,omitempty"`
+			Success bool           `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysDeleteResponse parses an HTTP response from a PasskeysDeleteWithResponse call
+func ParsePasskeysDeleteResponse(rsp *http.Response) (*PasskeysDeleteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysRenameResponse parses an HTTP response from a PasskeysRenameWithResponse call
+func ParsePasskeysRenameResponse(rsp *http.Response) (*PasskeysRenameResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysRenameResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePluginRuntimeAIAdaptersResponse parses an HTTP response from a PluginRuntimeAIAdaptersWithResponse call
 func ParsePluginRuntimeAIAdaptersResponse(rsp *http.Response) (*PluginRuntimeAIAdaptersResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -187359,6 +189454,121 @@ func ParseUsersSetOverridesResponse(rsp *http.Response) (*UsersSetOverridesRespo
 	}
 
 	response := &UsersSetOverridesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysListForResponse parses an HTTP response from a PasskeysListForWithResponse call
+func ParsePasskeysListForResponse(rsp *http.Response) (*PasskeysListForResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysListForResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]PasskeysPasskey `json:"data,omitempty"`
+			Message *string            `json:"message,omitempty"`
+			Success bool               `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePasskeysDeleteForResponse parses an HTTP response from a PasskeysDeleteForWithResponse call
+func ParsePasskeysDeleteForResponse(rsp *http.Response) (*PasskeysDeleteForResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PasskeysDeleteForResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

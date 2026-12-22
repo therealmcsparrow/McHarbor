@@ -59,6 +59,7 @@ const HAND_LIST = [
   'envmigrate',
   'leakscan',
   'unseal',
+  'passkeys',
 ];
 
 describe('module declarations replace the hand lists', () => {

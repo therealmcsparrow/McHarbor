@@ -30,7 +30,7 @@ import (
 var NeverExported = map[string]bool{
 	"schema_migrations": true, "_migrations": true,
 	"sessions": true, "sudo_windows": true, "login_attempts": true, "login_ip_locks": true,
-	"mfa_login_challenges": true, "oidc_states": true, "saml_requests": true,
+	"mfa_login_challenges": true, "session_strong_auth": true, "step_up_proofs": true, "passkey_challenges": true, "oidc_states": true, "saml_requests": true,
 	"password_reset_tokens": true, "device_codes": true, "storage_location_oauth_states": true,
 	"seal_node_state": true, "seal_share_sessions": true, "seal_share_submissions": true,
 	"agent_token_rotations": true, "install_tokens": true, "cluster_instances": true, "plugin_packages": true, "plugin_package_chunks": true,

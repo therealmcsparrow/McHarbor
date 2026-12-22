@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@resources/components/ui/Dialog';
 import { Label } from '@resources/components/ui/Label';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { Alert } from '@resources/components/ui/Alert';
 import { PERM } from '@core/auth/permissionKeys';
@@ -82,13 +82,7 @@ export function DownloadExportDialog({ target, onOpenChange }: DownloadExportDia
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ib-dl-totp">{t('download.totp')}</Label>
-            <Input
-              id="ib-dl-totp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value)}
-            />
+            <StepUpCodeInput id="ib-dl-totp" value={totpCode} onValueChange={setTotpCode} />
             <p className="text-xs text-muted-foreground">{t('download.totpHint')}</p>
           </div>
           {stepUp.error && <Alert variant="destructive">{stepUp.error.message}</Alert>}

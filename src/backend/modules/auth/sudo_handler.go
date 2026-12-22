@@ -13,6 +13,7 @@ import (
 	coreauth "github.com/therealmcsparrow/mcharbor/core/auth"
 	apikeysc "github.com/therealmcsparrow/mcharbor/core/contracts/apikeys"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/dataroot"
+	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	instancebackup "github.com/therealmcsparrow/mcharbor/core/instancebackup"
 	"github.com/therealmcsparrow/mcharbor/core/response"
@@ -49,6 +50,7 @@ var allowedSudoScopes = map[string]bool{
 	dataroot.SudoScopeMove:              true,
 	apikeysc.SudoScopeEdit:              true,
 	unseal.SudoScopeManage:              true,
+	signin.SudoScopePasskeys:            true,
 }
 
 // HandleSudo re-verifies the caller and opens a five-minute step-up window

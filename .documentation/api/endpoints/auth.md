@@ -1,5 +1,7 @@
 # Authentication endpoints
 
+Passkey routes are on [Passkeys](../../screens/security/passkeys/README.md).
+
 35 endpoints: logging in, the first-run wizard, the caller's own profile, preferences,
 sessions and second factor, the step-up window, the caller's saved table layouts and
 filters, and the device sign-in the CLI uses.

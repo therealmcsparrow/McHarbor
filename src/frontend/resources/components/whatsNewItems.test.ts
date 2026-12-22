@@ -15,6 +15,7 @@ describe('getReleaseItems', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([
       'whatsNew.2026_12_03.vaultSeal.title',
+      'whatsNew.2026_12_03.passkeys.title',
       'whatsNew.2026_12_03.alertsAcknowledge.title',
       'whatsNew.2026_12_03.approveOnBehalf.title',
       'whatsNew.2026_12_03.secretPolicy.title',

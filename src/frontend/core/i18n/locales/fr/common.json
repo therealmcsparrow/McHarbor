@@ -1,4 +1,5 @@
 {
+    "passkeyStepUp": {"use":"Utiliser une passkey","confirmed":"Confirmé avec votre passkey"},
     "agentSession":  {
                          "movedReopening":  "L’agent a migré vers un autre nœud. Ouverture d’une nouvelle session sur celui-ci…"
                      },
@@ -1538,6 +1539,7 @@
                      "gotIt":  "Compris",
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Scellement du coffre", "description":  "Gardez la clé maîtresse hors du disque : activez le scellement sous Paramètres → Système → Sécurité, et McHarbor demande une phrase secrète ou des fragments de clé après chaque redémarrage avant d'utiliser les secrets enregistrés." },
+                                        "passkeys":  { "title":  "Se connecter avec une passkey", "description":  "Utilisez votre empreinte, votre visage, un code PIN ou une clé de sécurité au lieu de votre mot de passe, y compris lorsque McHarbor le redemande. Un administrateur définit l'adresse web dans Paramètres → Sécurité → Passkeys ; ajoutez-en ensuite une dans votre profil. Votre mot de passe continue de fonctionner." },
                                         "alertsAcknowledge":  { "title":  "Acquitter les alertes sans les gérer", "description":  "La nouvelle permission alerts.acknowledge permet à un rôle, à une intégration ou à un téléphone d'acquitter une alerte en cours sans alerts.manage. Tout ce qui avait alerts.manage l'a aussi après la mise à jour." },
                                         "approveOnBehalf":  { "title":  "Approuver au nom d'une personne", "description":  "Un principal de service, comme Home Assistant sur un téléphone, peut désormais trancher une approbation pour un utilisateur nommé. McHarbor vérifie ensemble la personne, le principal et la clé, refuse le demandeur et un second vote, et la liste des approbations affiche la décision via le principal." },
                                         "secretPolicy":  { "title":  "Affichage à deux personnes et politique par secret", "description":  "Sécurité → Secrets → un secret → Politique peut désormais rendre un identifiant à deux personnes (une autre personne détenant secrets.approve_reveal approuve chaque affichage dans Sécurité → Approbations), jamais affichable, liable seulement par des rôles nommés, ou bloqué après sa date d'expiration. Assouplir une politique protégée exige une seconde personne." },

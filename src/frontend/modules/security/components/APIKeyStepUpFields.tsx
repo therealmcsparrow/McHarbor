@@ -2,7 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useTranslation } from 'react-i18next';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { Label } from '@resources/components/ui/Label';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 
@@ -36,13 +36,7 @@ export function APIKeyStepUpFields({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="api-key-step-up-totp">{t('apiKeys.stepUp.totp')}</Label>
-        <Input
-          id="api-key-step-up-totp"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          value={totpCode}
-          onChange={(e) => onTotpCodeChange(e.target.value)}
-        />
+        <StepUpCodeInput id="api-key-step-up-totp" value={totpCode} onValueChange={onTotpCodeChange} />
         <p className="text-xs text-muted-foreground">{t('apiKeys.stepUp.totpHint')}</p>
       </div>
     </fieldset>

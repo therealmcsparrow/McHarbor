@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@resources/components/ui/Dialog';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { Label } from '@resources/components/ui/Label';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 import { useSealStepUp } from '../hooks/useSeal';
@@ -79,13 +79,7 @@ export function StepUpDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={totpId}>{t('stepUp.totp')}</Label>
-              <Input
-                id={totpId}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value)}
-              />
+              <StepUpCodeInput id={totpId} value={totpCode} onValueChange={setTotpCode} />
             </div>
             {stepUp.isError && <Alert variant="destructive" description={stepUp.error.message} />}
           </div>

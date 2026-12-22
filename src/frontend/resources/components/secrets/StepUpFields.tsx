@@ -4,7 +4,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '@resources/components/ui/FormField';
-import { Input } from '@resources/components/ui/Input';
+import { StepUpCodeInput } from '@resources/components/StepUpCodeInput';
 import { PasswordInput } from '@resources/components/ui/PasswordInput';
 
 type StepUpFieldsProps = {
@@ -24,14 +24,7 @@ export function StepUpFields({ password, totpCode, onPassword, onTotpCode }: Ste
         <PasswordInput id={`${ids}-pw`} value={password} onChange={(e) => onPassword(e.target.value)} />
       </FormField>
       <FormField label={t('reveal.totp')} htmlFor={`${ids}-totp`}>
-        <Input
-          id={`${ids}-totp`}
-          variant="outline"
-          value={totpCode}
-          onChange={(e) => onTotpCode(e.target.value)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-        />
+        <StepUpCodeInput id={`${ids}-totp`} variant="outline" value={totpCode} onValueChange={onTotpCode} />
       </FormField>
     </div>
   );

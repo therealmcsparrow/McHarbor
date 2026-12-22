@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/rs/xid"
@@ -99,6 +100,16 @@ func (s *Service) MintSudoWindow(
 
 	method := ""
 	switch {
+	case strings.HasPrefix(totpCode, StepUpProofPrefix):
+		// Not a guessable credential, so a miss is not counted towards the lockout.
+		ok, err := s.takeStepUpProof(ctx, userID, sessionID, totpCode)
+		if err != nil {
+			return time.Time{}, err
+		}
+		if !ok {
+			return time.Time{}, ErrSudoVerificationFailed
+		}
+		method = "passkey"
 	case totpCode != "" && totp != nil:
 		if err := totp.VerifyForLogin(ctx, userID, totpCode); err != nil {
 			s.countSudoFailure(ctx, userID)
