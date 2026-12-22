@@ -84,7 +84,8 @@ there.
 | `/opt/mcharbor` | The payload: the binary, the frontend bundle, the 61 bundled plugin `.so` files | No; replaced wholesale by the package |
 | `/var/lib/mcharbor` | The database, TLS material, the session secret, installed plugin state | Always; the package never touches it |
 | `/etc/mcharbor/mcharbor.env` | Environment variables | Always. It is a conffile; your edits survive |
-| `/etc/mcharbor/encryption-key.env` | `ENCRYPTION_KEY`, the data encryption key, root-only (0600) | Always; the installer writes it once and never replaces it |
+| `/etc/mcharbor/master.key` | The master key that encrypts every stored secret, base64, mode 0600, owned by `mcharbor` | Always; the installer writes it once and never replaces it |
+| `/etc/mcharbor/encryption-key.env` | `MCHARBOR_MASTER_KEY_FILE=/etc/mcharbor/master.key`, read by the unit | Always |
 | `/usr/lib/systemd/system/mcharbor.service` | The unit | Replaced with the package's version on upgrade |
 
 This mirrors the container's `/app/data` split, with one difference worth internalising:
@@ -104,12 +105,26 @@ install apart from a container one in diagnostics and update logic. The shipped 
 sample env file shows `tarball` as this value only because `install.sh` has not run yet to
 overwrite it; an installed system always shows the format it was actually installed from.
 
-`ENCRYPTION_KEY`, the key every stored secret is encrypted with, is pinned by the installer in
-`/etc/mcharbor/encryption-key.env`. On an existing install it is the key McHarbor already
-generated into `/var/lib/mcharbor/.encryption_key`, base64-encoded, so nothing is re-encrypted;
-on a fresh install it is a new random key. It is a separate file because `mcharbor.env` is a
-conffile, and is skipped when `mcharbor.env` already sets `ENCRYPTION_KEY` or
-`ENCRYPTION_KEY_FILE`. Keep a copy of it somewhere other than this host: without the key, the
+The master key, the key every stored secret is encrypted with, is pinned by the installer in
+`/etc/mcharbor/master.key` (mode 0600, owned by `mcharbor`, so the service reads it whether it
+runs as root or as `mcharbor`), and `/etc/mcharbor/encryption-key.env` sets
+`MCHARBOR_MASTER_KEY_FILE` to it. The key never appears in the service's environment. On an
+existing install it is the key McHarbor already generated into
+`/var/lib/mcharbor/.encryption_key`, base64-encoded, so nothing is re-encrypted; on a fresh
+install it is a new random key. It is kept apart from `mcharbor.env` because that is a conffile,
+and pinning is skipped when `mcharbor.env` already sets `ENCRYPTION_KEY`, `ENCRYPTION_KEY_FILE` or
+`MCHARBOR_MASTER_KEY_FILE`.
+
+**Installs from before this change** kept the key as `ENCRYPTION_KEY=` in
+`/etc/mcharbor/encryption-key.env`, which made every start log a deprecation warning. The next
+package upgrade or `install.sh` run moves that value, unchanged, into `/etc/mcharbor/master.key`
+and rewrites `encryption-key.env` to point at it. It copies the old file to
+`/etc/mcharbor/encryption-key.env.pre-master-key` first and deletes that copy only once the
+service has started cleanly on the new file; if it did not, the copy stays and the installer
+prints the command that puts it back
+(`mv /etc/mcharbor/encryption-key.env.pre-master-key /etc/mcharbor/encryption-key.env`). Running
+it again changes nothing. It never generates a key while one exists, and if
+`/etc/mcharbor/master.key` already holds a different key it leaves both files alone and says so. Keep a copy of it somewhere other than this host: without the key, the
 stored secrets cannot be decrypted. Re-running `install.sh` on an older native install is what
 clears the "data encryption key was generated into DATA_DIR/.encryption_key" warning.
 

@@ -86,6 +86,9 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		sayln(stderr, "restore-local: loading configuration:", err)
 		return 1
 	}
+	if !secretPinned {
+		adoptGeneratedSecret(cfg)
+	}
 	enc, err := encryption.New(cfg.DataDir, cfg.EncryptionKey)
 	if err != nil {
 		sayln(stderr, "restore-local: loading the encryption key:", err)

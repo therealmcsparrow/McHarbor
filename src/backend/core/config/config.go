@@ -6,6 +6,7 @@ package config
 
 import (
 	"crypto/tls"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,6 +18,8 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+
+	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 )
 
 // Config is the full runtime configuration, populated from environment variables.
@@ -74,9 +77,21 @@ type Config struct {
 	// Encryption
 	EncryptionKey string `env:"ENCRYPTION_KEY"`
 	// EncryptionKeyFile is the file form of EncryptionKey, for the same reason as SecretFile.
-	EncryptionKeyFile       string `env:"ENCRYPTION_KEY_FILE"`
+	EncryptionKeyFile string `env:"ENCRYPTION_KEY_FILE"`
+	// MasterKeyFile points the master key at a file outside /run/secrets, for Kubernetes
+	// mounts elsewhere; it wins over ENCRYPTION_KEY_FILE and loses to the default secret file.
+	MasterKeyFile           string `env:"MCHARBOR_MASTER_KEY_FILE"`
 	BackupEncryptionKeyFile string `env:"BACKUP_ENCRYPTION_KEY_FILE" envDefault:"/run/secrets/mcharbor_backup_key"`
-	DataDir                 string `env:"DATA_DIR" envDefault:"./data"`
+
+	// SecretOrigin, EncryptionKeyOrigin and DBDSNOrigin say where each root secret came from;
+	// Load derives them, and a zero origin means unset (the data directory supplies the key).
+	SecretOrigin        keymaterial.Origin
+	EncryptionKeyOrigin keymaterial.Origin
+	DBDSNOrigin         keymaterial.Origin
+	// Deprecations are the root secrets given through environment variables, warned about
+	// once the logger exists.
+	Deprecations []keymaterial.Deprecation
+	DataDir      string `env:"DATA_DIR" envDefault:"./data"`
 	// PluginCatalogDir is the read-only mount of the dev plugin
 	// catalog (e.g. /mnt/plugin-catalog). The plugin_runtime
 	// module's icon endpoint falls back to looking here for
@@ -171,12 +186,35 @@ type Config struct {
 }
 
 // ErrSecretSourceConflict is returned when a secret is given both as a variable and as a
-// _FILE path; picking one silently would hide which value a node actually runs with.
-var ErrSecretSourceConflict = errors.New("a secret is set both directly and through its _FILE variant")
+// _FILE path, or by two sources that disagree; picking one silently would hide which value a
+// node actually runs with.
+var ErrSecretSourceConflict = keymaterial.ErrSourceConflict
 
 // ErrSecretFileEmpty is returned when a _FILE path names an empty file, which would
 // otherwise start McHarbor with a generated key that no other node shares.
-var ErrSecretFileEmpty = errors.New("secret file is empty")
+var ErrSecretFileEmpty = keymaterial.ErrEmptyFile
+
+// The Docker secret names read from SecretsDir before any variable.
+const (
+	// MasterKeySecretName holds the master key that unseals the database contents.
+	MasterKeySecretName = "mcharbor_master_key"
+	// SessionSecretName holds the session and node-link secret (MCHARBOR_SECRET).
+	SessionSecretName = "mcharbor_secret"
+	// DBDSNSecretName holds the external database connection string (MCHARBOR_DB_DSN).
+	DBDSNSecretName = "mcharbor_db_dsn" //nolint:gosec // G101 false positive: a Docker secret file name, not a credential
+)
+
+// secretsDir is where the default secret files are looked for; tests point it at a temp dir.
+var secretsDir = keymaterial.SecretsDir
+
+// DefaultSecretFile returns the path the Docker secret called name is read from first.
+func DefaultSecretFile(name string) string {
+	return keymaterial.DefaultPath(secretsDir, name)
+}
+
+// legacyKeyVars carry the master key as it has always been given; their value reaches
+// encryption.New verbatim, so an install that boots today keeps the same key bytes.
+var legacyKeyVars = map[string]bool{"ENCRYPTION_KEY": true, "ENCRYPTION_KEY_FILE": true}
 
 // Load parses the environment into a Config and validates it.
 func Load() (*Config, error) {
@@ -193,43 +231,77 @@ func Load() (*Config, error) {
 	return cfg, nil
 }
 
-// resolveSecretFiles reads MCHARBOR_SECRET_FILE, ENCRYPTION_KEY_FILE and MCHARBOR_DB_DSN_FILE
-// into their fields, refusing a variable set both ways and a file that is missing or empty.
+// resolveSecretFiles fills the session secret, the master key and the database DSN from their
+// sources, Docker secret file first and environment variable last, refusing a variable set both
+// ways, a file that is missing or empty, and two sources that disagree. A secret that came from
+// an environment variable is recorded in Deprecations.
 func (c *Config) resolveSecretFiles() error {
-	secret, err := secretFromFile("MCHARBOR_SECRET", c.Secret, c.SecretFile)
+	c.Deprecations = nil
+	secret, err := c.resolveSecret(keymaterial.Spec{
+		Name: "MCHARBOR_SECRET", Value: c.Secret, DefaultFile: DefaultSecretFile(SessionSecretName),
+		Files: []keymaterial.FileSource{{Var: "MCHARBOR_SECRET_FILE", Path: c.SecretFile}},
+	})
 	if err != nil {
 		return err
 	}
-	key, err := secretFromFile("ENCRYPTION_KEY", c.EncryptionKey, c.EncryptionKeyFile)
+	key, err := c.resolveSecret(keymaterial.Spec{
+		Name: "ENCRYPTION_KEY", Value: c.EncryptionKey, DefaultFile: DefaultSecretFile(MasterKeySecretName),
+		Files: []keymaterial.FileSource{
+			{Var: "MCHARBOR_MASTER_KEY_FILE", Path: c.MasterKeyFile},
+			{Var: "ENCRYPTION_KEY_FILE", Path: c.EncryptionKeyFile},
+		},
+		Equal: keymaterial.SameKey,
+	})
 	if err != nil {
 		return err
 	}
-	dsn, err := secretFromFile("MCHARBOR_DB_DSN", c.DBDSN, c.DBDSNFile)
+	if key, err = normalizeMasterKey(key); err != nil {
+		return err
+	}
+	dsn, err := c.resolveSecret(keymaterial.Spec{
+		Name: "MCHARBOR_DB_DSN", Value: c.DBDSN, DefaultFile: DefaultSecretFile(DBDSNSecretName),
+		Files: []keymaterial.FileSource{{Var: "MCHARBOR_DB_DSN_FILE", Path: c.DBDSNFile}},
+	})
 	if err != nil {
 		return err
 	}
-	c.Secret, c.EncryptionKey, c.DBDSN = secret, key, dsn
+	c.Secret, c.SecretOrigin = secret.Value, secret.Origin
+	c.EncryptionKey, c.EncryptionKeyOrigin = key.Value, key.Origin
+	c.DBDSN, c.DBDSNOrigin = dsn.Value, dsn.Origin
+	// MCHARBOR_BACKUP_KEY was documented as the inline form of the backup key but nothing reads
+	// it; saying so beats an operator believing their backups are encrypted with it.
+	if strings.TrimSpace(os.Getenv("MCHARBOR_BACKUP_KEY")) != "" {
+		c.Deprecations = append(c.Deprecations, keymaterial.Deprecation{Var: "MCHARBOR_BACKUP_KEY", Use: c.BackupEncryptionKeyFile})
+	}
 	return nil
 }
 
-// secretFromFile returns value, or the trimmed contents of path when path is set.
-func secretFromFile(name, value, path string) (string, error) {
-	path = strings.TrimSpace(path)
-	if path == "" {
-		return value, nil
-	}
-	if strings.TrimSpace(value) != "" {
-		return "", fmt.Errorf("%s and %s_FILE are both set, keep one: %w", name, name, ErrSecretSourceConflict)
-	}
-	raw, err := os.ReadFile(path)
+// resolveSecret resolves one root secret and records its deprecation, if any.
+func (c *Config) resolveSecret(spec keymaterial.Spec) (keymaterial.Resolved, error) {
+	res, err := keymaterial.Resolve(spec)
 	if err != nil {
-		return "", fmt.Errorf("reading %s_FILE %s: %w", name, path, err)
+		return keymaterial.Resolved{}, err
 	}
-	secret := strings.TrimSpace(string(raw))
-	if secret == "" {
-		return "", fmt.Errorf("%s_FILE %s: %w", name, path, ErrSecretFileEmpty)
+	if d, ok := res.Deprecation(spec); ok {
+		c.Deprecations = append(c.Deprecations, d)
 	}
-	return secret, nil
+	return res, nil
+}
+
+// normalizeMasterKey re-encodes a master key from the new secret-file sources as base64, the form
+// encryption.New reads, and refuses one that is not a key. ENCRYPTION_KEY and its _FILE keep their
+// value verbatim, so nothing an install boots with today changes.
+func normalizeMasterKey(key keymaterial.Resolved) (keymaterial.Resolved, error) {
+	if key.Origin.Kind == keymaterial.KindNone || legacyKeyVars[key.Origin.Var] {
+		return key, nil
+	}
+	raw, err := keymaterial.Parse([]byte(key.Value))
+	if err != nil {
+		return keymaterial.Resolved{}, fmt.Errorf("master key from %s: %w", key.Origin, err)
+	}
+	key.Value = base64.StdEncoding.EncodeToString(raw)
+	clear(raw)
+	return key, nil
 }
 
 // deriveDatabasePath makes DatabasePath follow DataDir when DATABASE_PATH was

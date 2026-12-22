@@ -21,9 +21,11 @@ cp <repo>/deploy/compose/single-node/docker-compose.yml .
 cp <repo>/deploy/compose/single-node/.env.example .env
 
 mkdir -p secrets backup ca
+openssl rand -base64 48 | tr -d '\n' > secrets/mcharbor_secret
+openssl rand -base64 32 | tr -d '\n' > secrets/mcharbor_master_key
 openssl rand -base64 32 > secrets/mcharbor_backup_key
-chown 1000:1000 secrets/mcharbor_backup_key backup
-chmod 0400 secrets/mcharbor_backup_key
+chown 1000:1000 secrets/mcharbor_secret secrets/mcharbor_master_key secrets/mcharbor_backup_key backup
+chmod 0400 secrets/mcharbor_secret secrets/mcharbor_master_key secrets/mcharbor_backup_key
 
 stat -c %g /var/run/docker.sock      # put this in DOCKER_GID
 ```
@@ -33,8 +35,6 @@ Then edit `.env`:
 | Variable | Set it to |
 |---|---|
 | `MCHARBOR_VERSION` | The release you are installing. There is no default, on purpose: an unpinned tag upgrades the day someone pulls |
-| `MCHARBOR_SECRET` | `openssl rand -base64 48` |
-| `ENCRYPTION_KEY` | `openssl rand -base64 32`; must decode to exactly 32 bytes |
 | `DOCKER_GID` | The group id printed above |
 | `ALLOWED_ORIGINS` | The URL users open McHarbor from, no trailing slash |
 | `PUID` / `PGID` | The user McHarbor runs as. `1000:1000` unless that collides with something on the host; the `chown` above must match |
@@ -62,7 +62,7 @@ docker compose ps           # mcharbor becomes healthy after its first start
 | `deploy.resources.limits` | 2 CPUs, 2 GiB, 2048 processes by default; `MCHARBOR_CPUS` and `MCHARBOR_MEMORY` override the first two |
 | `logging` | `json-file`, 10 MB × 5 files per container |
 | `healthcheck` | `GET /api/livez`, HTTPS then HTTP. Liveness, not readiness: see [Deployment](./README.md#what-every-topology-has-in-common) |
-| `secrets: mcharbor_backup_key` | The backup key file, mounted at `/run/secrets/mcharbor_backup_key` |
+| `secrets: mcharbor_secret`, `mcharbor_master_key`, `mcharbor_backup_key` | The session secret, the master key and the backup key, mounted at `/run/secrets/<name>`, where McHarbor reads them first. `MCHARBOR_SECRET_HOST_FILE` and `MCHARBOR_MASTER_KEY_HOST_FILE` move the host files |
 | `restart: unless-stopped` | |
 
 ### The Docker socket
@@ -80,14 +80,26 @@ socket mount and the `group_add` line altogether.
 
 ### Secrets on disk
 
-Compose has no way to hand `MCHARBOR_SECRET` or `ENCRYPTION_KEY` to McHarbor except as
-environment variables, so they sit in `.env`. Keep that file `0600`, owned by the account that
-runs `docker compose`, and out of version control. The backup key is a file-based Compose
-secret: a bind mount of the host file, so the host file's own owner and mode apply, which is
-why it is `chown`ed to `PUID` above.
+The session secret, the master key and the backup key are file-based Compose secrets, none of
+them an environment variable: a bind mount of the host file, so the host file's own owner and
+mode apply, which is why they are `chown`ed to `PUID` above. Keep `secrets/` out of version
+control and back it up with your other production secrets; a data volume restored without
+`mcharbor_master_key` is a database of values nothing can read.
 
-`docker inspect` shows environment variables to anyone who can reach the Docker API, which on
-this host is already everyone who is root.
+**Moving an existing deployment to this file.** Write the values `.env` holds today into the
+files, never new ones, then remove `MCHARBOR_SECRET` and `ENCRYPTION_KEY` from `.env`:
+
+```bash
+. ./.env
+printf '%s' "$MCHARBOR_SECRET" > secrets/mcharbor_secret
+printf '%s' "$ENCRYPTION_KEY" > secrets/mcharbor_master_key
+chown 1000:1000 secrets/mcharbor_secret secrets/mcharbor_master_key
+chmod 0400 secrets/mcharbor_secret secrets/mcharbor_master_key
+```
+
+A missing file stops `docker compose up` before the container starts. The compose file no longer
+passes either variable to the container, so a value left in `.env` is unused; remove it so no
+copy of the key sits there.
 
 ### Extra CA certificates
 
@@ -144,7 +156,8 @@ initialised with some password. Write that **current** password into
 run `docker compose up -d`. A different password breaks nothing inside the volume (PostgreSQL
 ignores the file once the database exists), but McHarbor then connects with a password the
 database does not have and stops at start-up. Remove `POSTGRES_PASSWORD` and `MCHARBOR_DB_DSN`
-from `.env`: the file no longer reads them.
+from `.env`: the file no longer reads them. Move `MCHARBOR_SECRET` and `ENCRYPTION_KEY` into
+`secrets/mcharbor_secret` and `secrets/mcharbor_master_key` the same way as for the single node.
 
 To use a PostgreSQL server that is **not** in this file, write its full libpq URL (with
 `sslmode=verify-full` and the server's CA in `./ca` where it presents a certificate) into
@@ -176,7 +189,7 @@ docker compose --env-file ha.env -f docker-compose.ha.yml up -d
 The secret, the encryption key, the database connection string and the backup key reach the
 nodes as Docker secrets read from `./secrets/`, and the bundled PostgreSQL reads its password
 from one too (`POSTGRES_PASSWORD_FILE`). Create `secrets/mcharbor_secret`,
-`secrets/mcharbor_encryption_key`, `secrets/postgres_password` and `secrets/mcharbor_db_dsn`
+`secrets/mcharbor_master_key`, `secrets/postgres_password` and `secrets/mcharbor_db_dsn`
 before the first `up`, as [Shared keys as Docker secrets](../../settings/system/high-availability/README.md#shared-keys-as-docker-secrets)
 shows. The password in `mcharbor_db_dsn` must be the one in `postgres_password`.
 

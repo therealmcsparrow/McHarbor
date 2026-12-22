@@ -14,7 +14,6 @@ import (
 	"database/sql"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -202,6 +201,9 @@ type Service struct {
 	// keyPinned says the encryption key came from ENCRYPTION_KEY or ENCRYPTION_KEY_FILE,
 	// read from the loaded config because the file form never appears in the environment.
 	keyPinned bool
+	// backupKeyLoaded says a backup encryption key was loaded at boot; the variables cannot be read
+	// later because main removes MCHARBOR_BACKUP_KEY and BACKUP_ENCRYPTION_KEY_FILE has a default.
+	backupKeyLoaded bool
 }
 
 // SetPluginStore records the configured package store kind for the status page.
@@ -374,19 +376,19 @@ func (s *Service) migrationChecks(ctx context.Context, mode string) []MigrationC
 			ID:       "sharedSecret",
 			Status:   statusFor(s.secretIsConfigured()),
 			Required: true,
-			Detail:   "Set the same MCHARBOR_SECRET on every node so sessions survive load-balancer failover.",
+			Detail:   "Mount the same session secret as /run/secrets/mcharbor_secret on every node so sessions survive load-balancer failover.",
 		},
 		{
 			ID:       "encryptionKey",
 			Status:   statusFor(s.keyIsPinned()),
 			Required: true,
-			Detail:   "Set the same ENCRYPTION_KEY on every node. Without it each node generates its own key in DATA_DIR and cannot read secrets another node wrote; a node whose key does not match the database refuses to start.",
+			Detail:   "Mount the same master key as /run/secrets/mcharbor_master_key on every node. Without it each node generates its own key in DATA_DIR and cannot read secrets another node wrote; a node whose key does not match the database refuses to start.",
 		},
 		{
 			ID:       "backupKey",
-			Status:   statusFor(strings.TrimSpace(os.Getenv("BACKUP_ENCRYPTION_KEY_FILE")) != "" || strings.TrimSpace(os.Getenv("MCHARBOR_BACKUP_KEY")) != ""),
+			Status:   statusFor(s.backupKeyIsLoaded()),
 			Required: true,
-			Detail:   "Mount the same backup encryption key secret on every node before restoring encrypted archives from another node.",
+			Detail:   "Mount the same backup encryption key as /run/secrets/mcharbor_backup_key on every node before restoring encrypted archives from another node.",
 		},
 		{
 			ID:       "databaseReachable",
@@ -596,4 +598,18 @@ func (s *Service) secretIsConfigured() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.secretConfigured
+}
+
+// SetBackupKeyLoaded records whether a backup encryption key was loaded at boot, which the
+// migration checks report.
+func (s *Service) SetBackupKeyLoaded(ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.backupKeyLoaded = ok
+}
+
+func (s *Service) backupKeyIsLoaded() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.backupKeyLoaded
 }

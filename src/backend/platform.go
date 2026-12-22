@@ -36,6 +36,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	coreinstancebackup "github.com/therealmcsparrow/mcharbor/core/instancebackup"
+	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
@@ -225,6 +226,9 @@ func (p *platform) prepare() error {
 		fmt.Fprintf(os.Stderr, "Failed to load config: %v\n", err)
 		return errBoot
 	}
+	if !p.secretPinned {
+		adoptGeneratedSecret(cfg)
+	}
 	p.cfg = cfg
 	// Demo mode is decided once, here, before anything opens a database or
 	// starts a job that could reach real infrastructure.
@@ -265,6 +269,7 @@ func (p *platform) prepare() error {
 		}
 	})
 	slog.SetDefault(p.logger)
+	logSecretDeprecations(p.logger, cfg)
 
 	bus, closeBus := newHookBus(p.logger)
 	p.bus = bus
@@ -380,7 +385,7 @@ func (p *platform) openDatabase() error {
 			return errBoot
 		}
 		if errors.Is(err, cluster.ErrEncryptionKeyMismatch) && p.driverName != string(db.DriverSQLite) && cfg.EncryptionKey == "" {
-			logger.Error("this node's encryption key is not the one the shared database was written with; set the same ENCRYPTION_KEY on every node (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "driver", p.driverName)
+			logger.Error("this node's encryption key is not the one the shared database was written with; set the same master key on every node, as /run/secrets/mcharbor_master_key or ENCRYPTION_KEY_FILE (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "driver", p.driverName)
 			return errBoot
 		}
 		logger.Error("encryption key check failed; encrypted settings may be unreadable (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "error", err)
@@ -661,7 +666,8 @@ func (p *platform) buildCluster() error {
 	cfg, logger := p.cfg, p.logger
 	p.clusterSvc = cluster.NewService(p.database, p.coord, logger, clusterRoles,
 		cluster.WithKeyHasher(p.enc), cluster.WithRegistry(p.clusterRegistry), cluster.WithNodeLink(p.nodeLink),
-		cluster.WithSecretConfigured(strings.TrimSpace(cfg.Secret) != ""), cluster.WithKeyPinned(strings.TrimSpace(cfg.EncryptionKey) != ""))
+		cluster.WithSecretConfigured(cfg.SecretOrigin.Kind != keymaterial.KindNone), cluster.WithKeyPinned(strings.TrimSpace(cfg.EncryptionKey) != ""),
+		cluster.WithBackupKeyLoaded(p.backupCrypto != nil))
 	p.clusterRegistry.Start(context.Background())
 	p.onClose(p.clusterRegistry.Stop)
 	haMode, _ := cluster.ResolveHAMode(os.Getenv("MCHARBOR_HA_MODE"))

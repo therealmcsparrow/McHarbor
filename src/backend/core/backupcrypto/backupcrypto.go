@@ -25,6 +25,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 )
 
 const (
@@ -535,19 +537,11 @@ func writeAll(writer io.Writer, data []byte) error {
 	return nil
 }
 
+// parseKey reads a backup key with the rule the master key uses, so the two cannot drift.
 func parseKey(data []byte) ([]byte, error) {
-	trimmed := strings.TrimSpace(string(data))
-	if decoded, err := base64.StdEncoding.DecodeString(trimmed); err == nil && len(decoded) == keyLength {
-		return decoded, nil
+	key, err := keymaterial.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("backup encryption %w", err)
 	}
-	if decoded, err := hex.DecodeString(trimmed); err == nil && len(decoded) == keyLength {
-		return decoded, nil
-	}
-	if len(data) == keyLength {
-		return append([]byte(nil), data...), nil
-	}
-	if len([]byte(trimmed)) == keyLength {
-		return []byte(trimmed), nil
-	}
-	return nil, fmt.Errorf("backup encryption key must be 32 raw bytes, 64 hex characters, or base64-encoded 32 bytes")
+	return key, nil
 }

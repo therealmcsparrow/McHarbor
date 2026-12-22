@@ -74,3 +74,28 @@ func TestSharedSecretCheckReadsTheLoadedConfig(t *testing.T) {
 		t.Fatalf("a configured secret with the variable removed must pass the check, got %q (unset %q)", got, unset)
 	}
 }
+
+// TestBackupKeyCheckReadsWhatBootLoaded: the check used to read BACKUP_ENCRYPTION_KEY_FILE and
+// MCHARBOR_BACKUP_KEY from the environment, but main removes the second and the first is only a
+// default, so it reported "attention" on nodes with a key and "pass" on nodes whose variable
+// named a missing file. It must follow the key boot actually loaded.
+func TestBackupKeyCheckReadsWhatBootLoaded(t *testing.T) {
+	t.Setenv("BACKUP_ENCRYPTION_KEY_FILE", "/run/secrets/does-not-exist")
+	t.Setenv("MCHARBOR_BACKUP_KEY", "")
+	svc := NewService(migrated(t), nil, quiet(), nil)
+	status := func() string {
+		for _, c := range svc.MigrationPlan(context.Background()).Checks {
+			if c.ID == "backupKey" {
+				return c.Status
+			}
+		}
+		return ""
+	}
+	if got := status(); got != statusFor(false) {
+		t.Fatalf("no key loaded must need attention whatever the variables say, got %q", got)
+	}
+	svc = NewService(migrated(t), nil, quiet(), nil, WithBackupKeyLoaded(true))
+	if got := status(); got != statusFor(true) {
+		t.Fatalf("a loaded backup key must pass the check, got %q", got)
+	}
+}

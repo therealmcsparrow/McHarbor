@@ -118,27 +118,6 @@ spec:
               value: {{ printf "%s://$(POD_NAME).%s.$(POD_NAMESPACE).svc.%s:8705" $scheme $headless .Values.clusterDomain | quote }}
             - name: SELF_SIGNED_SAN_EXTRA
               value: {{ printf "$(POD_NAME).%s.$(POD_NAMESPACE).svc.%s,%s.$(POD_NAMESPACE).svc,%s.$(POD_NAMESPACE).svc.%s%s" $headless .Values.clusterDomain (include "mcharbor.fullname" .) (include "mcharbor.fullname" .) .Values.clusterDomain (ternary (printf ",%s" .Values.config.selfSignedSANExtra) "" (ne .Values.config.selfSignedSANExtra "")) | quote }}
-            {{- if $secretsConfigured }}
-            - name: MCHARBOR_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "mcharbor.secretName" . }}
-                  key: {{ .Values.secrets.keys.mcharborSecret }}
-                  optional: {{ not $ha }}
-            - name: ENCRYPTION_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "mcharbor.secretName" . }}
-                  key: {{ .Values.secrets.keys.encryptionKey }}
-                  optional: {{ not $ha }}
-            {{- end }}
-            {{- if include "mcharbor.externalDB" . }}
-            - name: MCHARBOR_DB_DSN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.externalDatabase.existingSecret }}
-                  key: {{ .Values.externalDatabase.dsnKey }}
-            {{- end }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -176,8 +155,8 @@ spec:
               mountPath: /app/data
             - name: tmp
               mountPath: /tmp
-            {{- if $secretsConfigured }}
-            - name: backup-key
+            {{- if or $secretsConfigured (include "mcharbor.externalDB" .) }}
+            - name: mcharbor-secrets
               mountPath: /run/secrets
               readOnly: true
             {{- end }}
@@ -204,15 +183,30 @@ spec:
         - name: data
           emptyDir: {}
         {{- end }}
-        {{- if $secretsConfigured }}
-        - name: backup-key
-          secret:
-            secretName: {{ include "mcharbor.secretName" . }}
+        {{- if or $secretsConfigured (include "mcharbor.externalDB" .) }}
+        - name: mcharbor-secrets
+          projected:
             defaultMode: 0440
-            optional: {{ not $ha }}
-            items:
-              - key: {{ .Values.secrets.keys.backupKey }}
-                path: mcharbor_backup_key
+            sources:
+              {{- if $secretsConfigured }}
+              - secret:
+                  name: {{ include "mcharbor.secretName" . }}
+                  optional: {{ not $ha }}
+                  items:
+                    - key: {{ .Values.secrets.keys.mcharborSecret }}
+                      path: mcharbor_secret
+                    - key: {{ .Values.secrets.keys.encryptionKey }}
+                      path: mcharbor_master_key
+                    - key: {{ .Values.secrets.keys.backupKey }}
+                      path: mcharbor_backup_key
+              {{- end }}
+              {{- if include "mcharbor.externalDB" . }}
+              - secret:
+                  name: {{ .Values.externalDatabase.existingSecret }}
+                  items:
+                    - key: {{ .Values.externalDatabase.dsnKey }}
+                      path: mcharbor_db_dsn
+              {{- end }}
         {{- end }}
         {{- if .Values.backupVolume.enabled }}
         - name: backup

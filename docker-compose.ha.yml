@@ -31,8 +31,8 @@ x-mcharbor-common: &mcharbor-common
     - source: mcharbor_secret
       target: mcharbor_secret
       mode: 0400
-    - source: mcharbor_encryption_key
-      target: mcharbor_encryption_key
+    - source: mcharbor_master_key
+      target: mcharbor_master_key
       mode: 0400
     - source: mcharbor_db_dsn
       target: mcharbor_db_dsn
@@ -83,7 +83,6 @@ services:
       - MCHARBOR_HA_MODE=${MCHARBOR_HA_MODE:-active-passive}
       - MCHARBOR_PLUGIN_STORE=${MCHARBOR_PLUGIN_STORE:-database}
       - MCHARBOR_SECRET_FILE=/run/secrets/mcharbor_secret
-      - ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_encryption_key
       - BACKUP_ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_backup_key
       - TLS_ENABLED=${TLS_ENABLED:-true}
       - TLS_MIN_VERSION=${TLS_MIN_VERSION:-1.3}
@@ -121,7 +120,6 @@ services:
       - MCHARBOR_HA_MODE=${MCHARBOR_HA_MODE:-active-passive}
       - MCHARBOR_PLUGIN_STORE=${MCHARBOR_PLUGIN_STORE:-database}
       - MCHARBOR_SECRET_FILE=/run/secrets/mcharbor_secret
-      - ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_encryption_key
       - BACKUP_ENCRYPTION_KEY_FILE=/run/secrets/mcharbor_backup_key
       - TLS_ENABLED=${TLS_ENABLED:-true}
       - TLS_MIN_VERSION=${TLS_MIN_VERSION:-1.3}
@@ -150,8 +148,8 @@ secrets:
     file: ${MCHARBOR_BACKUP_KEY_FILE:-./secrets/mcharbor_backup_key}
   mcharbor_secret:
     file: ${MCHARBOR_SECRET_HOST_FILE:-./secrets/mcharbor_secret}
-  mcharbor_encryption_key:
-    file: ${MCHARBOR_ENCRYPTION_KEY_HOST_FILE:-./secrets/mcharbor_encryption_key}
+  mcharbor_master_key:
+    file: ${MCHARBOR_MASTER_KEY_HOST_FILE:-./secrets/mcharbor_master_key}
   mcharbor_db_dsn:
     file: ${MCHARBOR_DB_DSN_HOST_FILE:-./secrets/mcharbor_db_dsn}
   postgres_password:

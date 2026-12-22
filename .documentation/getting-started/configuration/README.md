@@ -39,12 +39,12 @@ database itself, and the secrets that encrypt everything else.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `MCHARBOR_SECRET` | generated | Signs sessions and node-to-node calls. When unset, McHarbor generates one into `$DATA_DIR/.secret` and reuses it. Changing it invalidates every session. McHarbor removes it (with `ENCRYPTION_KEY`, `MCHARBOR_DB_DSN` and `MCHARBOR_BACKUP_KEY`) from its own Go process environment once the configuration has loaded, so compose and other child processes never inherit it. A value set as a variable stays in the container's `Config.Env` (every `docker inspect` shows it) and in `/proc/1/environ`. Use `MCHARBOR_SECRET_FILE` to keep it out of both. A value of only whitespace counts as unset |
-| `MCHARBOR_SECRET_FILE` | — | Path to a file holding the secret, normally a Docker secret such as `/run/secrets/mcharbor_secret`. Surrounding whitespace is trimmed. McHarbor refuses to start when `MCHARBOR_SECRET` is also set, or when the file is missing, unreadable or empty |
-| `ENCRYPTION_KEY` | — | Key for the AES-256-GCM encryption of credentials at rest: registry passwords, agent tokens, plugin configuration, identity secrets. Credentials a previous version stored in plaintext are encrypted in place at the first start that has a key (see [Upgrading](../upgrading/README.md#credentials-are-encrypted-on-the-first-start)). Set as a variable, it is visible in the container's `Config.Env` like `MCHARBOR_SECRET` |
-| `ENCRYPTION_KEY_FILE` | — | Path to a file holding the key, normally `/run/secrets/mcharbor_encryption_key`. Same rules as `MCHARBOR_SECRET_FILE`: never together with `ENCRYPTION_KEY`, and a missing, unreadable or empty file stops the start |
-| `BACKUP_ENCRYPTION_KEY_FILE` | `/run/secrets/mcharbor_backup_key` | File holding the backup encryption key, as a Docker secret |
-| `MCHARBOR_BACKUP_KEY` | — | The same key inline, for deployments without Docker secrets |
+| `MCHARBOR_SECRET` | generated | Signs sessions and node-to-node calls. When unset, McHarbor generates one into `$DATA_DIR/.secret` and reuses it. Changing it invalidates every session. McHarbor removes it (with `ENCRYPTION_KEY` and `MCHARBOR_DB_DSN`) from its own Go process environment once the configuration has loaded, so compose and other child processes never inherit it. A value set as a variable stays in the container's `Config.Env` (every `docker inspect` shows it) and in `/proc/1/environ`. Use `/run/secrets/mcharbor_secret` or `MCHARBOR_SECRET_FILE` to keep it out of both. **Deprecated as a variable:** setting it logs a warning at every start. A value of only whitespace counts as unset |
+| `MCHARBOR_SECRET_FILE` | — | Path to a file holding the secret. `/run/secrets/mcharbor_secret` is read first without it, so set it only for a file elsewhere. Surrounding whitespace is trimmed. McHarbor refuses to start when `MCHARBOR_SECRET` is also set, or when the file is missing, unreadable or empty |
+| `ENCRYPTION_KEY` | — | Key for the AES-256-GCM encryption of credentials at rest: registry passwords, agent tokens, plugin configuration, identity secrets. Credentials a previous version stored in plaintext are encrypted in place at the first start that has a key (see [Upgrading](../upgrading/README.md#credentials-are-encrypted-on-the-first-start)). Set as a variable, it is visible in the container's `Config.Env` like `MCHARBOR_SECRET`. **Deprecated:** it still works, but every start that uses it logs a warning; mount the key as `/run/secrets/mcharbor_master_key` instead (see [Root secrets as Docker secrets](../deployment/docker-secrets/README.md)) |
+| `MCHARBOR_MASTER_KEY_FILE` | — | Path to the master-key file when it is not mounted at `/run/secrets/mcharbor_master_key`, the first place McHarbor looks. Wins over `ENCRYPTION_KEY_FILE`. The file takes base64, 64 hex characters or the 32 raw bytes |
+| `ENCRYPTION_KEY_FILE` | — | Path to a file holding the key. Not needed for a Docker secret mounted as `/run/secrets/mcharbor_master_key`, which is read first. Same rules as `MCHARBOR_SECRET_FILE`: never together with `ENCRYPTION_KEY`, and a missing, unreadable or empty file stops the start |
+| `BACKUP_ENCRYPTION_KEY_FILE` | `/run/secrets/mcharbor_backup_key` | File holding the backup encryption key, as a Docker secret. The backup key has no variable form |
 
 Keep `MCHARBOR_SECRET`, `ENCRYPTION_KEY` and the backup key wherever you keep your other
 production secrets. A restored data volume without them is a database of values nothing can
@@ -59,10 +59,15 @@ scrubbed of the keys McHarbor runs with.
 
 Prefer the `_FILE` forms whenever you pin these values. Anyone who can read a container's
 configuration can read a variable: McHarbor withholds `MCHARBOR_SECRET`, `ENCRYPTION_KEY`,
-`MCHARBOR_DB_DSN` and `MCHARBOR_BACKUP_KEY` from its own container's inspect view for every
+`MCHARBOR_DB_DSN` and the backup key from its own container's inspect view for every
 user (see [Containers → Environment values](../../screens/containers/fields.md#environment-values)),
 but the Docker daemon, `docker inspect` on the host and any tool with socket access still see
 them. A Docker secret is a file mounted into the container, so it appears in none of those.
+
+Each secret is read from its file under `/run/secrets/` first, then from the `_FILE` path, then
+from the variable. Two sources that hold different values stop the start. The order, the
+warnings and how to move an install off the variables are on
+[Root secrets as Docker secrets](../deployment/docker-secrets/README.md).
 
 ## Database
 
@@ -70,8 +75,8 @@ them. A Docker secret is a file mounted into the container, so it appears in non
 |---|---|---|
 | `MCHARBOR_DB_DRIVER` | `sqlite` | `sqlite`, `postgres`, `mysql` (MySQL 8+ and MariaDB 10.6+) or `mssql` (SQL Server 2022+). Any other value stops the start; see below |
 | `DATABASE_PATH` | `./data/mcharbor.db` | SQLite file path. The entrypoint defaults it to `$DATA_DIR/mcharbor.db` |
-| `MCHARBOR_DB_DSN` | — | Connection string for the external drivers. Postgres takes a libpq URL; MySQL takes a go-sql-driver DSN; SQL Server takes a `sqlserver://` URL naming the database. Set as a variable, it (password included) is part of the container's `Config.Env` |
-| `MCHARBOR_DB_DSN_FILE` | — | Path to a file holding the connection string, normally a Docker secret such as `/run/secrets/mcharbor_db_dsn`. Surrounding whitespace is trimmed. McHarbor refuses to start when `MCHARBOR_DB_DSN` is also set, or when the file is missing, unreadable or empty |
+| `MCHARBOR_DB_DSN` | — | Connection string for the external drivers. Postgres takes a libpq URL; MySQL takes a go-sql-driver DSN; SQL Server takes a `sqlserver://` URL naming the database. Set as a variable, it (password included) is part of the container's `Config.Env`. **Deprecated as a variable:** every start that uses it logs a warning; mount `/run/secrets/mcharbor_db_dsn` instead |
+| `MCHARBOR_DB_DSN_FILE` | — | Path to a file holding the connection string. `/run/secrets/mcharbor_db_dsn` is read first without it. Surrounding whitespace is trimmed. McHarbor refuses to start when `MCHARBOR_DB_DSN` is also set, or when the file is missing, unreadable or empty |
 
 Setting `MCHARBOR_DB_DRIVER` **pins** the database: the Database screen will say so and
 refuse to manage the connection, because anything chosen there would be ignored at the next

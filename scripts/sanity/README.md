@@ -98,6 +98,7 @@ review, else `pass`. The runner exits 1 on any `fail` (or on `review` with
 | plugin-host-coupling | plugin-host-coupling.md | no |
 | plugin-isolation | plugin-isolation.md | no |
 | duplication | duplication.md (delegates detection to `duplication/detect.mjs`; needs node on PATH) | no |
+| secrets-hygiene | secrets-hygiene.md (allowlist in `secrets-hygiene/allowlist.json`, which only shrinks) | no |
 
 ## Adding a check
 

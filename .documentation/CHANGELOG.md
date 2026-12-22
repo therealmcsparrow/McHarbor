@@ -10,6 +10,37 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 09:52 — McHarbor 2026.12.03 — Native master-key file, Compose and Kubernetes examples on secret files
+
+### Added
+- `getting-started/deployment/docker-secrets/README.md` — "Native installs" section; the Kubernetes section says the chart mounts the files.
+- `getting-started/upgrading/README.md` — "Native installs: the master key moves to a file", with pointers for the Compose and Kubernetes examples.
+
+### Changed
+- `getting-started/installation/native-linux.md` — filesystem layout lists `/etc/mcharbor/master.key` and the new content of `encryption-key.env`; Configuration describes the key file, its owner and mode, and the upgrade move (backup copy, the way back, idempotence, refusal on a different key).
+- `getting-started/deployment/compose.md` — the single-node preparation creates `secrets/mcharbor_secret` and `secrets/mcharbor_master_key`; the `.env` table no longer lists `MCHARBOR_SECRET` or `ENCRYPTION_KEY`; "Secrets on disk" rewritten, with the steps for moving an existing deployment; the external-database move mentions the two new files.
+- `getting-started/deployment/kubernetes.md` — the key-name rows say where each key is mounted; a paragraph on the projected `/run/secrets` volume and what an upgrade from an older chart does.
+
+## 2026-12-22 03:26 — McHarbor 2026.12.03 — HA template master-key rename, backup-key variable dropped
+
+### Changed
+- `settings/system/high-availability/README.md` — the template mounts the master key as `secrets/mcharbor_master_key` (read from `/run/secrets/mcharbor_master_key`, no `ENCRYPTION_KEY_FILE`); the create and move commands use the new name; `MCHARBOR_MASTER_KEY_HOST_FILE` replaces `MCHARBOR_ENCRYPTION_KEY_HOST_FILE`; new paragraph with the rename steps for a cluster already on the template.
+- `getting-started/deployment/compose.md`, `getting-started/upgrading/README.md` — `secrets/mcharbor_master_key` instead of `secrets/mcharbor_encryption_key`; the upgrade page gives the rename.
+- `getting-started/configuration/README.md` — the `MCHARBOR_BACKUP_KEY` row is removed and no other row names it; the backup key has only its file form. `ENCRYPTION_KEY_FILE` no longer suggests `/run/secrets/mcharbor_encryption_key`.
+- `getting-started/deployment/docker-secrets/README.md` — the backup key has no variable (a leftover one is ignored with a warning); a key file under an older name keeps working; why the HTTPS certificate needs no change; Docker client certificates as Docker secrets with `DOCKER_CERT_PATH=/run/secrets`.
+
+## 2026-12-21 23:16 — McHarbor 2026.12.03 — Root secrets as Docker secrets
+
+### Added
+- `getting-started/deployment/docker-secrets/README.md` — new page: where the master key, session secret, database connection string and backup key are read from (Docker secret file, then `_FILE`, then the deprecated variable), the master-key file formats, when McHarbor refuses to start, the deprecation warning line, moving an existing install off variables, Kubernetes and Swarm, and the limits (plain Compose keeps a host file; TLS, Docker client certificates and the agent token are unchanged).
+- `getting-started/configuration/README.md` — `MCHARBOR_MASTER_KEY_FILE` row, and a paragraph pointing at the new page.
+
+### Changed
+- `getting-started/configuration/README.md` — `ENCRYPTION_KEY`, `MCHARBOR_SECRET` and `MCHARBOR_DB_DSN` are marked deprecated as variables (a warning at every start); the `_FILE` rows say the `/run/secrets/` file is read first; `MCHARBOR_BACKUP_KEY` is now described as not read, which is what the code has always done.
+- `getting-started/deployment/README.md` — the three-secrets section says to mount them as Docker secrets and links the new page; Related lists it.
+- `settings/system/encryption/README.md` — the master-key sources in order, the panel's "key file" source covers the Docker secret and `MCHARBOR_MASTER_KEY_FILE`, and the key file warning's steps name the Docker secret.
+- `screens/containers/fields.md` — the file browser's key files include `mcharbor_master_key` and the `MCHARBOR_MASTER_KEY_FILE` path.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added

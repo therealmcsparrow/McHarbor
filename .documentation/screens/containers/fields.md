@@ -101,7 +101,7 @@ also after following the symlinks in it:
 
 | Path | Who may open it |
 |---|---|
-| McHarbor's key files: `.secret`, `.encryption_key`, `mcharbor_secret`, `mcharbor_encryption_key`, `mcharbor_backup_key`, `mcharbor_db_dsn`, and whatever `MCHARBOR_SECRET_FILE`, `ENCRYPTION_KEY_FILE`, `MCHARBOR_DB_DSN_FILE` and `BACKUP_ENCRYPTION_KEY_FILE` point at | Nobody, on any container: "McHarbor key files cannot be opened through the file browser" |
+| McHarbor's key files: `.secret`, `.encryption_key`, `mcharbor_secret`, `mcharbor_encryption_key`, `mcharbor_backup_key`, `mcharbor_db_dsn`, `mcharbor_master_key`, and whatever `MCHARBOR_SECRET_FILE`, `ENCRYPTION_KEY_FILE`, `MCHARBOR_MASTER_KEY_FILE`, `MCHARBOR_DB_DSN_FILE` and `BACKUP_ENCRYPTION_KEY_FILE` point at | Nobody, on any container: "McHarbor key files cannot be opened through the file browser" |
 | On a McHarbor container: the data directory (`DATA_DIR`, normally `/app/data`; the database, its WAL and `tls/key.pem` / `tls/ca-key.pem` live there), `/run/secrets`, and the directories of the `_FILE` paths | `system.manage` (global), as for a protected container's terminal |
 | On any container: a mount whose source is McHarbor's own data volume | `system.manage` |
 | `/proc` on any container (it holds every process's environment) | `system.manage` |

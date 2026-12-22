@@ -17,6 +17,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/config"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 )
 
 // Audit actions of the encryption routes and the sweep; both are recorded at warning severity.
@@ -38,12 +39,16 @@ const (
 // key ring yet: there is no data key to rotate or re-encrypt under.
 var ErrPendingSwitch = errors.New("encryptionkeys: switch to the key ring first")
 
-// MasterSourceOf names where cfg's master key came from: ENCRYPTION_KEY_FILE, ENCRYPTION_KEY, or the
-// key McHarbor generated in DATA_DIR. The file wins, since config copies its content into the variable.
+// MasterSourceOf names where cfg's master key came from: a file (the /run/secrets/mcharbor_master_key
+// Docker secret, MCHARBOR_MASTER_KEY_FILE or ENCRYPTION_KEY_FILE), ENCRYPTION_KEY, or DATA_DIR.
 func MasterSourceOf(cfg *config.Config) string {
 	switch {
 	case cfg == nil:
 		return MasterSourceDataDir
+	case cfg.EncryptionKeyOrigin.Kind == keymaterial.KindSecretFile, cfg.EncryptionKeyOrigin.Kind == keymaterial.KindFile:
+		return MasterSourceFile
+	case cfg.EncryptionKeyOrigin.Kind == keymaterial.KindEnv:
+		return MasterSourceEnv
 	case strings.TrimSpace(cfg.EncryptionKeyFile) != "":
 		return MasterSourceFile
 	case strings.TrimSpace(cfg.EncryptionKey) != "":
