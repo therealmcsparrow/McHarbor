@@ -25,7 +25,7 @@ const (
 
 // apikeysMessages holds the six translations of every code above.
 var apikeysMessages = i18n.Messages{
-	i18n.EN: {
+	i18n.EN: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "API key not found",
 		ErrAPIKeyListFailed:       "Failed to list API keys",
 		ErrAPIKeyCreateFailed:     "Failed to create API key",
@@ -40,7 +40,7 @@ var apikeysMessages = i18n.Messages{
 		ErrAPIKeyRangeInvalid:     "Invalid time range",
 		ErrAPIKeyUsageClearFailed: "Failed to clear API key usage history",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "API-sleutel niet gevonden",
 		ErrAPIKeyListFailed:       "Kan API-sleutels niet ophalen",
 		ErrAPIKeyCreateFailed:     "Kan API-sleutel niet aanmaken",
@@ -55,7 +55,7 @@ var apikeysMessages = i18n.Messages{
 		ErrAPIKeyRangeInvalid:     "Ongeldig tijdsbereik",
 		ErrAPIKeyUsageClearFailed: "Kan gebruiksgeschiedenis van API-sleutel niet wissen",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "API-Schlüssel nicht gefunden",
 		ErrAPIKeyListFailed:       "API-Schlüssel konnten nicht aufgelistet werden",
 		ErrAPIKeyCreateFailed:     "API-Schlüssel konnte nicht erstellt werden",
@@ -70,7 +70,7 @@ var apikeysMessages = i18n.Messages{
 		ErrAPIKeyRangeInvalid:     "Ungültiger Zeitraum",
 		ErrAPIKeyUsageClearFailed: "Nutzungsverlauf des API-Schlüssels konnte nicht gelöscht werden",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "Clave API no encontrada",
 		ErrAPIKeyListFailed:       "No se pudieron enumerar las claves API",
 		ErrAPIKeyCreateFailed:     "No se pudo crear la clave API",
@@ -85,7 +85,7 @@ var apikeysMessages = i18n.Messages{
 		ErrAPIKeyRangeInvalid:     "Intervalo de tiempo no válido",
 		ErrAPIKeyUsageClearFailed: "No se pudo borrar el historial de uso de la clave API",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "Clé API introuvable",
 		ErrAPIKeyListFailed:       "Échec de la liste des clés API",
 		ErrAPIKeyCreateFailed:     "Échec de la création de la clé API",
@@ -100,7 +100,7 @@ var apikeysMessages = i18n.Messages{
 		ErrAPIKeyRangeInvalid:     "Plage de temps invalide",
 		ErrAPIKeyUsageClearFailed: "Impossible d'effacer l'historique d'utilisation de la clé API",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyNotFound:         "Chave API não encontrada",
 		ErrAPIKeyListFailed:       "Falha ao listar chaves API",
 		ErrAPIKeyCreateFailed:     "Falha ao criar a chave API",
@@ -133,7 +133,7 @@ const (
 
 // exchangeMessages holds the six translations of the codes above.
 var exchangeMessages = i18n.Messages{
-	i18n.EN: {
+	i18n.EN: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "This API key may not be used from your network address",
 		ErrAPIKeyCIDRInvalid:           "An IP allow-list entry is not a valid IP address or CIDR",
 		ErrAPIKeyCIDRTooMany:           "An IP allow-list can hold at most 32 entries",
@@ -145,7 +145,7 @@ var exchangeMessages = i18n.Messages{
 		ErrAPIKeyExchangeFailed:        "Failed to exchange the API key",
 		ErrAPIKeyExchangeTooMany:       "This API key already has 50 live short-lived keys; wait for one to expire or revoke them",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "Deze API-sleutel mag niet vanaf uw netwerkadres worden gebruikt",
 		ErrAPIKeyCIDRInvalid:           "Een item in de IP-toegangslijst is geen geldig IP-adres of CIDR",
 		ErrAPIKeyCIDRTooMany:           "Een IP-toegangslijst bevat maximaal 32 items",
@@ -157,7 +157,7 @@ var exchangeMessages = i18n.Messages{
 		ErrAPIKeyExchangeFailed:        "Kan API-sleutel niet inwisselen",
 		ErrAPIKeyExchangeTooMany:       "Deze API-sleutel heeft al 50 actieve kortlevende sleutels; wacht tot er een verloopt of trek ze in",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "Dieser API-Schlüssel darf von Ihrer Netzwerkadresse aus nicht verwendet werden",
 		ErrAPIKeyCIDRInvalid:           "Ein Eintrag der IP-Zulassungsliste ist keine gültige IP-Adresse oder CIDR",
 		ErrAPIKeyCIDRTooMany:           "Eine IP-Zulassungsliste kann höchstens 32 Einträge enthalten",
@@ -169,7 +169,7 @@ var exchangeMessages = i18n.Messages{
 		ErrAPIKeyExchangeFailed:        "API-Schlüssel konnte nicht ausgetauscht werden",
 		ErrAPIKeyExchangeTooMany:       "Dieser API-Schlüssel hat bereits 50 aktive kurzlebige Schlüssel; warten Sie, bis einer abläuft, oder widerrufen Sie sie",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "Esta clave API no se puede usar desde su dirección de red",
 		ErrAPIKeyCIDRInvalid:           "Una entrada de la lista de IP permitidas no es una dirección IP o CIDR válida",
 		ErrAPIKeyCIDRTooMany:           "Una lista de IP permitidas admite como máximo 32 entradas",
@@ -181,7 +181,7 @@ var exchangeMessages = i18n.Messages{
 		ErrAPIKeyExchangeFailed:        "No se pudo intercambiar la clave API",
 		ErrAPIKeyExchangeTooMany:       "Esta clave API ya tiene 50 claves de corta duración activas; espere a que caduque una o revóquelas",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "Cette clé API ne peut pas être utilisée depuis votre adresse réseau",
 		ErrAPIKeyCIDRInvalid:           "Une entrée de la liste d'adresses IP autorisées n'est pas une adresse IP ou un CIDR valide",
 		ErrAPIKeyCIDRTooMany:           "Une liste d'adresses IP autorisées contient au plus 32 entrées",
@@ -193,7 +193,7 @@ var exchangeMessages = i18n.Messages{
 		ErrAPIKeyExchangeFailed:        "Impossible d'échanger la clé API",
 		ErrAPIKeyExchangeTooMany:       "Cette clé API a déjà 50 clés à courte durée de vie actives ; attendez qu'une expire ou révoquez-les",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeyIPDenied:              "Esta chave API não pode ser utilizada a partir do seu endereço de rede",
 		ErrAPIKeyCIDRInvalid:           "Uma entrada da lista de IP permitidos não é um endereço IP ou CIDR válido",
 		ErrAPIKeyCIDRTooMany:           "Uma lista de IP permitidos aceita no máximo 32 entradas",
