@@ -451,6 +451,7 @@ type ApiKeysAPIKey struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
 	UserId                string              `json:"userId"`
@@ -483,6 +484,7 @@ type ApiKeysAPIKeyDetail struct {
 	Roles                 []ApiKeysAPIKeyRole              `json:"roles"`
 	RotationDue           bool                             `json:"rotationDue"`
 	Scopes                []string                         `json:"scopes"`
+	ServicePrincipal      bool                             `json:"servicePrincipal"`
 	Status                string                           `json:"status"`
 	UpdatedAt             string                           `json:"updatedAt"`
 	UserId                string                           `json:"userId"`
@@ -507,6 +509,12 @@ type ApiKeysAPIKeyRoleDetail struct {
 	Id          string   `json:"id"`
 	Name        string   `json:"name"`
 	Permissions []string `json:"permissions"`
+}
+
+// ApiKeysClaimRule defines model for ApiKeys.ClaimRule.
+type ApiKeysClaimRule struct {
+	Claim   string `json:"claim"`
+	Pattern string `json:"pattern"`
 }
 
 // ApiKeysCreateAPIKeyInput defines model for ApiKeys.CreateAPIKeyInput.
@@ -542,11 +550,18 @@ type ApiKeysCreateAPIKeyResult struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	SigningSecret         *string             `json:"signingSecret,omitempty"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
 	UserId                string              `json:"userId"`
 	Username              string              `json:"username"`
+}
+
+// ApiKeysEnvironmentOption defines model for ApiKeys.EnvironmentOption.
+type ApiKeysEnvironmentOption struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // ApiKeysExchangeAPIKeyInput defines model for ApiKeys.ExchangeAPIKeyInput.
@@ -557,6 +572,74 @@ type ApiKeysExchangeAPIKeyInput struct {
 	RoleIds        []string `json:"roleIds"`
 	Scopes         []string `json:"scopes"`
 	TtlMinutes     int      `json:"ttlMinutes"`
+}
+
+// ApiKeysGrantOption defines model for ApiKeys.GrantOption.
+type ApiKeysGrantOption struct {
+	Description string   `json:"description"`
+	Grantable   bool     `json:"grantable"`
+	Id          string   `json:"id"`
+	Name        string   `json:"name"`
+	Permissions []string `json:"permissions"`
+}
+
+// ApiKeysOnBehalfStatus defines model for ApiKeys.OnBehalfStatus.
+type ApiKeysOnBehalfStatus struct {
+	Eligible  bool     `json:"eligible"`
+	Enabled   bool     `json:"enabled"`
+	EnabledAt *string  `json:"enabledAt,omitempty"`
+	EnabledBy string   `json:"enabledBy"`
+	Scopes    []string `json:"scopes"`
+}
+
+// ApiKeysPolicyOptions defines model for ApiKeys.PolicyOptions.
+type ApiKeysPolicyOptions struct {
+	DefaultAudience string                     `json:"defaultAudience"`
+	Environments    []ApiKeysEnvironmentOption `json:"environments"`
+	Permissions     []string                   `json:"permissions"`
+	Roles           []ApiKeysGrantOption       `json:"roles"`
+	Wildcard        bool                       `json:"wildcard"`
+}
+
+// ApiKeysTrustPolicy defines model for ApiKeys.TrustPolicy.
+type ApiKeysTrustPolicy struct {
+	Audience           string             `json:"audience"`
+	ClaimRules         []ApiKeysClaimRule `json:"claimRules"`
+	CreatedAt          string             `json:"createdAt"`
+	CreatedBy          string             `json:"createdBy"`
+	CreatedByUsername  string             `json:"createdByUsername"`
+	Description        string             `json:"description"`
+	Enabled            bool               `json:"enabled"`
+	EnvironmentIds     []string           `json:"environmentIds"`
+	Id                 string             `json:"id"`
+	Issuer             string             `json:"issuer"`
+	IssuerPreset       string             `json:"issuerPreset"`
+	LastExchangeAt     *string            `json:"lastExchangeAt,omitempty"`
+	MaxTokenAgeMinutes int                `json:"maxTokenAgeMinutes"`
+	Name               string             `json:"name"`
+	PrincipalId        string             `json:"principalId"`
+	PrincipalUsername  string             `json:"principalUsername"`
+	Revision           int                `json:"revision"`
+	RoleIds            []string           `json:"roleIds"`
+	Scopes             []string           `json:"scopes"`
+	TtlMinutes         int                `json:"ttlMinutes"`
+	UpdatedAt          string             `json:"updatedAt"`
+}
+
+// ApiKeysTrustPolicyInput defines model for ApiKeys.TrustPolicyInput.
+type ApiKeysTrustPolicyInput struct {
+	Audience           string             `json:"audience"`
+	ClaimRules         []ApiKeysClaimRule `json:"claimRules"`
+	Description        string             `json:"description"`
+	Enabled            *bool              `json:"enabled,omitempty"`
+	EnvironmentIds     []string           `json:"environmentIds"`
+	Issuer             string             `json:"issuer"`
+	IssuerPreset       string             `json:"issuerPreset"`
+	MaxTokenAgeMinutes int                `json:"maxTokenAgeMinutes"`
+	Name               string             `json:"name"`
+	RoleIds            []string           `json:"roleIds"`
+	Scopes             []string           `json:"scopes"`
+	TtlMinutes         int                `json:"ttlMinutes"`
 }
 
 // ApiKeysUpdateAPIKeyInput defines model for ApiKeys.UpdateAPIKeyInput.
@@ -590,6 +673,46 @@ type ApiKeysUpdateAPIKeyResult struct {
 	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
 	RotationDue           bool                `json:"rotationDue"`
 	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
+	SigningSecret         *string             `json:"signingSecret,omitempty"`
+	Status                string              `json:"status"`
+	UpdatedAt             string              `json:"updatedAt"`
+	UserId                string              `json:"userId"`
+	Username              string              `json:"username"`
+}
+
+// ApiKeysWorkloadExchangeInput defines model for ApiKeys.WorkloadExchangeInput.
+type ApiKeysWorkloadExchangeInput struct {
+	Policy     string `json:"policy"`
+	Token      string `json:"token"`
+	TtlMinutes int    `json:"ttlMinutes"`
+}
+
+// ApiKeysWorkloadExchangeResult defines model for ApiKeys.WorkloadExchangeResult.
+type ApiKeysWorkloadExchangeResult struct {
+	AgeDays               int                 `json:"ageDays"`
+	AllowedCidrs          []string            `json:"allowedCidrs"`
+	CreatedAt             string              `json:"createdAt"`
+	DeletedAt             *string             `json:"deletedAt,omitempty"`
+	EnvironmentIds        []string            `json:"environmentIds"`
+	EnvironmentNames      []string            `json:"environmentNames"`
+	Ephemeral             bool                `json:"ephemeral"`
+	ExpiresAt             *string             `json:"expiresAt,omitempty"`
+	ExpiringSoon          bool                `json:"expiringSoon"`
+	Id                    string              `json:"id"`
+	IsActive              bool                `json:"isActive"`
+	Key                   string              `json:"key"`
+	KeyPrefix             string              `json:"keyPrefix"`
+	LastUsedAt            *string             `json:"lastUsedAt,omitempty"`
+	Name                  string              `json:"name"`
+	ParentId              *string             `json:"parentId,omitempty"`
+	PolicyId              string              `json:"policyId"`
+	PolicyName            string              `json:"policyName"`
+	RequireSignedRequests bool                `json:"requireSignedRequests"`
+	Roles                 []ApiKeysAPIKeyRole `json:"roles"`
+	RotationDue           bool                `json:"rotationDue"`
+	Scopes                []string            `json:"scopes"`
+	ServicePrincipal      bool                `json:"servicePrincipal"`
 	SigningSecret         *string             `json:"signingSecret,omitempty"`
 	Status                string              `json:"status"`
 	UpdatedAt             string              `json:"updatedAt"`
@@ -632,34 +755,35 @@ type ApprovalsExecuteResult struct {
 
 // ApprovalsRequest defines model for Approvals.Request.
 type ApprovalsRequest struct {
-	ApprovalsCount     int                 `json:"approvalsCount"`
-	ApproverPermission string              `json:"approverPermission"`
-	BodyRedacted       string              `json:"bodyRedacted"`
-	CancelledBy        *string             `json:"cancelledBy,omitempty"`
-	CancelledByName    *string             `json:"cancelledByName,omitempty"`
-	Category           string              `json:"category"`
-	CreatedAt          string              `json:"createdAt"`
-	DecidedAt          *string             `json:"decidedAt,omitempty"`
-	Decisions          []ApprovalsDecision `json:"decisions"`
-	EnvironmentId      *string             `json:"environmentId,omitempty"`
-	ExecutedAt         *string             `json:"executedAt,omitempty"`
-	ExpiresAt          string              `json:"expiresAt"`
-	Id                 string              `json:"id"`
-	Method             string              `json:"method"`
-	Path               string              `json:"path"`
-	RequesterId        string              `json:"requesterId"`
-	RequesterName      string              `json:"requesterName"`
-	RequiredApprovers  int                 `json:"requiredApprovers"`
-	ResourceName       string              `json:"resourceName"`
-	ResultCode         string              `json:"resultCode"`
-	ResultStatus       *int                `json:"resultStatus,omitempty"`
-	RoutePattern       string              `json:"routePattern"`
-	RuleId             string              `json:"ruleId"`
-	SourcePlugin       *string             `json:"sourcePlugin,omitempty"`
-	SourceSubject      *string             `json:"sourceSubject,omitempty"`
-	Status             string              `json:"status"`
-	StepUpScope        *string             `json:"stepUpScope,omitempty"`
-	UpdatedAt          string              `json:"updatedAt"`
+	ApprovalsCount           int                 `json:"approvalsCount"`
+	ApproverPermission       string              `json:"approverPermission"`
+	BodyRedacted             string              `json:"bodyRedacted"`
+	CancelledBy              *string             `json:"cancelledBy,omitempty"`
+	CancelledByName          *string             `json:"cancelledByName,omitempty"`
+	Category                 string              `json:"category"`
+	CreatedAt                string              `json:"createdAt"`
+	DecidedAt                *string             `json:"decidedAt,omitempty"`
+	Decisions                []ApprovalsDecision `json:"decisions"`
+	EnvironmentId            *string             `json:"environmentId,omitempty"`
+	ExecutedAt               *string             `json:"executedAt,omitempty"`
+	ExpiresAt                string              `json:"expiresAt"`
+	Id                       string              `json:"id"`
+	Method                   string              `json:"method"`
+	OneVotePerServiceAccount bool                `json:"oneVotePerServiceAccount"`
+	Path                     string              `json:"path"`
+	RequesterId              string              `json:"requesterId"`
+	RequesterName            string              `json:"requesterName"`
+	RequiredApprovers        int                 `json:"requiredApprovers"`
+	ResourceName             string              `json:"resourceName"`
+	ResultCode               string              `json:"resultCode"`
+	ResultStatus             *int                `json:"resultStatus,omitempty"`
+	RoutePattern             string              `json:"routePattern"`
+	RuleId                   string              `json:"ruleId"`
+	SourcePlugin             *string             `json:"sourcePlugin,omitempty"`
+	SourceSubject            *string             `json:"sourceSubject,omitempty"`
+	Status                   string              `json:"status"`
+	StepUpScope              *string             `json:"stepUpScope,omitempty"`
+	UpdatedAt                string              `json:"updatedAt"`
 }
 
 // ApprovalsRouteInfo defines model for Approvals.RouteInfo.
@@ -670,28 +794,30 @@ type ApprovalsRouteInfo struct {
 
 // ApprovalsRule defines model for Approvals.Rule.
 type ApprovalsRule struct {
-	ApproverPermission string  `json:"approverPermission"`
-	Category           string  `json:"category"`
-	CreatedAt          string  `json:"createdAt"`
-	CreatedBy          string  `json:"createdBy"`
-	Description        string  `json:"description"`
-	Enabled            bool    `json:"enabled"`
-	EnvironmentId      *string `json:"environmentId,omitempty"`
-	ExpiryMinutes      int     `json:"expiryMinutes"`
-	Id                 string  `json:"id"`
-	RequiredApprovers  int     `json:"requiredApprovers"`
-	UpdatedAt          string  `json:"updatedAt"`
+	ApproverPermission       string  `json:"approverPermission"`
+	Category                 string  `json:"category"`
+	CreatedAt                string  `json:"createdAt"`
+	CreatedBy                string  `json:"createdBy"`
+	Description              string  `json:"description"`
+	Enabled                  bool    `json:"enabled"`
+	EnvironmentId            *string `json:"environmentId,omitempty"`
+	ExpiryMinutes            int     `json:"expiryMinutes"`
+	Id                       string  `json:"id"`
+	OneVotePerServiceAccount bool    `json:"oneVotePerServiceAccount"`
+	RequiredApprovers        int     `json:"requiredApprovers"`
+	UpdatedAt                string  `json:"updatedAt"`
 }
 
 // ApprovalsRuleInput defines model for Approvals.RuleInput.
 type ApprovalsRuleInput struct {
-	ApproverPermission string  `json:"approverPermission"`
-	Category           string  `json:"category"`
-	Description        string  `json:"description"`
-	Enabled            *bool   `json:"enabled,omitempty"`
-	EnvironmentId      *string `json:"environmentId,omitempty"`
-	ExpiryMinutes      int     `json:"expiryMinutes"`
-	RequiredApprovers  int     `json:"requiredApprovers"`
+	ApproverPermission       string  `json:"approverPermission"`
+	Category                 string  `json:"category"`
+	Description              string  `json:"description"`
+	Enabled                  *bool   `json:"enabled,omitempty"`
+	EnvironmentId            *string `json:"environmentId,omitempty"`
+	ExpiryMinutes            int     `json:"expiryMinutes"`
+	OneVotePerServiceAccount *bool   `json:"oneVotePerServiceAccount,omitempty"`
+	RequiredApprovers        int     `json:"requiredApprovers"`
 }
 
 // ApprovalsSettings defines model for Approvals.Settings.
@@ -11396,6 +11522,12 @@ type ApiKeysCreateJSONRequestBody = ApiKeysCreateAPIKeyInput
 // ApiKeysExchangeJSONRequestBody defines body for ApiKeysExchange for application/json ContentType.
 type ApiKeysExchangeJSONRequestBody = ApiKeysExchangeAPIKeyInput
 
+// ApiKeysCreatePolicyJSONRequestBody defines body for ApiKeysCreatePolicy for application/json ContentType.
+type ApiKeysCreatePolicyJSONRequestBody = ApiKeysTrustPolicyInput
+
+// ApiKeysUpdatePolicyJSONRequestBody defines body for ApiKeysUpdatePolicy for application/json ContentType.
+type ApiKeysUpdatePolicyJSONRequestBody = ApiKeysTrustPolicyInput
+
 // ApiKeysUpdateJSONRequestBody defines body for ApiKeysUpdate for application/json ContentType.
 type ApiKeysUpdateJSONRequestBody = ApiKeysUpdateAPIKeyInput
 
@@ -11461,6 +11593,9 @@ type AuthSetupJSONRequestBody = AuthSetupRequest
 
 // AuthSudoJSONRequestBody defines body for AuthSudo for application/json ContentType.
 type AuthSudoJSONRequestBody = AuthSudoRequest
+
+// ApiKeysWorkloadExchangeJSONRequestBody defines body for ApiKeysWorkloadExchange for application/json ContentType.
+type ApiKeysWorkloadExchangeJSONRequestBody = ApiKeysWorkloadExchangeInput
 
 // AutohealSetPreferenceJSONRequestBody defines body for AutohealSetPreference for application/json ContentType.
 type AutohealSetPreferenceJSONRequestBody = AutohealPreferenceRequest
@@ -12597,6 +12732,25 @@ type ClientInterface interface {
 	// ApiKeysClearUsage request
 	ApiKeysClearUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ApiKeysListPolicies request
+	ApiKeysListPolicies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysCreatePolicyWithBody request with any body
+	ApiKeysCreatePolicyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysCreatePolicy(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysPolicyOptions request
+	ApiKeysPolicyOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysDeletePolicy request
+	ApiKeysDeletePolicy(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysUpdatePolicyWithBody request with any body
+	ApiKeysUpdatePolicyWithBody(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysUpdatePolicy(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ApiKeysRevoke request
 	ApiKeysRevoke(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -12889,6 +13043,11 @@ type ClientInterface interface {
 	AuthSudoWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	AuthSudo(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysWorkloadExchangeWithBody request with any body
+	ApiKeysWorkloadExchangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApiKeysWorkloadExchange(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AutohealGetPreference request
 	AutohealGetPreference(ctx context.Context, id string, params *AutohealGetPreferenceParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16015,6 +16174,15 @@ type ClientInterface interface {
 
 	ApiKeysCreateForPrincipal(ctx context.Context, id string, body ApiKeysCreateForPrincipalJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ApiKeysDisableOnBehalf request
+	ApiKeysDisableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysOnBehalfStatus request
+	ApiKeysOnBehalfStatus(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApiKeysEnableOnBehalf request
+	ApiKeysEnableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ApiKeysRevokeForPrincipal request
 	ApiKeysRevokeForPrincipal(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -17214,6 +17382,90 @@ func (c *Client) ApiKeysGrantOptions(ctx context.Context, reqEditors ...RequestE
 
 func (c *Client) ApiKeysClearUsage(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApiKeysClearUsageRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysListPolicies(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysListPoliciesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysCreatePolicyWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysCreatePolicyRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysCreatePolicy(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysCreatePolicyRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysPolicyOptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysPolicyOptionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysDeletePolicy(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysDeletePolicyRequest(c.Server, policyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysUpdatePolicyWithBody(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysUpdatePolicyRequestWithBody(c.Server, policyId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysUpdatePolicy(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysUpdatePolicyRequest(c.Server, policyId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18474,6 +18726,30 @@ func (c *Client) AuthSudoWithBody(ctx context.Context, contentType string, body 
 
 func (c *Client) AuthSudo(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAuthSudoRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysWorkloadExchangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysWorkloadExchangeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysWorkloadExchange(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysWorkloadExchangeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -32020,6 +32296,42 @@ func (c *Client) ApiKeysCreateForPrincipal(ctx context.Context, id string, body 
 	return c.Client.Do(req)
 }
 
+func (c *Client) ApiKeysDisableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysDisableOnBehalfRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysOnBehalfStatus(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysOnBehalfStatusRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApiKeysEnableOnBehalf(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApiKeysEnableOnBehalfRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ApiKeysRevokeForPrincipal(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApiKeysRevokeForPrincipalRequest(c.Server, id, keyId)
 	if err != nil {
@@ -35803,6 +36115,181 @@ func NewApiKeysClearUsageRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewApiKeysListPoliciesRequest generates requests for ApiKeysListPolicies
+func NewApiKeysListPoliciesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysCreatePolicyRequest calls the generic ApiKeysCreatePolicy builder with application/json body
+func NewApiKeysCreatePolicyRequest(server string, body ApiKeysCreatePolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysCreatePolicyRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewApiKeysCreatePolicyRequestWithBody generates requests for ApiKeysCreatePolicy with any type of body
+func NewApiKeysCreatePolicyRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewApiKeysPolicyOptionsRequest generates requests for ApiKeysPolicyOptions
+func NewApiKeysPolicyOptionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/options")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysDeletePolicyRequest generates requests for ApiKeysDeletePolicy
+func NewApiKeysDeletePolicyRequest(server string, policyId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "policyId", runtime.ParamLocationPath, policyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysUpdatePolicyRequest calls the generic ApiKeysUpdatePolicy builder with application/json body
+func NewApiKeysUpdatePolicyRequest(server string, policyId string, body ApiKeysUpdatePolicyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysUpdatePolicyRequestWithBody(server, policyId, "application/json", bodyReader)
+}
+
+// NewApiKeysUpdatePolicyRequestWithBody generates requests for ApiKeysUpdatePolicy with any type of body
+func NewApiKeysUpdatePolicyRequestWithBody(server string, policyId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "policyId", runtime.ParamLocationPath, policyId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/api-keys/workload-policies/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -39698,6 +40185,46 @@ func NewAuthSudoRequestWithBody(server string, contentType string, body io.Reade
 	}
 
 	operationPath := fmt.Sprintf("/api/auth/sudo")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewApiKeysWorkloadExchangeRequest calls the generic ApiKeysWorkloadExchange builder with application/json body
+func NewApiKeysWorkloadExchangeRequest(server string, body ApiKeysWorkloadExchangeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApiKeysWorkloadExchangeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewApiKeysWorkloadExchangeRequestWithBody generates requests for ApiKeysWorkloadExchange with any type of body
+func NewApiKeysWorkloadExchangeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/auth/workload/exchange")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -78102,6 +78629,108 @@ func NewApiKeysCreateForPrincipalRequestWithBody(server string, id string, conte
 	return req, nil
 }
 
+// NewApiKeysDisableOnBehalfRequest generates requests for ApiKeysDisableOnBehalf
+func NewApiKeysDisableOnBehalfRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysOnBehalfStatusRequest generates requests for ApiKeysOnBehalfStatus
+func NewApiKeysOnBehalfStatusRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApiKeysEnableOnBehalfRequest generates requests for ApiKeysEnableOnBehalf
+func NewApiKeysEnableOnBehalfRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/users/%s/api-keys/on-behalf", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewApiKeysRevokeForPrincipalRequest generates requests for ApiKeysRevokeForPrincipal
 func NewApiKeysRevokeForPrincipalRequest(server string, id string, keyId string) (*http.Request, error) {
 	var err error
@@ -81316,6 +81945,25 @@ type ClientWithResponsesInterface interface {
 	// ApiKeysClearUsageWithResponse request
 	ApiKeysClearUsageWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysClearUsageResponse, error)
 
+	// ApiKeysListPoliciesWithResponse request
+	ApiKeysListPoliciesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysListPoliciesResponse, error)
+
+	// ApiKeysCreatePolicyWithBodyWithResponse request with any body
+	ApiKeysCreatePolicyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error)
+
+	ApiKeysCreatePolicyWithResponse(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error)
+
+	// ApiKeysPolicyOptionsWithResponse request
+	ApiKeysPolicyOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysPolicyOptionsResponse, error)
+
+	// ApiKeysDeletePolicyWithResponse request
+	ApiKeysDeletePolicyWithResponse(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*ApiKeysDeletePolicyResponse, error)
+
+	// ApiKeysUpdatePolicyWithBodyWithResponse request with any body
+	ApiKeysUpdatePolicyWithBodyWithResponse(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error)
+
+	ApiKeysUpdatePolicyWithResponse(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error)
+
 	// ApiKeysRevokeWithResponse request
 	ApiKeysRevokeWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeResponse, error)
 
@@ -81608,6 +82256,11 @@ type ClientWithResponsesInterface interface {
 	AuthSudoWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuthSudoResponse, error)
 
 	AuthSudoWithResponse(ctx context.Context, body AuthSudoJSONRequestBody, reqEditors ...RequestEditorFn) (*AuthSudoResponse, error)
+
+	// ApiKeysWorkloadExchangeWithBodyWithResponse request with any body
+	ApiKeysWorkloadExchangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error)
+
+	ApiKeysWorkloadExchangeWithResponse(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error)
 
 	// AutohealGetPreferenceWithResponse request
 	AutohealGetPreferenceWithResponse(ctx context.Context, id string, params *AutohealGetPreferenceParams, reqEditors ...RequestEditorFn) (*AutohealGetPreferenceResponse, error)
@@ -84734,6 +85387,15 @@ type ClientWithResponsesInterface interface {
 
 	ApiKeysCreateForPrincipalWithResponse(ctx context.Context, id string, body ApiKeysCreateForPrincipalJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreateForPrincipalResponse, error)
 
+	// ApiKeysDisableOnBehalfWithResponse request
+	ApiKeysDisableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysDisableOnBehalfResponse, error)
+
+	// ApiKeysOnBehalfStatusWithResponse request
+	ApiKeysOnBehalfStatusWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysOnBehalfStatusResponse, error)
+
+	// ApiKeysEnableOnBehalfWithResponse request
+	ApiKeysEnableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysEnableOnBehalfResponse, error)
+
 	// ApiKeysRevokeForPrincipalWithResponse request
 	ApiKeysRevokeForPrincipalWithResponse(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeForPrincipalResponse, error)
 
@@ -86786,6 +87448,155 @@ func (r ApiKeysClearUsageResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ApiKeysClearUsageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysListPoliciesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysListPoliciesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysListPoliciesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysCreatePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysCreatePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysCreatePolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysPolicyOptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysPolicyOptions `json:"data,omitempty"`
+		Message *string               `json:"message,omitempty"`
+		Success bool                  `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysPolicyOptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysPolicyOptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysDeletePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysDeletePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysDeletePolicyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysUpdatePolicyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+		Message *string             `json:"message,omitempty"`
+		Success bool                `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysUpdatePolicyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysUpdatePolicyResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -89175,6 +89986,34 @@ func (r AuthSudoResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AuthSudoResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysWorkloadExchangeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *ApiKeysWorkloadExchangeResult `json:"data,omitempty"`
+		Message *string                        `json:"message,omitempty"`
+		Success bool                           `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysWorkloadExchangeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysWorkloadExchangeResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -114542,6 +115381,96 @@ func (r ApiKeysCreateForPrincipalResponse) StatusCode() int {
 	return 0
 }
 
+type ApiKeysDisableOnBehalfResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysDisableOnBehalfResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysDisableOnBehalfResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysOnBehalfStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysOnBehalfStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysOnBehalfStatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApiKeysEnableOnBehalfResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+		Message *string                `json:"message,omitempty"`
+		Success bool                   `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ApiKeysEnableOnBehalfResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApiKeysEnableOnBehalfResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ApiKeysRevokeForPrincipalResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -117051,6 +117980,67 @@ func (c *ClientWithResponses) ApiKeysClearUsageWithResponse(ctx context.Context,
 	return ParseApiKeysClearUsageResponse(rsp)
 }
 
+// ApiKeysListPoliciesWithResponse request returning *ApiKeysListPoliciesResponse
+func (c *ClientWithResponses) ApiKeysListPoliciesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysListPoliciesResponse, error) {
+	rsp, err := c.ApiKeysListPolicies(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysListPoliciesResponse(rsp)
+}
+
+// ApiKeysCreatePolicyWithBodyWithResponse request with arbitrary body returning *ApiKeysCreatePolicyResponse
+func (c *ClientWithResponses) ApiKeysCreatePolicyWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error) {
+	rsp, err := c.ApiKeysCreatePolicyWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysCreatePolicyResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysCreatePolicyWithResponse(ctx context.Context, body ApiKeysCreatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysCreatePolicyResponse, error) {
+	rsp, err := c.ApiKeysCreatePolicy(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysCreatePolicyResponse(rsp)
+}
+
+// ApiKeysPolicyOptionsWithResponse request returning *ApiKeysPolicyOptionsResponse
+func (c *ClientWithResponses) ApiKeysPolicyOptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ApiKeysPolicyOptionsResponse, error) {
+	rsp, err := c.ApiKeysPolicyOptions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysPolicyOptionsResponse(rsp)
+}
+
+// ApiKeysDeletePolicyWithResponse request returning *ApiKeysDeletePolicyResponse
+func (c *ClientWithResponses) ApiKeysDeletePolicyWithResponse(ctx context.Context, policyId string, reqEditors ...RequestEditorFn) (*ApiKeysDeletePolicyResponse, error) {
+	rsp, err := c.ApiKeysDeletePolicy(ctx, policyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysDeletePolicyResponse(rsp)
+}
+
+// ApiKeysUpdatePolicyWithBodyWithResponse request with arbitrary body returning *ApiKeysUpdatePolicyResponse
+func (c *ClientWithResponses) ApiKeysUpdatePolicyWithBodyWithResponse(ctx context.Context, policyId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error) {
+	rsp, err := c.ApiKeysUpdatePolicyWithBody(ctx, policyId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysUpdatePolicyResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysUpdatePolicyWithResponse(ctx context.Context, policyId string, body ApiKeysUpdatePolicyJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysUpdatePolicyResponse, error) {
+	rsp, err := c.ApiKeysUpdatePolicy(ctx, policyId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysUpdatePolicyResponse(rsp)
+}
+
 // ApiKeysRevokeWithResponse request returning *ApiKeysRevokeResponse
 func (c *ClientWithResponses) ApiKeysRevokeWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeResponse, error) {
 	rsp, err := c.ApiKeysRevoke(ctx, id, reqEditors...)
@@ -117972,6 +118962,23 @@ func (c *ClientWithResponses) AuthSudoWithResponse(ctx context.Context, body Aut
 		return nil, err
 	}
 	return ParseAuthSudoResponse(rsp)
+}
+
+// ApiKeysWorkloadExchangeWithBodyWithResponse request with arbitrary body returning *ApiKeysWorkloadExchangeResponse
+func (c *ClientWithResponses) ApiKeysWorkloadExchangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error) {
+	rsp, err := c.ApiKeysWorkloadExchangeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysWorkloadExchangeResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApiKeysWorkloadExchangeWithResponse(ctx context.Context, body ApiKeysWorkloadExchangeJSONRequestBody, reqEditors ...RequestEditorFn) (*ApiKeysWorkloadExchangeResponse, error) {
+	rsp, err := c.ApiKeysWorkloadExchange(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysWorkloadExchangeResponse(rsp)
 }
 
 // AutohealGetPreferenceWithResponse request returning *AutohealGetPreferenceResponse
@@ -127867,6 +128874,33 @@ func (c *ClientWithResponses) ApiKeysCreateForPrincipalWithResponse(ctx context.
 	return ParseApiKeysCreateForPrincipalResponse(rsp)
 }
 
+// ApiKeysDisableOnBehalfWithResponse request returning *ApiKeysDisableOnBehalfResponse
+func (c *ClientWithResponses) ApiKeysDisableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysDisableOnBehalfResponse, error) {
+	rsp, err := c.ApiKeysDisableOnBehalf(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysDisableOnBehalfResponse(rsp)
+}
+
+// ApiKeysOnBehalfStatusWithResponse request returning *ApiKeysOnBehalfStatusResponse
+func (c *ClientWithResponses) ApiKeysOnBehalfStatusWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysOnBehalfStatusResponse, error) {
+	rsp, err := c.ApiKeysOnBehalfStatus(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysOnBehalfStatusResponse(rsp)
+}
+
+// ApiKeysEnableOnBehalfWithResponse request returning *ApiKeysEnableOnBehalfResponse
+func (c *ClientWithResponses) ApiKeysEnableOnBehalfWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*ApiKeysEnableOnBehalfResponse, error) {
+	rsp, err := c.ApiKeysEnableOnBehalf(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApiKeysEnableOnBehalfResponse(rsp)
+}
+
 // ApiKeysRevokeForPrincipalWithResponse request returning *ApiKeysRevokeForPrincipalResponse
 func (c *ClientWithResponses) ApiKeysRevokeForPrincipalWithResponse(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*ApiKeysRevokeForPrincipalResponse, error) {
 	rsp, err := c.ApiKeysRevokeForPrincipal(ctx, id, keyId, reqEditors...)
@@ -132025,6 +133059,295 @@ func ParseApiKeysClearUsageResponse(rsp *http.Response) (*ApiKeysClearUsageRespo
 		var dest struct {
 			Message *string `json:"message,omitempty"`
 			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysListPoliciesResponse parses an HTTP response from a ApiKeysListPoliciesWithResponse call
+func ParseApiKeysListPoliciesResponse(rsp *http.Response) (*ApiKeysListPoliciesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysListPoliciesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysCreatePolicyResponse parses an HTTP response from a ApiKeysCreatePolicyWithResponse call
+func ParseApiKeysCreatePolicyResponse(rsp *http.Response) (*ApiKeysCreatePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysCreatePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysPolicyOptionsResponse parses an HTTP response from a ApiKeysPolicyOptionsWithResponse call
+func ParseApiKeysPolicyOptionsResponse(rsp *http.Response) (*ApiKeysPolicyOptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysPolicyOptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysPolicyOptions `json:"data,omitempty"`
+			Message *string               `json:"message,omitempty"`
+			Success bool                  `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysDeletePolicyResponse parses an HTTP response from a ApiKeysDeletePolicyWithResponse call
+func ParseApiKeysDeletePolicyResponse(rsp *http.Response) (*ApiKeysDeletePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysDeletePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysUpdatePolicyResponse parses an HTTP response from a ApiKeysUpdatePolicyWithResponse call
+func ParseApiKeysUpdatePolicyResponse(rsp *http.Response) (*ApiKeysUpdatePolicyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysUpdatePolicyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysTrustPolicy `json:"data,omitempty"`
+			Message *string             `json:"message,omitempty"`
+			Success bool                `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -136578,6 +137901,50 @@ func ParseAuthSudoResponse(rsp *http.Response) (*AuthSudoResponse, error) {
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysWorkloadExchangeResponse parses an HTTP response from a ApiKeysWorkloadExchangeWithResponse call
+func ParseApiKeysWorkloadExchangeResponse(rsp *http.Response) (*ApiKeysWorkloadExchangeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysWorkloadExchangeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *ApiKeysWorkloadExchangeResult `json:"data,omitempty"`
+			Message *string                        `json:"message,omitempty"`
+			Success bool                           `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ServerError
@@ -185278,6 +186645,180 @@ func ParseApiKeysCreateForPrincipalResponse(rsp *http.Response) (*ApiKeysCreateF
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysDisableOnBehalfResponse parses an HTTP response from a ApiKeysDisableOnBehalfWithResponse call
+func ParseApiKeysDisableOnBehalfResponse(rsp *http.Response) (*ApiKeysDisableOnBehalfResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysDisableOnBehalfResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysOnBehalfStatusResponse parses an HTTP response from a ApiKeysOnBehalfStatusWithResponse call
+func ParseApiKeysOnBehalfStatusResponse(rsp *http.Response) (*ApiKeysOnBehalfStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysOnBehalfStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApiKeysEnableOnBehalfResponse parses an HTTP response from a ApiKeysEnableOnBehalfWithResponse call
+func ParseApiKeysEnableOnBehalfResponse(rsp *http.Response) (*ApiKeysEnableOnBehalfResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApiKeysEnableOnBehalfResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *ApiKeysOnBehalfStatus `json:"data,omitempty"`
+			Message *string                `json:"message,omitempty"`
+			Success bool                   `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest

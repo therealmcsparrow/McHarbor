@@ -20,9 +20,13 @@ mcharbor token exchange [flags]
 
 ```
       --allow-cidr stringArray       only accept the key from this address or CIDR, inside the parent's list; repeat for more
+      --audience string              audience to request from GitHub Actions; defaults to the server address (scheme and host of MCHARBOR_URL), which is a new trust policy's default
       --env-scope stringArray        fence the key to this environment id; repeat for more
   -h, --help[=true|false]            help for exchange
       --name string                  name of the new key; defaults to the parent's name
+      --oidc-from-env string         fetch the OIDC token from the CI job: github (needs permissions: id-token: write) or gitlab (reads MCHARBOR_ID_TOKEN from id_tokens)
+      --oidc-token-file string       exchange the OIDC token in this file instead of an API key
+      --policy string                trust policy id or name, when several policies accept the token
       --role stringArray             keep only this role id of the parent's; repeat for more
       --scope stringArray            keep only this permission, which the parent must hold; repeat for more
       --signing-secret-file string   write the child's signing secret to this new file (mode 0600); required when the parent signs its requests
