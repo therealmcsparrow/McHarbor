@@ -239,7 +239,7 @@ const (
 
 // signingMessages holds the six translations of the codes above.
 var signingMessages = i18n.Messages{
-	i18n.EN: {
+	i18n.EN: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "This API key only accepts signed requests; add the X-McHarbor-Signature, X-McHarbor-Timestamp and X-McHarbor-Nonce headers",
 		ErrAPIKeySignatureMalformed:       "The request signature headers are malformed",
 		ErrAPIKeySignatureStale:           "The request timestamp is more than 5 minutes from the server's clock",
@@ -251,7 +251,7 @@ var signingMessages = i18n.Messages{
 		ErrAPIKeySigningNeedsSignedCaller: "Only an API key that itself signs its requests may edit an API key or rotate a signed key",
 		ErrAPIKeySigningStateChanged:      "The key's signing setting was changed at the same time; reload and try again",
 	},
-	i18n.NL: {
+	i18n.NL: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "Deze API-sleutel accepteert alleen ondertekende verzoeken; voeg de headers X-McHarbor-Signature, X-McHarbor-Timestamp en X-McHarbor-Nonce toe",
 		ErrAPIKeySignatureMalformed:       "De handtekeningheaders van het verzoek zijn ongeldig",
 		ErrAPIKeySignatureStale:           "De tijdstempel van het verzoek wijkt meer dan 5 minuten af van de klok van de server",
@@ -263,7 +263,7 @@ var signingMessages = i18n.Messages{
 		ErrAPIKeySigningNeedsSignedCaller: "Alleen een API-sleutel die zelf zijn verzoeken ondertekent, mag een API-sleutel bewerken of een ondertekende sleutel roteren",
 		ErrAPIKeySigningStateChanged:      "De ondertekeningsinstelling van de sleutel is tegelijk gewijzigd; laad opnieuw en probeer het nog eens",
 	},
-	i18n.DE: {
+	i18n.DE: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "Dieser API-Schlüssel akzeptiert nur signierte Anfragen; fügen Sie die Header X-McHarbor-Signature, X-McHarbor-Timestamp und X-McHarbor-Nonce hinzu",
 		ErrAPIKeySignatureMalformed:       "Die Signatur-Header der Anfrage sind fehlerhaft",
 		ErrAPIKeySignatureStale:           "Der Zeitstempel der Anfrage weicht mehr als 5 Minuten von der Serveruhr ab",
@@ -275,7 +275,7 @@ var signingMessages = i18n.Messages{
 		ErrAPIKeySigningNeedsSignedCaller: "Nur ein API-Schlüssel, der seine Anfragen selbst signiert, darf einen API-Schlüssel bearbeiten oder einen signierten Schlüssel rotieren",
 		ErrAPIKeySigningStateChanged:      "Die Signatur-Einstellung des Schlüssels wurde gleichzeitig geändert; laden Sie neu und versuchen Sie es erneut",
 	},
-	i18n.ES: {
+	i18n.ES: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "Esta clave API solo acepta solicitudes firmadas; añada las cabeceras X-McHarbor-Signature, X-McHarbor-Timestamp y X-McHarbor-Nonce",
 		ErrAPIKeySignatureMalformed:       "Las cabeceras de firma de la solicitud no son válidas",
 		ErrAPIKeySignatureStale:           "La marca de tiempo de la solicitud difiere más de 5 minutos del reloj del servidor",
@@ -287,7 +287,7 @@ var signingMessages = i18n.Messages{
 		ErrAPIKeySigningNeedsSignedCaller: "Solo una clave API que firma sus propias solicitudes puede editar una clave API o rotar una clave firmada",
 		ErrAPIKeySigningStateChanged:      "La configuración de firma de la clave cambió al mismo tiempo; recargue e inténtelo de nuevo",
 	},
-	i18n.FR: {
+	i18n.FR: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "Cette clé API n'accepte que des requêtes signées ; ajoutez les en-têtes X-McHarbor-Signature, X-McHarbor-Timestamp et X-McHarbor-Nonce",
 		ErrAPIKeySignatureMalformed:       "Les en-têtes de signature de la requête sont mal formés",
 		ErrAPIKeySignatureStale:           "L'horodatage de la requête s'écarte de plus de 5 minutes de l'horloge du serveur",
@@ -299,7 +299,7 @@ var signingMessages = i18n.Messages{
 		ErrAPIKeySigningNeedsSignedCaller: "Seule une clé API qui signe elle-même ses requêtes peut modifier une clé API ou renouveler une clé signée",
 		ErrAPIKeySigningStateChanged:      "Le réglage de signature de la clé a été modifié en même temps ; rechargez et réessayez",
 	},
-	i18n.PT: {
+	i18n.PT: { //nolint:gosec // G101: i18n message text, not a credential
 		ErrAPIKeySignatureRequired:        "Esta chave API só aceita pedidos assinados; adicione os cabeçalhos X-McHarbor-Signature, X-McHarbor-Timestamp e X-McHarbor-Nonce",
 		ErrAPIKeySignatureMalformed:       "Os cabeçalhos de assinatura do pedido são inválidos",
 		ErrAPIKeySignatureStale:           "A marca temporal do pedido difere mais de 5 minutos do relógio do servidor",
