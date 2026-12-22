@@ -21,6 +21,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/hooks"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
+	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/response"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
@@ -291,7 +292,7 @@ func (h *Handler) HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// HandleListAgents returns status of all agent-type environments.
+// HandleListAgents returns the status of the agent environments the caller may view.
 func (h *Handler) HandleListAgents(w http.ResponseWriter, r *http.Request) {
 	user := auth.RequireAuth(r)
 	if user == nil {
@@ -306,7 +307,18 @@ func (h *Handler) HandleListAgents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.OK(w, agents)
+	visible := make([]Info, 0, len(agents))
+	for _, a := range agents {
+		ok, err := h.app.RBACService.HasPermissionUnlessDenied(r.Context(), user.ID, a.EnvID, rbac.PermEnvironmentsView)
+		if err != nil {
+			h.app.Logger.Error("agents: checking environment access failed", "error", err, "env", a.EnvID)
+			continue
+		}
+		if ok {
+			visible = append(visible, a)
+		}
+	}
+	response.OK(w, visible)
 }
 
 // HandleStatus returns agent status for a specific environment.

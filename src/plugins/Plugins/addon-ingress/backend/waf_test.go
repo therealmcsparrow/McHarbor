@@ -15,7 +15,7 @@ import (
 
 var updateGolden = flag.Bool("update", false, "rewrite the golden Caddyfiles under testdata/waf")
 
-const testWAFImage = "ghcr.io/therealmcsparrow/mcharbor-caddy:2.10.2-waf.1@sha256:" +
+const testWAFImage = "ghcr.io/therealmcsparrow/mcharbor-caddy:2.11.9-waf.1@sha256:" +
 	"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 func wafRoutes(app, api, other WAFMode) []Route {
@@ -227,8 +227,8 @@ func TestExclusionInputNeverEscapesItsDirective(t *testing.T) {
 }
 
 func TestWAFImageTag(t *testing.T) {
-	if !ImageSupportsPerHost(testWAFImage) || !ImageSupportsPerHost("ghcr.io/therealmcsparrow/mcharbor-caddy:2.10.2-waf.12") {
-		t.Fatal("a 2.10.2-waf.N tag must read as a Caddy with per-host metrics")
+	if !ImageSupportsPerHost(testWAFImage) || !ImageSupportsPerHost("ghcr.io/therealmcsparrow/mcharbor-caddy:2.11.9-waf.12") {
+		t.Fatal("a 2.11.9-waf.N tag must read as a Caddy with per-host metrics")
 	}
 	if !ImageIsWAF(testWAFImage) || ImageIsWAF(controllerImage) || ImageIsWAF("caddy:2") || ImageIsWAF("registry:5000/caddy") {
 		t.Fatal("ImageIsWAF must accept only the -waf.N tag")

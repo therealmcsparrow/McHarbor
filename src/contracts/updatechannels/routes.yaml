@@ -10,8 +10,6 @@ settings:
   mcharborPrereleases: bool
   agentPrereleases: bool
   pluginPrereleases: bool
-  mcharborAutoPrereleases: bool
-  agentAutoPrereleases: bool
 
 routes:
   - method: GET
@@ -53,5 +51,5 @@ routes:
 
 policy:
   offered: a stable release is always allowed; a prerelease only with that path switch on
-  auto_install: a prerelease installs automatically only with the path switch, its auto-install flag and its own option all on; plugins have no option
-  image: a floating or digest-pinned image reaches a prerelease through updatechannel.PrereleaseImage, which pins the tag and refuses a digest
+  auto_install: a prerelease never installs automatically; an admin starts each one
+  image: a manual update to a prerelease names an explicit version tag

@@ -17,9 +17,9 @@ const (
 	stableVersion = "2098.12.01"
 )
 
-func switchAgents(ctx context.Context, t *testing.T, s *Store, on, auto bool) {
+func switchAgents(ctx context.Context, t *testing.T, s *Store, on bool) {
 	t.Helper()
-	if _, _, err := updatechannel.Apply(ctx, s.db, updatechannel.Patch{AgentPrereleases: &on, AgentAutoPrereleases: &auto}); err != nil {
+	if _, _, err := updatechannel.Apply(ctx, s.db, updatechannel.Patch{AgentPrereleases: &on}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -113,7 +113,7 @@ func TestAgentChannel(t *testing.T) {
 
 	t.Run("switch on: the prerelease is the latest", func(t *testing.T) {
 		s, ctx := setup(t, nil)
-		switchAgents(ctx, t, s, true, false)
+		switchAgents(ctx, t, s, true)
 		st, err := s.Check(ctx)
 		if err != nil || st.LatestVersion != preVersion {
 			t.Fatalf("check = %+v, %v", st, err)
@@ -135,11 +135,11 @@ func TestAgentChannel(t *testing.T) {
 
 	t.Run("switch turned off: the saved check result stops offering the prerelease on read", func(t *testing.T) {
 		s, ctx := setup(t, nil)
-		switchAgents(ctx, t, s, true, false)
+		switchAgents(ctx, t, s, true)
 		if st, err := s.Check(ctx); err != nil || st.LatestVersion != preVersion {
 			t.Fatalf("check = %+v, %v", st, err)
 		}
-		switchAgents(ctx, t, s, false, false)
+		switchAgents(ctx, t, s, false)
 		ov, err := s.Overview(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -156,7 +156,7 @@ func TestAgentChannel(t *testing.T) {
 
 	t.Run("a target stored while on stops being served when the switch goes off", func(t *testing.T) {
 		s, ctx := setup(t, nil)
-		switchAgents(ctx, t, s, true, false)
+		switchAgents(ctx, t, s, true)
 		if _, err := s.Pull(ctx, preVersion, "", "tester"); err != nil {
 			t.Fatal(err)
 		}
@@ -166,7 +166,7 @@ func TestAgentChannel(t *testing.T) {
 		if _, ok := s.TargetRelease(ctx); !ok {
 			t.Fatal("target not served with the switch on")
 		}
-		switchAgents(ctx, t, s, false, false)
+		switchAgents(ctx, t, s, false)
 		if _, ok := s.TargetRelease(ctx); ok {
 			t.Fatal("a prerelease target is still served with the switch off")
 		}
@@ -177,7 +177,7 @@ func TestAgentChannel(t *testing.T) {
 
 	t.Run("a bad signature on a prerelease is refused as on stable", func(t *testing.T) {
 		s, ctx := setup(t, func(f releaseFiles) { f.resign(otherPriv) })
-		switchAgents(ctx, t, s, true, false)
+		switchAgents(ctx, t, s, true)
 		_, err := s.Pull(ctx, preVersion, "", "tester")
 		if err == nil || !strings.Contains(err.Error(), ErrSignatureInvalid.Error()) {
 			t.Fatalf("pull = %v, want a signature refusal", err)
@@ -187,7 +187,7 @@ func TestAgentChannel(t *testing.T) {
 		}
 	})
 
-	t.Run("rollout needs the auto flag to target a prerelease", func(t *testing.T) {
+	t.Run("rollout downloads a prerelease but never targets it", func(t *testing.T) {
 		s, ctx := setup(t, nil)
 		cfg, err := s.Settings(ctx)
 		if err != nil {
@@ -197,22 +197,15 @@ func TestAgentChannel(t *testing.T) {
 		if _, err := s.SaveSettings(ctx, cfg); err != nil {
 			t.Fatal(err)
 		}
-		switchAgents(ctx, t, s, true, false)
+		switchAgents(ctx, t, s, true)
 		if err := s.CheckAndAct(ctx, nil); err != nil {
 			t.Fatal(err)
 		}
 		if got, err := s.Target(ctx); err != nil || got != "" {
-			t.Fatalf("target = %q, %v, a prerelease was rolled out without the auto flag", got, err)
+			t.Fatalf("target = %q, %v, a prerelease was rolled out by itself", got, err)
 		}
 		if rel, err := s.Get(ctx, preVersion, ""); err != nil || rel.Status != StatusReady {
 			t.Fatalf("prerelease should still be downloaded: %+v, %v", rel, err)
-		}
-		switchAgents(ctx, t, s, true, true)
-		if err := s.CheckAndAct(ctx, nil); err != nil {
-			t.Fatal(err)
-		}
-		if got, err := s.Target(ctx); err != nil || got != preVersion {
-			t.Fatalf("target = %q, %v, want %q with the auto flag on", got, err, preVersion)
 		}
 	})
 }

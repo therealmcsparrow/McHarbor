@@ -211,7 +211,7 @@ The **Firewall** tab runs the OWASP Core Rule Set (CRS v4) inside the proxy thro
 ### The firewall image
 
 The stock `caddy` image has no Coraza, so the firewall needs McHarbor's own build,
-`ghcr.io/therealmcsparrow/mcharbor-caddy:2.10.2-waf.N`: Caddy 2.10.2 with coraza-caddy and the CRS compiled in by the
+`ghcr.io/therealmcsparrow/mcharbor-caddy:2.11.9-waf.N`: Caddy 2.11.9 with coraza-caddy and the CRS compiled in by the
 `Caddy WAF image` GitHub workflow, signed with cosign and pinned by digest in the plugin. A release whose plugin carries
 no digest refuses every non-off mode with `409 ingress.waf.image_unavailable`, so an unpinned image is never pulled.
 

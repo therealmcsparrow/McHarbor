@@ -1,6 +1,6 @@
 # Prerelease channels
 
-A prerelease is a test build that is not final, written with a `-` suffix: `2026.11.03-rc.1`. It sorts below the same version without the suffix and above the previous release. A `+` suffix is build metadata and never makes a version a prerelease. The order is defined once, in `src/contracts/versionorder/cases.yaml`.
+A prerelease is **for testing only, not for production use**. It is a build that is not final, written with a `-` suffix: `2026.11.03-rc.1`. It sorts below the same version without the suffix and above the previous release. A `+` suffix is build metadata and never makes a version a prerelease. The order is defined once, in `src/contracts/versionorder/cases.yaml`.
 
 Everything here is off on a fresh or upgraded install. A stable release is always offered; a prerelease is offered only through a switch below.
 
@@ -9,17 +9,15 @@ Everything here is off on a fresh or upgraded install. A stable release is alway
 | Switch | Where | Default | Key to change it |
 |---|---|---|---|
 | **Include prereleases** | Settings, Updates, McHarbor | Off | `updates.manage` |
-| **Also install prereleases automatically** | Settings, Updates, McHarbor | Off | `updates.manage` |
 | **Include agent prereleases** | Settings, Updates, Agents | Off | `updates.manage` |
-| **Also update agents to prereleases automatically** | Settings, Updates, Agents | Off | `updates.manage` |
 | **Offer plugin prereleases** | Plugin Store, page header | Off | `updates.manage` |
 | **Offer prereleases for this plugin** | Plugin details dialog | Inherit | `plugins.manage` |
 
 Reading the settings needs `updates.view`. A control you may not change is shown disabled and names the key it needs.
 
-An automatic option does nothing on its own. A McHarbor prerelease installs automatically only when **Include prereleases**, **Install McHarbor updates automatically** and **Also install prereleases automatically** are all on, and inside the install window. Agents follow the same shape with the agent switches. Plugins have no automatic option. Turning an automatic option on asks for confirmation, and **Install McHarbor updates automatically** and **Update remote agents automatically** keep their own existing gates.
+**A prerelease never installs by itself.** The switches only offer it. **Install McHarbor updates automatically** and **Update remote agents automatically** skip prereleases, and an agent prerelease that was downloaded never becomes the target until someone sets it. An admin starts each install.
 
-The five switches are stored as `mcharborPrereleases`, `agentPrereleases`, `pluginPrereleases`, `mcharborAutoPrereleases` and `agentAutoPrereleases`. They are read with `GET /api/updates/channels` and saved with `PUT /api/updates/channels`, which takes a partial body: a field you leave out keeps its stored value, so a stale client cannot overwrite a switch it never showed. Unknown fields, and bodies over 4 KiB, are refused with 400. A save that changes nothing writes no audit row; otherwise the `update_channels_change` row lists only the fields that changed, old and new.
+The three switches are stored as `mcharborPrereleases`, `agentPrereleases` and `pluginPrereleases`. They are read with `GET /api/updates/channels` and saved with `PUT /api/updates/channels`, which takes a partial body: a field you leave out keeps its stored value, so a stale client cannot overwrite a switch it never showed. Unknown fields, and bodies over 4 KiB, are refused with 400. A save that changes nothing writes no audit row; otherwise the `update_channels_change` row lists only the fields that changed, old and new.
 
 ## Policy
 
@@ -39,7 +37,6 @@ On a host running a prerelease:
 
 - **Include prereleases** off does not move the host. The next stable version newer than the running one is offered when it is published, and no older version can be installed. The page says so under the switch.
 - A manual update must name an explicit version. An empty, floating or unparsable tag such as `latest` is refused, because `latest` is the previous stable and would be a downgrade.
-- A floating image tag reaches a prerelease by being pinned to that version. A digest-pinned image is refused.
 
 On any host, stable or prerelease, a manual update whose image reference carries a digest (`repo:2026.11.03@sha256:...`) is refused with 400 while **Include prereleases** is off, because Docker pulls the digest and ignores the tag, so the tag does not say what would install. Turn the switch on, or give a plain tag. The Settings button sends no image on a container install and is not affected.
 - Plugins follow the host and stay on its prerelease builds. They can return to stable once a newer stable McHarbor is installed.
@@ -89,7 +86,7 @@ The platform inventory, agent fleet and environment comparison reports carry a *
 |---|---|---|
 | A switch is disabled | You lack the key it names | Ask for `updates.manage`, or `plugins.manage` for one plugin's own override |
 | No prerelease is offered | The path's switch is off, or nothing newer is published | Turn the switch on; a plugin can override it on its own |
-| A prerelease did not install by itself | An automatic option needs the path switch, the automatic switch and the install window | Check all three |
+| A prerelease did not install by itself | It never does | Start the update yourself |
 | Return is blocked | The prerelease ran a migration the stable build lacks | Stay on the prerelease until a stable build includes it |
 | An agent no longer updates | It is pinned | **Release pin** in the Pinned agents list |
 | An agent return answered but the agent is still on the prerelease | The move started and then failed; the pin stays | Read the reason on the agent's row or with `mcharbor agent pins`, then return it again |

@@ -14,8 +14,6 @@ const initial = {
   mcharborPrereleases: true,
   agentPrereleases: true,
   pluginPrereleases: false,
-  mcharborAutoPrereleases: false,
-  agentAutoPrereleases: false,
 };
 
 function wrapper() {

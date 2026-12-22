@@ -16,37 +16,40 @@ import (
 // plugincaps.Capability field for field, because the shared fixtures in
 // src/contracts/plugincaps are what keep the two rule sets in step.
 type pluginCapDecl struct {
-	Kind             string            `yaml:"kind"`
-	Domain           string            `yaml:"domain"`
-	SourceKind       string            `yaml:"source_kind"`
-	SubjectType      string            `yaml:"subject_type"`
-	Metric           string            `yaml:"metric"`
-	ProviderType     string            `yaml:"provider_type"`
-	Path             string            `yaml:"path"`
-	Page             string            `yaml:"page"`
-	EnvironmentField string            `yaml:"environment_field"`
-	Formats          []string          `yaml:"formats"`
-	Permission       string            `yaml:"permission"`
-	GeneratePath     string            `yaml:"generate_path"`
-	ExportPath       string            `yaml:"export_path"`
-	Pages            map[string]string `yaml:"pages"`
-	Routes           map[string]string `yaml:"routes"`
-	Permissions      map[string]string `yaml:"permissions"`
-	Target           string            `yaml:"target"`
-	Alias            string            `yaml:"alias"`
-	Node             string            `yaml:"node"`
-	ChannelType      string            `yaml:"channel_type"`
-	Consoles         []string          `yaml:"consoles"`
-	Send             []string          `yaml:"send"`
-	Observe          []string          `yaml:"observe"`
-	Events           []string          `yaml:"events"`
-	Mode             string            `yaml:"mode"`
-	LabelKey         string            `yaml:"label_key"`
-	Icon             string            `yaml:"icon"`
-	EnvScoped        bool              `yaml:"env_scoped"`
-	RunningField     string            `yaml:"running_field"`
-	RunningValues    []string          `yaml:"running_values"`
-	Link             string            `yaml:"link"`
+	Kind             string                  `yaml:"kind"`
+	Domain           string                  `yaml:"domain"`
+	SourceKind       string                  `yaml:"source_kind"`
+	SubjectType      string                  `yaml:"subject_type"`
+	Metric           string                  `yaml:"metric"`
+	ProviderType     string                  `yaml:"provider_type"`
+	Path             string                  `yaml:"path"`
+	Page             string                  `yaml:"page"`
+	EnvironmentField string                  `yaml:"environment_field"`
+	Formats          []string                `yaml:"formats"`
+	Permission       string                  `yaml:"permission"`
+	GeneratePath     string                  `yaml:"generate_path"`
+	ExportPath       string                  `yaml:"export_path"`
+	Pages            map[string]string       `yaml:"pages"`
+	Routes           map[string]string       `yaml:"routes"`
+	Permissions      map[string]string       `yaml:"permissions"`
+	Target           string                  `yaml:"target"`
+	Alias            string                  `yaml:"alias"`
+	Node             string                  `yaml:"node"`
+	ChannelType      string                  `yaml:"channel_type"`
+	Consoles         []string                `yaml:"consoles"`
+	Send             []string                `yaml:"send"`
+	Observe          []string                `yaml:"observe"`
+	Events           []string                `yaml:"events"`
+	Mode             string                  `yaml:"mode"`
+	LabelKey         string                  `yaml:"label_key"`
+	Icon             string                  `yaml:"icon"`
+	EnvScoped        bool                    `yaml:"env_scoped"`
+	RunningField     string                  `yaml:"running_field"`
+	RunningValues    []string                `yaml:"running_values"`
+	Link             string                  `yaml:"link"`
+	Table            string                  `yaml:"table"`
+	Keys             []string                `yaml:"keys"`
+	Columns          []pluginEncryptedColumn `yaml:"columns"`
 
 	I18nNS  string                 `yaml:"i18n_ns"`
 	Targets []pluginRunbookTarget  `yaml:"targets"`
@@ -93,6 +96,7 @@ var pluginCapKindFields = map[string][]string{
 	"log-store":             {"i18n_ns", "label_key", "routes", "filters"},
 	"kubernetes-apply":      {"routes"},
 	"stack-import":          {"subject_type", "i18n_ns", "label_key", "routes"},
+	"encrypted-columns":     {"table", "columns"},
 }
 
 // pluginCapKindOptional names the fields a kind may carry without needing them, copied
@@ -104,6 +108,7 @@ var pluginCapKindOptional = map[string][]string{
 	"workflow-node-alias": {"node", "channel_type"},
 	"maintenance-drain":   {"i18n_ns"},
 	"agent-rpc":           {"observe"},
+	"encrypted-columns":   {"keys"},
 }
 
 var (
@@ -152,6 +157,8 @@ func (c pluginCapDecl) discriminator() string {
 		return c.SubjectType
 	case "service-link-source":
 		return c.Path
+	case "encrypted-columns":
+		return c.Table
 	}
 	return ""
 }
@@ -180,6 +187,7 @@ func (c pluginCapDecl) fieldSet() []string {
 		{"icon", c.Icon != ""}, {"env_scoped", c.EnvScoped}, {"running_field", c.RunningField != ""},
 		{"running_values", len(c.RunningValues) > 0}, {"link", c.Link != ""},
 		{"filters", len(c.Filters) > 0},
+		{"table", c.Table != ""}, {"keys", len(c.Keys) > 0}, {"columns", len(c.Columns) > 0},
 	} {
 		if f.set {
 			out = append(out, f.name)
@@ -284,6 +292,8 @@ func validateCapDecl(slug string, m pluginManifest, c pluginCapDecl) error {
 		return validateCapKubernetesApply(m, c)
 	case "stack-import":
 		return validateCapStackImport(m, c)
+	case "encrypted-columns":
+		return validateCapEncryptedColumns(m, c)
 	}
 	return nil
 }

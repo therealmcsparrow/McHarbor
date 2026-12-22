@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 	"sync"
 
 	dockerclient "github.com/moby/moby/client"
@@ -127,8 +126,6 @@ func (s *Service) Stats(ctx context.Context, envID string) (*Stats, error) {
 		stats.Networks = len(nets.Items)
 	}
 
-	stats.Stacks = s.stackCount(ctx, envID)
-
 	// Load recent host metrics for charts
 	history := s.getMetricHistory(ctx, envID)
 	if len(history.cpu) > 0 {
@@ -227,30 +224,24 @@ func reverseTimeValues(s []TimeValue) {
 
 // Metrics returns historical host metrics from the DB.
 // getContainerStats retrieves container counts broken down by state.
-// stackCount returns how many stacks belong to an environment.
-//
-// Scoped, unlike the query this replaced: every other figure on this endpoint
-// comes from the selected environment's Docker daemon, so an unscoped count
-// made the dashboard and the sidebar disagree with the Stacks page itself.
-// A row with no environment_id is a discovered stack that was never attached
-// to one, and it is visible from every environment, so it counts in each.
-//
-// Returns zero on failure rather than an error: a dashboard that renders with
-// one figure missing is better than one that refuses to render.
-func (s *Service) stackCount(ctx context.Context, envID string) int {
-	query := "SELECT COUNT(*) FROM stacks"
-	args := []any{}
-	if envID != "" {
-		query += " WHERE environment_id = ? OR environment_id IS NULL"
-		args = append(args, envID)
+// stackNames returns the names of every recorded stack by environment id. The empty key holds the
+// discovered stacks no environment claims, which the Stacks page lists in each environment.
+func (s *Service) stackNames(ctx context.Context) (map[string][]string, error) {
+	// No LIMIT: a count over a truncated list would be silently wrong; the rows are two short columns.
+	rows, err := s.db.QueryContext(ctx, `SELECT name, COALESCE(environment_id, '') FROM stacks`)
+	if err != nil {
+		return nil, fmt.Errorf("listing stacks: %w", err)
 	}
-
-	var count int
-	if err := s.db.QueryRowContext(ctx, query, args...).Scan(&count); err != nil {
-		slog.Warn("dashboard: counting stacks failed", "env", envID, "error", err)
-		return 0
+	defer func() { db.CloseRows(rows) }()
+	out := map[string][]string{}
+	for rows.Next() {
+		var name, env string
+		if err := rows.Scan(&name, &env); err != nil {
+			return nil, fmt.Errorf("scanning stack: %w", err)
+		}
+		out[env] = append(out[env], name)
 	}
-	return count
+	return out, rows.Err()
 }
 
 func (s *Service) getContainerStats(ctx context.Context, cli *dockerclient.Client) (ContainerStats, error) {
@@ -284,18 +275,13 @@ func (s *Service) getContainerStats(ctx context.Context, cli *dockerclient.Clien
 //
 // Only envIDs the caller may read are passed in; an environment that cannot be
 // reached is counted in Unreachable rather than failing the whole response.
-func (s *Service) Summary(ctx context.Context, envIDs []string, wantContainers, wantStacks bool) Summary {
-	out := Summary{Environments: len(envIDs)}
+func (s *Service) Summary(ctx context.Context, envIDs []string, wantContainers bool, stacks *int) Summary {
+	out := Summary{Environments: len(envIDs), Stacks: stacks}
 
 	if wantContainers {
 		containers, unreachable := s.containerTotal(ctx, envIDs)
 		out.Containers = &containers
 		out.Unreachable = unreachable
-	}
-
-	if wantStacks {
-		stacks := s.stackTotal(ctx, envIDs)
-		out.Stacks = &stacks
 	}
 
 	return out
@@ -346,28 +332,6 @@ func (s *Service) containerTotal(ctx context.Context, envIDs []string) (int, int
 
 	wg.Wait()
 	return total, unreachable
-}
-
-// stackTotal counts stacks across envIDs, including the rows no environment
-// claims, which predate the column and would otherwise vanish from the total.
-func (s *Service) stackTotal(ctx context.Context, envIDs []string) int {
-	if len(envIDs) == 0 {
-		return 0
-	}
-
-	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(envIDs)), ",")
-	args := make([]any, 0, len(envIDs))
-	for _, id := range envIDs {
-		args = append(args, id)
-	}
-
-	var count int
-	query := "SELECT COUNT(*) FROM stacks WHERE environment_id IN (" + placeholders + ") OR environment_id IS NULL"
-	if err := s.db.QueryRowContext(ctx, query, args...).Scan(&count); err != nil {
-		slog.Warn("dashboard: counting stacks failed", "error", err)
-		return 0
-	}
-	return count
 }
 
 // EnvironmentIDs returns every environment id, oldest first, for the caller to

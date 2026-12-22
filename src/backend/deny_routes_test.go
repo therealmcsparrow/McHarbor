@@ -23,6 +23,7 @@ import (
 // denyEnv is the environment the rows act in: a socket environment whose socket does not exist,
 // so nothing waits on a daemon, and whose path is the marker the connection-details row looks for.
 const (
+	denyAgentEnv   = "env-deny-agent"
 	denyEnv        = "env-deny-routes"
 	denySocketPath = "/nonexistent/deny-routes-marker.sock"
 )
@@ -71,6 +72,10 @@ var denyRoutes = []denyRoute{
 		path: "/api/stacks/denyweb/env-vars?env=" + denyEnv + "&reveal=true", refused: forbidden},
 	{module: "stacks (list)", deny: []string{"stacks.view@stack:denyweb"}, method: http.MethodGet,
 		path: "/api/stacks?env=" + denyEnv, refused: lacks(`"denyweb"`)},
+	{module: "agents (list)", deny: []string{"environments.view"}, method: http.MethodGet,
+		path: "/api/agents", refused: lacks(denyAgentEnv)},
+	{module: "docker info", deny: []string{"environments.view", "containers.view"}, method: http.MethodGet,
+		path: "/api/docker/info?env=" + denyEnv, refused: forbidden},
 	{module: "registry (vault link)", deny: []string{"secrets.use"}, method: http.MethodPost,
 		path: "/api/registries", body: func(f *denyFixture) string {
 			return `{"name":"deny-registry","url":"registry.deny.test","username":"u","passwordSecretId":"` + f.secretID + `"}`
@@ -132,6 +137,7 @@ func bootDenyFixture(t *testing.T) *denyFixture {
 		`INSERT INTO roles (id, name, permissions) VALUES ('deny-all', 'deny-all', '["*"]')`,
 		`INSERT INTO user_roles (id, user_id, role_id, environment_id) VALUES ('deny-ur', 'deny-op', 'deny-all', NULL)`,
 		`INSERT INTO environments (id, name, connection_type, socket_path) VALUES ('`+denyEnv+`', 'deny routes', 'socket', '`+denySocketPath+`')`,
+		`INSERT INTO environments (id, name, connection_type) VALUES ('`+denyAgentEnv+`', 'deny agent', 'agent')`,
 		`INSERT INTO maintenance_state (environment_id, reason) VALUES ('`+denyEnv+`', 'deny routes')`,
 		`INSERT INTO workflows (id, name, created_at, updated_at) VALUES ('deny-wf', 'deny wf', '2026-12-20T00:00:00Z', '2026-12-20T00:00:00Z')`,
 		`INSERT INTO approval_requests (id, category, requester_id, method, path, expires_at)
@@ -207,12 +213,19 @@ func (f *denyFixture) addDeny(i int, spec string) {
 // for each module that decides on a user's request with a deny-aware helper, a representative
 // route of the fully booted host is called by a user who holds every key, once with a per-user
 // deny on the key the module checks (refused) and once without it (not refused). The deny row
-// runs first, so a route that changes state is refused before the allowed call changes it.
+// runs first, so a route that changes state is refused before the allowed call changes it. The
+// route-level phases in deny_sweep_test.go run on the same boot, which the process allows once.
 func TestModuleChecksHonourPerUserDenies(t *testing.T) {
 	if testing.Short() {
 		t.Skip("boots the whole host")
 	}
 	f := bootDenyFixture(t)
+	t.Run("representative module checks", func(t *testing.T) { runModuleRows(t, f) })
+	runDenySweeps(t, f)
+}
+
+// runModuleRows runs each denyRoutes row against the booted host.
+func runModuleRows(t *testing.T, f *denyFixture) {
 	for _, row := range denyRoutes {
 		t.Run(row.module, func(t *testing.T) {
 			body := ""
@@ -223,10 +236,18 @@ func TestModuleChecksHonourPerUserDenies(t *testing.T) {
 				f.addDeny(i, spec)
 			}
 			code, got := f.call(row.method, row.path, body)
-			f.exec(`DELETE FROM user_permissions WHERE user_id = 'deny-op'`)
 			if !row.refused(code, got) {
 				t.Errorf("%s %s with a deny on %v was not refused: %d %s", row.method, row.path, row.deny, code, got)
 			}
+			// F16: an open break-glass session sets the same deny aside, in the handler and service
+			// checks as it does in the gates; the call that follows runs before the deny returns.
+			f.openBreakGlass()
+			code, got = f.call(row.method, row.path, body)
+			if row.refused(code, got) {
+				t.Errorf("%s %s with a deny on %v under break-glass was still refused: %d %s", row.method, row.path, row.deny, code, got)
+			}
+			f.closeBreakGlass()
+			f.exec(`DELETE FROM user_permissions WHERE user_id = 'deny-op'`)
 			code, got = f.call(row.method, row.path, body)
 			if row.refused(code, got) {
 				t.Errorf("%s %s without a deny was refused too, so the row proves nothing: %d %s", row.method, row.path, code, got)

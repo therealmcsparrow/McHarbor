@@ -1,7 +1,7 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -15,7 +15,6 @@ const puts = vi.fn();
 const reads = vi.fn();
 let stored: Record<string, boolean>;
 let state: Record<string, unknown>;
-let updateSettings: Record<string, unknown>;
 
 beforeEach(() => {
   puts.mockReset();
@@ -24,11 +23,8 @@ beforeEach(() => {
     mcharborPrereleases: false,
     agentPrereleases: false,
     pluginPrereleases: false,
-    mcharborAutoPrereleases: false,
-    agentAutoPrereleases: false,
   };
   state = { currentVersion: '2026.11.01', latestVersion: '2026.11.01', updateAvailable: false, intervalHours: 6 };
-  updateSettings = { enabled: true, autoInstall: true, autoUpdateAgents: true, agentExcludedEnvIds: [] };
   grantPermissions(['updates.view', 'updates.manage']);
   server.use(
     http.get('*/api/updates/channels', () => {
@@ -42,7 +38,6 @@ beforeEach(() => {
       return HttpResponse.json({ success: true, data: stored });
     }),
     http.get('*/api/updates/state', () => HttpResponse.json({ success: true, data: state })),
-    http.get('*/api/updates/settings', () => HttpResponse.json({ success: true, data: updateSettings })),
   );
 });
 
@@ -96,35 +91,14 @@ describe('PrereleaseChannelsCard', () => {
     expect(reads).not.toHaveBeenCalled();
   });
 
-  it('locks the automatic row until both switches it depends on are on, and says so', async () => {
-    updateSettings = { ...updateSettings, autoInstall: false };
-    stored.mcharborPrereleases = true;
-    const user = userEvent.setup();
-    renderCard('mcharbor');
-    const auto = await ready('Also install prereleases automatically');
-    await waitFor(() => expect(auto).toHaveAttribute('aria-disabled', 'true'));
-    expect(auto).toHaveAccessibleDescription(/Needs Include prereleases and Install automatically\./);
-    await user.click(auto);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(puts).not.toHaveBeenCalled();
-  });
-
-  it('asks before turning the automatic option on, and sends nothing on Cancel', async () => {
-    stored.mcharborPrereleases = true;
-    const user = userEvent.setup();
-    renderCard('mcharbor');
-    const auto = await ready('Also install prereleases automatically');
-    await waitFor(() => expect(auto).not.toHaveAttribute('aria-disabled', 'true'));
-    await user.click(auto);
-    const dialog = await screen.findByRole('dialog', { name: 'Install prereleases automatically?' });
-    expect(puts).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(puts).not.toHaveBeenCalled();
-    await user.click(auto);
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Turn on' }));
-    await waitFor(() => expect(puts).toHaveBeenCalledTimes(1));
-    expect(puts).toHaveBeenCalledWith({ mcharborAutoPrereleases: true });
-  });
+  it.each(['mcharbor', 'agents'] as const)(
+    'says %s prereleases are for testing only and offers no automatic install',
+    async (scope) => {
+      renderCard(scope);
+      expect(await screen.findByText(/For testing only, not for production use\./)).toBeInTheDocument();
+      expect(await screen.findAllByRole('switch')).toHaveLength(1);
+    },
+  );
 
   it('leaves the McHarbor running text to the status region and the update card', async () => {
     state = { ...state, currentVersion: '2026.11.02-rc.1' };
@@ -136,8 +110,8 @@ describe('PrereleaseChannelsCard', () => {
   it('says in text that a prerelease agent target is running while agent prereleases are off', async () => {
     state = { ...state, latestAgentVersion: '2026.11.02-rc.1' };
     renderCard('agents');
-    const status = await screen.findByRole('status');
-    expect(status).toHaveTextContent('Target: 2026.11.02-rc.1 (Prerelease). Prerelease offers are off');
+    const status = await screen.findByText(/^Target: 2026\.11\.02-rc\.1 \(Prerelease\)\. Prerelease offers are off/);
+    expect(status).toHaveRole('status');
     expect(status).not.toHaveTextContent('downgrade');
   });
 

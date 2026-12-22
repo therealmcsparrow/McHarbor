@@ -2252,35 +2252,23 @@
     "warningBody": "Das Stoppen, Deaktivieren oder Umkonfigurieren eines Dienstes wirkt hier auf den Rechner, auf dem McHarbor läuft. Die eigenen Units von McHarbor und seine Container-Runtime können neu gestartet, aber nicht gestoppt oder deaktiviert werden."
   },
   "prerelease": {
-    "subtitle": "Testversionen, die noch nicht final sind. Alle Schalter sind standardmäßig aus.",
+    "subtitle": "Nur zum Testen, nicht für den Produktivbetrieb. Standardmäßig aus, und keine installiert sich selbst: Ein Administrator startet jede Installation.",
     "needsView": "{{key}} ist nötig, um diese Einstellungen zu sehen.",
     "needs": "{{key}} ist nötig.",
     "loadFailed": "Die Einstellungen für Vorabversionen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "viewChanges": "Änderungen anzeigen",
-    "confirmAuto": {
-      "title": "Vorabversionen automatisch installieren?",
-      "confirm": "Einschalten"
-    },
     "mcharbor": {
       "title": "McHarbor-Vorabversionen",
       "label": "Vorabversionen einbeziehen",
       "hint": "Bietet McHarbor-Testversionen an, die noch nicht final sind. Sie werden nur installiert, wenn Sie sie auswählen. Danach können Sie nicht zu einer älteren McHarbor-Version zurück.",
-      "autoLabel": "Vorabversionen auch automatisch installieren",
-      "autoHint": "Gilt nur für McHarbor-Updates.",
-      "autoNeeds": "Erfordert Vorabversionen einbeziehen und Automatisch installieren.",
-      "running": "Sie nutzen {{version}} (Vorabversion). Vorabversions-Updates sind aus. Jetzt ändert sich nichts, und die nächste stabile Version, die neuer ist als diese, wird angeboten, sobald sie erscheint. Eine ältere Version kann nicht installiert werden.",
-      "confirmAuto": "Testversionen von McHarbor werden ohne Nachfrage installiert. Das gilt nur für McHarbor-Updates. Stabile Updates sind nicht betroffen. Danach können Sie nicht zu einer älteren Version zurück."
+      "running": "Sie nutzen {{version}} (Vorabversion). Vorabversions-Updates sind aus. Jetzt ändert sich nichts, und die nächste stabile Version, die neuer ist als diese, wird angeboten, sobald sie erscheint. Eine ältere Version kann nicht installiert werden."
     },
     "agents": {
       "title": "Agent-Vorabversionen",
       "label": "Agent-Vorabversionen einbeziehen",
       "hint": "Bietet Testversionen des Agents an, die noch nicht final sind. Unabhängig von der McHarbor-Einstellung.",
-      "autoLabel": "Agents auch automatisch auf Vorabversionen aktualisieren",
-      "autoHint": "Gilt nur für Agent-Updates.",
-      "autoNeeds": "Erfordert Agent-Vorabversionen einbeziehen und Agents automatisch aktualisieren.",
-      "running": "Ziel: {{version}} (Vorabversion). Vorabversionen werden nicht angeboten; die nächste stabile Version wird angeboten.",
-      "confirmAuto": "Testversionen des Agents werden ohne Nachfrage installiert. Das gilt nur für Agent-Updates. Stabile Updates sind nicht betroffen. Angeheftete und ausgeschlossene Agents werden übersprungen."
+      "running": "Ziel: {{version}} (Vorabversion). Vorabversionen werden nicht angeboten; die nächste stabile Version wird angeboten."
     },
     "return": {
       "title": "{{name}} auf stabil zurücksetzen?",

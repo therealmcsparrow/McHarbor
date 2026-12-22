@@ -2252,35 +2252,23 @@
     "warningBody": "Parar, desativar ou reconfigurar um serviço aqui atua na máquina em que o McHarbor roda. As unidades do próprio McHarbor e o runtime de contêineres podem ser reiniciados, mas não parados nem desativados."
   },
   "prerelease": {
-    "subtitle": "Versões de teste que ainda não são finais. Todos os interruptores vêm desligados por padrão.",
+    "subtitle": "Apenas para testes, não para produção. Desligadas por padrão, e nenhuma se instala sozinha: um administrador inicia cada instalação.",
     "needsView": "É necessário {{key}} para ver estas configurações.",
     "needs": "É necessário {{key}}.",
     "loadFailed": "Não foi possível carregar as configurações de pré-lançamentos.",
     "retry": "Tentar novamente",
     "viewChanges": "Ver alterações",
-    "confirmAuto": {
-      "title": "Instalar pré-lançamentos automaticamente?",
-      "confirm": "Ativar"
-    },
     "mcharbor": {
       "title": "Pré-lançamentos do McHarbor",
       "label": "Incluir pré-lançamentos",
       "hint": "Oferece versões de teste do McHarbor que ainda não são finais. Elas só são instaladas quando você as escolhe. Depois, não será possível voltar a uma versão anterior do McHarbor.",
-      "autoLabel": "Instalar também pré-lançamentos automaticamente",
-      "autoHint": "Vale apenas para atualizações do McHarbor.",
-      "autoNeeds": "Requer Incluir pré-lançamentos e Instalar automaticamente.",
-      "running": "Você está executando {{version}} (pré-lançamento). As atualizações de pré-lançamentos estão desligadas. Nada muda agora, e a próxima versão estável mais nova que esta será oferecida quando for publicada. Nenhuma versão mais antiga pode ser instalada.",
-      "confirmAuto": "As versões de teste do McHarbor serão instaladas sem perguntar. Vale apenas para atualizações do McHarbor. As atualizações estáveis não são afetadas. Depois, não será possível voltar a uma versão anterior."
+      "running": "Você está executando {{version}} (pré-lançamento). As atualizações de pré-lançamentos estão desligadas. Nada muda agora, e a próxima versão estável mais nova que esta será oferecida quando for publicada. Nenhuma versão mais antiga pode ser instalada."
     },
     "agents": {
       "title": "Pré-lançamentos de agentes",
       "label": "Incluir pré-lançamentos de agentes",
       "hint": "Oferece versões de teste do agente que ainda não são finais. Independente da configuração do McHarbor.",
-      "autoLabel": "Atualizar também os agentes para pré-lançamentos automaticamente",
-      "autoHint": "Vale apenas para atualizações de agentes.",
-      "autoNeeds": "Requer Incluir pré-lançamentos de agentes e Atualizar agentes automaticamente.",
-      "running": "Alvo: {{version}} (pré-lançamento). As ofertas de pré-lançamento estão desligadas; a próxima versão estável será oferecida.",
-      "confirmAuto": "As versões de teste do agente serão instaladas sem perguntar. Vale apenas para atualizações de agentes. As atualizações estáveis não são afetadas. Agentes fixados e excluídos são ignorados."
+      "running": "Alvo: {{version}} (pré-lançamento). As ofertas de pré-lançamento estão desligadas; a próxima versão estável será oferecida."
     },
     "return": {
       "title": "Voltar {{name}} para a versão estável?",

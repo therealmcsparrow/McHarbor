@@ -138,7 +138,6 @@ const (
 	selfUpdateHTTPTimeout    = 10 * time.Second
 	defaultReleasesListURL   = "https://api.github.com/repos/therealmcsparrow/mcharbor/releases?per_page=30"
 	maxReleaseBody           = 4 << 20
-	pinnedImageRefusal       = "the running image is pinned by digest and cannot move to a prerelease; use a tag or update manually"
 )
 
 // ErrSelfUpdateDisabled indicates the operator has disabled the
@@ -498,33 +497,14 @@ func (c *SelfUpdateChecker) AutoInstall(ctx context.Context, settings SelfUpdate
 	if !releaseNewer(running, runningBuild, latest, state.LatestBuild) {
 		return false
 	}
-	channels, err := updatechannel.Load(ctx, c.db)
-	if err != nil {
-		c.logger.Warn("self-update: update channels unreadable, install skipped", "error", err)
-		return false
-	}
-	if !channels.AutoInstalls(updatechannel.PathMcHarbor, settings.AutoInstall, latest) {
+	if !updatechannel.AutoInstalls(settings.AutoInstall, latest) {
 		return false
 	}
 
 	// A native install has no image; the applier reads the version itself.
 	target := latest
 	if c.currentImg != nil {
-		img := c.currentImg(ctx)
-		if versionorder.IsPrerelease(latest) {
-			pinned, err := updatechannel.PrereleaseImage(img, latest)
-			if err != nil {
-				state.AutoInstallVersion = label
-				state.AutoInstallAt = time.Now().UTC().Format(time.RFC3339)
-				state.AutoInstallError = pinnedImageRefusal
-				c.persistAndCache(ctx, state)
-				c.logger.Warn("self-update: prerelease install refused", "version", label, "error", err)
-				return false
-			}
-			target = pinned
-		} else {
-			target = imageForVersion(img, latest)
-		}
+		target = imageForVersion(c.currentImg(ctx), latest)
 	}
 
 	state.AutoInstallVersion = label
@@ -560,23 +540,13 @@ func (c *SelfUpdateChecker) UpdateAgents(ctx context.Context, force bool, exclud
 }
 
 // sweepAgentsAuto is the scheduler's agent sweep: it runs only with automatic
-// agent updates on, and moves an agent to a prerelease only when the agents
-// switch and its auto-install option allow it. An unreadable setting fails
-// closed to stable-only. ran is false when nothing was attempted.
+// agent updates on, and never moves an agent to a prerelease. ran is false
+// when nothing was attempted.
 func (c *SelfUpdateChecker) sweepAgentsAuto(ctx context.Context, settings SelfUpdateSettings) (summary AgentUpdateSummary, ran bool) {
 	if !settings.AutoUpdateAgents || c.agentUpdate == nil {
 		return AgentUpdateSummary{Results: []AgentUpdateResult{}}, false
 	}
-	channels, err := updatechannel.Load(ctx, c.db)
-	if err != nil {
-		c.logger.Warn("self-update: reading update channels for the agent sweep", "error", err)
-	}
-	allow := func(version string) bool {
-		if err != nil {
-			return !versionorder.IsPrerelease(version)
-		}
-		return channels.AutoInstalls(updatechannel.PathAgents, true, version)
-	}
+	allow := func(version string) bool { return updatechannel.AutoInstalls(true, version) }
 	agentCtx, cancel := context.WithTimeout(ctx, agentUpdateAckTimeout+time.Minute)
 	defer cancel()
 	return c.updateAgents(agentCtx, false, settings.AgentExcludedEnvIDs, allow), true

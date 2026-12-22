@@ -617,6 +617,7 @@ jobs:
           if [[ -z "$notes" ]]; then
             notes="Prerelease ${VERSION}"
           fi
+          notes="**For testing only, not for production use.**"$'\n\n'"$notes"
           gh release create "v${VERSION}" "$RUNNER_TEMP/BUILD" dist/packages/* \
             --title "Prerelease ${VERSION}" \
             --notes "$notes" \

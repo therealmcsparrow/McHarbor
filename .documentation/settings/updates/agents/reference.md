@@ -6,7 +6,6 @@
 | **Target agent version** | derived | The version this McHarbor expects, or a statement that it is not known yet |
 | **Exceptions** | none | "Agents selected here are skipped by automatic **and** manual agent update sweeps". A pinned agent is listed once here and cannot be edited |
 | **Include agent prereleases** | Off | Offers agent test builds that are not final; independent of the McHarbor setting. Saved with `PUT /api/updates/channels` |
-| **Also update agents to prereleases automatically** | Off | Needs **Include agent prereleases** and **Update remote agents automatically**. Pinned and excluded agents are skipped |
 | **Check for new agent releases** | On | Runs the release check on **Check schedule** |
 | **Check schedule** | `0 5 * * *` | When McHarbor asks its sources which agent version and build is newest; **Next check** is shown under it. A failed check runs again after 15 minutes, and at start-up when the last one failed |
 | **When a new release is found** | Notify only | Notify only · Download it · Download it and make it the target |

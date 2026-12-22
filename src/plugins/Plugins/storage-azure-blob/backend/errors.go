@@ -69,6 +69,12 @@ func classifyRaw(c azureConfig, err error) error {
 		return fmt.Errorf("%w: Azure refuses to send an Entra ID token over http; use an https endpoint", errEntraTLS)
 	}
 
+	if c.auth == authManagedIdentity || c.auth == authWorkloadIdentity {
+		if e := classifyIdentity(c, err); e != nil {
+			return e
+		}
+	}
+
 	var authErr *azidentity.AuthenticationFailedError
 	if errors.As(err, &authErr) {
 		detail := ""
@@ -83,6 +89,34 @@ func classifyRaw(c azureConfig, err error) error {
 		return classifyResponse(c, re)
 	}
 	return fmt.Errorf("%w: cannot reach %s: %s; check the endpoint, DNS and any firewall between McHarbor and Azure", errNetwork, host, rootCause(err))
+}
+
+// classifyIdentity maps a managed or workload identity failure to an operator message. It
+// returns nil for an error that is not a token failure, so the blob classification still runs.
+// The SDK text is never copied: it can quote the identity endpoint's response body.
+func classifyIdentity(c azureConfig, err error) error {
+	var authErr *azidentity.AuthenticationFailedError
+	msg := err.Error()
+	failed := errors.As(err, &authErr)
+	managed := c.auth == authManagedIdentity
+	switch {
+	case managed && (strings.Contains(msg, "ManagedIdentityCredential") || failed):
+		which := "the system-assigned identity"
+		if c.clientID != "" {
+			which = "the user-assigned identity " + c.clientID
+		}
+		return fmt.Errorf("%w: no token for %s%s; McHarbor must run on an Azure VM, App Service, Container Apps or Arc host that has the identity assigned", errAuth, which, aadsDetail(msg))
+	case !managed && (strings.Contains(msg, "WorkloadIdentityCredential") || failed):
+		return fmt.Errorf("%w: Microsoft Entra ID rejected the federated token%s; check that the service account is federated with client %s and the token file is current", errAuth, aadsDetail(msg), c.clientID)
+	}
+	return nil
+}
+
+func aadsDetail(msg string) string {
+	if code := aadsRe.FindString(msg); code != "" {
+		return " (" + code + ")"
+	}
+	return ""
 }
 
 func classifyResponse(c azureConfig, re *azcore.ResponseError) error {
@@ -116,6 +150,10 @@ func credentialHint(auth string) string {
 		return "that the SAS token is current and signed for this account"
 	case authEntraID:
 		return "the Entra ID service principal"
+	case authManagedIdentity:
+		return "that the managed identity is assigned to this host"
+	case authWorkloadIdentity:
+		return "the workload identity federation"
 	}
 	return "that the account key is the current key"
 }
@@ -175,6 +213,13 @@ type redacted struct {
 func (r *redacted) Error() string { return r.msg }
 func (r *redacted) Unwrap() error { return r.err }
 
+// bearerRe and jwtRe catch an access token or federated assertion that an identity error or a
+// response dump might quote, whatever credential it belongs to.
+var (
+	bearerRe = regexp.MustCompile(`(?i)bearer\s+[A-Za-z0-9._~+/=-]+`)
+	jwtRe    = regexp.MustCompile(`eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*`)
+)
+
 // sasParamRe matches a SAS query parameter and its value, whether the "=" and
 // the delimiter before it are raw or percent-encoded.
 var sasParamRe = regexp.MustCompile(`(?i)(^|[?&\s"'(;,]|%3F|%26)(sig|se|sv|sp|spr|srt|ss|st|sr|skoid|sktid|skt|ske|sks|skv|sip|si|sdd|saoid|suoid|scid|ses|rscc|rscd|rsce|rscl|rsct)(=|%3D)[^&\s"'<>)]*`)
@@ -184,7 +229,7 @@ var sasParamRe = regexp.MustCompile(`(?i)(^|[?&\s"'(;,]|%3F|%26)(sig|se|sv|sp|sp
 // parameter that appears in a URL inside s. The SDK re-encodes and reorders a
 // query, so matching the stored token string alone is not enough.
 func (c azureConfig) redact(s string) string {
-	vals := []string{c.accountKey, c.clientSecret, c.sasToken}
+	vals := append([]string{c.accountKey, c.clientSecret, c.sasToken}, c.extraSecrets...)
 	if c.sasToken != "" {
 		if q, err := url.ParseQuery(c.sasToken); err == nil {
 			for _, v := range q {
@@ -200,5 +245,7 @@ func (c azureConfig) redact(s string) string {
 			s = strings.ReplaceAll(s, form, "[redacted]")
 		}
 	}
+	s = bearerRe.ReplaceAllString(s, "Bearer [redacted]")
+	s = jwtRe.ReplaceAllString(s, "[redacted]")
 	return sasParamRe.ReplaceAllString(s, "${1}${2}${3}[redacted]")
 }

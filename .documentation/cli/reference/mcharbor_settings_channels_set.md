@@ -6,7 +6,7 @@ Turn prerelease switches on or off; switches you do not name stay as they are
 
 Only the flags you pass are sent, so a script cannot overwrite a switch it never
 mentions. Pass a value with =, for example --agent-prereleases=false.
-Turning an automatic option on is disruptive and asks unless --yes. You cannot go back to an older version afterwards.
+You cannot go back to an older version afterwards.
 
 ```
 mcharbor settings channels set [flags]
@@ -16,18 +16,16 @@ mcharbor settings channels set [flags]
 
 ```
   mcharbor settings channels set --mcharbor-prereleases=true
-  mcharbor settings channels set --agent-prereleases=false --agent-auto-prereleases=false --yes
+  mcharbor settings channels set --agent-prereleases=false
 ```
 
 ### Options
 
 ```
-      --agent-auto-prereleases[=true|false]      also update agents to prereleases automatically (needs agent-prereleases and agent auto-update)
-      --agent-prereleases[=true|false]           offer agent prereleases as update targets
-  -h, --help[=true|false]                        help for set
-      --mcharbor-auto-prereleases[=true|false]   also install McHarbor prereleases automatically (needs mcharbor-prereleases and automatic updates)
-      --mcharbor-prereleases[=true|false]        offer McHarbor prereleases as updates
-      --plugin-prereleases[=true|false]          offer plugin prereleases for every plugin
+      --agent-prereleases[=true|false]      offer agent prereleases as update targets
+  -h, --help[=true|false]                   help for set
+      --mcharbor-prereleases[=true|false]   offer McHarbor prereleases as updates
+      --plugin-prereleases[=true|false]     offer plugin prereleases for every plugin
 ```
 
 ### Options inherited from parent commands

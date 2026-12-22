@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       revision:
-        description: The N of the 2.10.2-waf.N tag; a new number for every rebuild, never a reused one
+        description: The N of the 2.11.9-waf.N tag; a new number for every rebuild, never a reused one
         required: true
         type: string
 
@@ -18,10 +18,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CADDY_VERSION: 2.10.2
-  XCADDY_VERSION: v0.4.5
-  CORAZA_CADDY_VERSION: v2.1.0
-  CORERULESET_VERSION: v4.14.0
+  CADDY_VERSION: 2.11.9
+  XCADDY_VERSION: v0.4.7
+  CORAZA_CADDY_VERSION: v2.7.1
+  CORERULESET_VERSION: v4.31.0
   PLATFORMS: linux/amd64,linux/arm64,linux/arm/v7
   TRIVY_IMAGE: aquasec/trivy@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
 
@@ -130,7 +130,7 @@ jobs:
           info="$(docker run --rm --platform linux/amd64 "$REF" caddy build-info)"
           grep -q "github.com/caddyserver/caddy/v2[[:space:]]*v${CADDY_VERSION}" <<< "$info" || { echo "::error::Caddy is not v${CADDY_VERSION}"; exit 1; }
           grep -q "github.com/corazawaf/coraza-caddy/v2[[:space:]]*${CORAZA_CADDY_VERSION}" <<< "$info" || { echo "::error::coraza-caddy is not ${CORAZA_CADDY_VERSION}"; exit 1; }
-          grep -q "github.com/corazawaf/coraza-coreruleset/v4[[:space:]]*${CORERULESET_VERSION}" <<< "$info" || { echo "::error::coraza-coreruleset is not ${CORERULESET_VERSION}"; exit 1; }
+          grep -q "github.com/corazawaf/coraza-coreruleset/crs/v4[[:space:]]*${CORERULESET_VERSION}" <<< "$info" || { echo "::error::coraza-coreruleset is not ${CORERULESET_VERSION}"; exit 1; }
           echo "$info" > build-info.txt
 
       - name: Validate the configurations the plugin renders

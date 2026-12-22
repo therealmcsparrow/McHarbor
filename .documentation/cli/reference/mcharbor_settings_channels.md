@@ -4,8 +4,8 @@ Prerelease switches for McHarbor, agents and plugins
 
 ### Synopsis
 
-A prerelease is a test build that is not final. Every switch is off until an
-operator turns it on, and a stable release is always offered either way.
+A prerelease is for testing only. Every switch is off until an operator turns
+it on, and a prerelease never installs by itself: an admin starts each one.
 
 ```
 mcharbor settings channels [flags]
