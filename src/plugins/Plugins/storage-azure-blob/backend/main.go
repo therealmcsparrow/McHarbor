@@ -6,7 +6,8 @@
 // location type, "azure_blob".
 //
 // Sign-in is chosen per destination with cfg["auth_method"]: an account key, a
-// SAS token, or a Microsoft Entra ID service principal. There is no quota
+// SAS token, a Microsoft Entra ID service principal, a managed identity of the
+// Azure resource McHarbor runs on, or an AKS workload identity. There is no quota
 // reporter because an Azure storage account has no quota to show.
 package main
 
@@ -89,7 +90,7 @@ func azureConfigSchema() []plugin.ConfigFieldDecl {
 		}
 	}
 	auth := f(cfgAuthMethod, "string", "Authentication method",
-		"account_key, sas_token or entra_id (service principal).", "", true)
+		"account_key, sas_token, entra_id (service principal), managed_identity or workload_identity.", "", true)
 	auth.Default = authAccountKey
 	return []plugin.ConfigFieldDecl{
 		f(cfgAccountName, "string", "Storage account", "Name of the storage account (3-24 lowercase letters and digits).", "mystorageaccount", true),
@@ -98,8 +99,8 @@ func azureConfigSchema() []plugin.ConfigFieldDecl {
 		auth,
 		f(cfgAccountKey, "secret", "Account key", "Base64 key from the account's Access keys page. Used with the account key method.", "", false),
 		f(cfgSASToken, "secret", "SAS token", "Shared access signature query string with read, write, delete and list rights on the container.", "", false),
-		f(cfgTenantID, "string", "Tenant ID", "Microsoft Entra directory (tenant) id. Used with the Entra ID method.", "", false),
-		f(cfgClientID, "string", "Client ID", "Application (client) id of the service principal.", "", false),
+		f(cfgTenantID, "string", "Tenant ID", "Microsoft Entra directory (tenant) id. Used with the Entra ID method; with workload_identity it defaults to AZURE_TENANT_ID.", "", false),
+		f(cfgClientID, "string", "Client ID", "Application (client) id of the service principal. With managed_identity, the client id of a user-assigned identity; empty selects the system-assigned one. With workload_identity, defaults to AZURE_CLIENT_ID.", "", false),
 		f(cfgClientSecret, "secret", "Client secret", "Client secret of the service principal. It needs the Storage Blob Data Contributor role on the container.", "", false),
 		f(cfgEndpoint, "string", "Endpoint override", "Optional blob service URL for sovereign clouds, private endpoints or Azurite.", "https://acct.blob.core.usgovcloudapi.net", false),
 		f(cfgAuthorityHost, "string", "Entra authority host", "Optional sign-in authority for sovereign clouds, for example https://login.microsoftonline.us/.", "", false),

@@ -17,6 +17,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/db"
 	"github.com/therealmcsparrow/mcharbor/core/dbconfig"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
+	"github.com/therealmcsparrow/mcharbor/core/plugincaps"
 )
 
 // EnvPreviousKey names the master key an instance ran with before ENCRYPTION_KEY was changed; it is
@@ -259,7 +260,7 @@ func (m *MasterStatus) firstPreviousV1Column(ctx context.Context) (string, error
 	if err != nil {
 		return "", err
 	}
-	disc, err := DiscoverPluginRules(ctx, m.db, driver, Registry())
+	disc, err := DiscoverPluginRules(ctx, m.db, driver, Registry(), plugincaps.Default.EncryptedColumns())
 	if err != nil {
 		return "", err
 	}

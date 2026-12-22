@@ -34,16 +34,6 @@ CREATE TABLE IF NOT EXISTS leak_scan_sources (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_leak_scan_sources_kind_env ON leak_scan_sources (kind, COALESCE(environment_id, ''));
 CREATE INDEX IF NOT EXISTS idx_leak_scan_sources_env ON leak_scan_sources (environment_id);
 
-CREATE TABLE IF NOT EXISTS leak_scan_cursors (
-    id           TEXT PRIMARY KEY,
-    kind         VARCHAR(32) NOT NULL,
-    resource_key TEXT NOT NULL,
-    cursor       TEXT NOT NULL DEFAULT '',
-    created_at   TEXT NOT NULL,
-    updated_at   TEXT NOT NULL,
-    UNIQUE (kind, resource_key)
-);
-
 CREATE TABLE IF NOT EXISTS leak_scan_settings (
     id         TEXT PRIMARY KEY,
     cron       TEXT NOT NULL,

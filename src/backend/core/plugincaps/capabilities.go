@@ -100,6 +100,9 @@ const (
 	// KindStackImport names the plugin's own gated routes through which the host importer records a
 	// Swarm or Kubernetes stack read from another tool without starting it, for a later deploy.
 	KindStackImport Kind = "stack-import"
+	// KindEncryptedColumns names one of the plugin's own tables and the columns, and the JSON paths
+	// inside them, that hold values sealed with the host encryption service, so key rotation reaches them.
+	KindEncryptedColumns Kind = "encrypted-columns"
 )
 
 // Kinds lists every known kind, for validation messages and documentation.
@@ -110,7 +113,7 @@ func Kinds() []Kind {
 		KindSearchSource, KindSearchAction, KindMaintenanceDrain, KindHostnameProvider, KindServiceLinkSource,
 		KindApprovalSource, KindHookSubscriber, KindDataRootParticipant, KindAvailabilitySource, KindIngressMetrics,
 		KindSecretSource, KindIngressSleep,
-		KindLogStore, KindKubernetesApply, KindStackImport}
+		KindLogStore, KindKubernetesApply, KindStackImport, KindEncryptedColumns}
 }
 
 // Capability is one declared fact. Only the fields its Kind uses are set; Validate
@@ -168,6 +171,12 @@ type Capability struct {
 	// named route requires, so the host can gate its own route and UI on the plugin's real key.
 	RoutePermissions map[string]string `yaml:"-" json:"routePermissions,omitempty"`
 
+	// Table, Keys and Columns are an encrypted-columns declaration. Only the host's key ring reads
+	// them, so they stay out of the JSON the loader endpoint serves.
+	Table   string            `yaml:"table,omitempty" json:"-"`
+	Keys    []string          `yaml:"keys,omitempty" json:"-"`
+	Columns []EncryptedColumn `yaml:"columns,omitempty" json:"-"`
+
 	// Picker is a picker-source's target resolved from the same manifest by Parse, so a
 	// host picker reads the list descriptor without seeing the runbook engine's own fields.
 	Picker *PickerList `yaml:"-" json:"picker,omitempty"`
@@ -192,6 +201,7 @@ type manifestRoute struct {
 
 type manifestDoc struct {
 	Slug            string `yaml:"slug"`
+	TablePrefix     string `yaml:"table_prefix"`
 	AddsPermissions []struct {
 		Key string `yaml:"key"`
 	} `yaml:"adds_permissions"`
@@ -270,6 +280,8 @@ func (c Capability) discriminator() string {
 		return c.SubjectType
 	case KindServiceLinkSource:
 		return c.Path
+	case KindEncryptedColumns:
+		return c.Table
 	default:
 		return ""
 	}
@@ -320,6 +332,9 @@ func (c Capability) fieldSet() []string {
 	add("running_values", len(c.RunningValues) > 0)
 	add("link", c.Link != "")
 	add("filters", len(c.Filters) > 0)
+	add("table", c.Table != "")
+	add("keys", len(c.Keys) > 0)
+	add("columns", len(c.Columns) > 0)
 	return out
 }
 
@@ -351,6 +366,7 @@ var kindFields = map[Kind][]string{
 	KindLogStore:            {"i18n_ns", "label_key", "routes", "filters"},
 	KindKubernetesApply:     {"routes"},
 	KindStackImport:         {"subject_type", "i18n_ns", "label_key", "routes"},
+	KindEncryptedColumns:    {"table", "columns"},
 }
 
 // kindOptional names the fields a kind may carry without being required to.
@@ -361,6 +377,7 @@ var kindOptional = map[Kind][]string{
 	KindWorkflowNodeAlias: {"node", "channel_type"},
 	KindMaintenanceDrain:  {"i18n_ns"},
 	KindAgentRPC:          {"observe"},
+	KindEncryptedColumns:  {"keys"},
 }
 
 // backupRowActions fixes the keys of each map a backup-row-actions capability carries,
@@ -462,6 +479,8 @@ func validate(doc *manifestDoc, c Capability) error {
 		return validateKubernetesApply(doc, c)
 	case KindStackImport:
 		return validateStackImport(doc, c)
+	case KindEncryptedColumns:
+		return validateEncryptedColumns(doc, c)
 	}
 	return nil
 }

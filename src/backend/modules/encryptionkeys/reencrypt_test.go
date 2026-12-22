@@ -157,7 +157,7 @@ func TestPluginDiscoveryFindsWholeCellValuesOnly(t *testing.T) {
 	e.exec(`CREATE TABLE plugin_demo_nokey (label TEXT, secret TEXT)`)
 	e.exec(`CREATE TABLE notplugin_items (id TEXT PRIMARY KEY, token TEXT)`)
 
-	disc, err := DiscoverPluginRules(context.Background(), e.db, db.DriverSQLite, Registry())
+	disc, err := DiscoverPluginRules(context.Background(), e.db, db.DriverSQLite, Registry(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

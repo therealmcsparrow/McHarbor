@@ -4,7 +4,7 @@
   "author": "McSparrow <support@mcsparrow.eu>",
   "license": "Apache-2.0",
   "homepage": "https://www.mcharbor.eu/docs/plugins",
-  "description": "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token or a Microsoft Entra ID service principal. Streams large backups in blocks and supports sovereign clouds and Azurite through an endpoint override.",
+  "description": "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token, a Microsoft Entra ID service principal, a managed identity (beta) or an AKS workload identity (beta). Streams large backups in blocks and supports sovereign clouds and Azurite through an endpoint override.",
   "category": "Storage destinations",
   "icon": "IconCloud",
   "versions": [

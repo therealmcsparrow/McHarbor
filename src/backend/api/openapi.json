@@ -28205,6 +28205,7 @@
     },
     "/api/agents": {
       "get": {
+        "description": "Agent environments, each listed only when the caller holds environments.view on it.",
         "operationId": "agentListAgents",
         "responses": {
           "200": {
@@ -28249,7 +28250,8 @@
         "summary": "List agents",
         "tags": [
           "agent"
-        ]
+        ],
+        "x-mcharbor-exempt": "gated in handler: the list is filtered per environment by environments.view"
       }
     },
     "/api/agents/direct-transfer-test": {
@@ -53225,6 +53227,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -53240,6 +53245,16 @@
         "summary": "System info",
         "tags": [
           "docker_info"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "environments.view",
+              "containers.view"
+            ],
+            "match": "any",
+            "scope": "environment"
+          }
         ]
       }
     },

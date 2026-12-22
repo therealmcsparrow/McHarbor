@@ -14,6 +14,24 @@ convention carry a date only.
 
 ### Changed
 - `settings/updates/prerelease-channels/README.md`, `settings/updates/mcharbor/reference.md`, `settings/updates/agents/reference.md`, `cli/README.md` — prereleases are for testing only; the two automatic options are gone.
+## 2026-12-22 09:40 — McHarbor 2026.12.03 — Azure Blob Storage: managed identity and workload identity
+
+### Added
+- `plugins/storage/azure-blob/configuration.md` — "Granting access to an identity" (the **Storage Blob Data Contributor** role assignment in the portal and with `az`) and "Workload identity in AKS"; the `managed_identity` and `workload_identity` values of `auth_method`.
+- `plugins/storage/azure-blob/troubleshooting.md` — rows for a missing managed identity, a rejected federated token, missing `AZURE_*` variables and an http endpoint.
+
+### Changed
+- `plugins/storage/azure-blob/README.md` — five sign-in methods, how each identity method obtains and caches its token, and no longer lists managed identity as unsupported; `plugins/storage/README.md` and `plugins/catalog.md` descriptions follow.
+- `development/plugins/storage/azure-blob.md` — the two identity credentials, their cache, the 20-second bound and the identity test fakes.
+- `tenant_id` and `client_id` rows of the field table now say what each means per method.
+## 2026-12-22 03:37 — McHarbor 2026.12.03 — Encrypted plugin columns
+
+### Added
+- `development/contracts/capabilities.md` — the `encrypted-columns` capability kind: its fields, validation (own table prefix, plain identifiers, JSON path grammar and limits), how the key ring sweeps, censuses and retires with it, disabled plugins, and the older-host caveat ("Encrypted columns"); a row in the kinds table, a validation bullet, the Go accessor and its tests.
+- `how-to/plugin/backend.md` — keep sealed values as whole cells, or declare JSON-embedded ones with `encrypted-columns`.
+
+### Changed
+- `settings/system/encryption/README.md` — "Limits": a value embedded in a JSON cell is re-encrypted when the plugin declares it; undeclared or disabled-plugin values are still counted and still hold a retiring key.
 
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 

@@ -325,7 +325,7 @@ func (s *Store) SetCron(ctx context.Context, cron string) error {
 // Cursor reads a source's position for one resource, "" when there is none.
 func (s *Store) Cursor(ctx context.Context, kind, key string) string {
 	var c string
-	if err := s.db.QueryRowContext(ctx, "SELECT cursor FROM leak_scan_cursors WHERE kind = ? AND resource_key = ?", kind, key).Scan(&c); err != nil {
+	if err := s.db.QueryRowContext(ctx, "SELECT resume_token FROM leak_scan_positions WHERE kind = ? AND resource_key = ?", kind, key).Scan(&c); err != nil {
 		return ""
 	}
 	return c
@@ -334,8 +334,8 @@ func (s *Store) Cursor(ctx context.Context, kind, key string) string {
 // SetCursor records a source's position for one resource.
 func (s *Store) SetCursor(ctx context.Context, kind, key, cursor string) error {
 	now := s.stamp()
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO leak_scan_cursors (id, kind, resource_key, cursor, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kind, resource_key) DO UPDATE SET cursor = excluded.cursor, updated_at = excluded.updated_at`,
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO leak_scan_positions (id, kind, resource_key, resume_token, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (kind, resource_key) DO UPDATE SET resume_token = excluded.resume_token, updated_at = excluded.updated_at`,
 		xid.New().String(), kind, key, cursor, now, now); err != nil {
 		return fmt.Errorf("storing a leak scan cursor: %w", err)
 	}

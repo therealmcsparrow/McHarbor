@@ -52,7 +52,9 @@ func mountRoutes(app *router.AppDeps, h *Handler) {
 	// Admin endpoints — session-protected
 	app.RegisterProtectedRoutes(func(r *apispec.Router) {
 		r.Route("/agents", func(r *apispec.Router) {
-			r.Get("/", h.HandleListAgents)
+			r.Get("/", h.HandleListAgents,
+				apispec.Describe("Agent environments, each listed only when the caller holds environments.view on it."),
+				apispec.Exempt("gated in handler: the list is filtered per environment by environments.view"))
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).Post("/direct-transfer-test", h.HandleDirectTransferTest, apispec.Request(DirectTransferTestRequest{}))
 			// Before "/{envId}", or chi reads "probe" as an environment id.
 			r.With(rbac.RequirePermission(app.RBACService, rbac.PermEnvironmentsManage)).
