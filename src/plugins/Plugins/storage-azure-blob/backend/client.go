@@ -10,8 +10,11 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
+	"os"
 	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -44,11 +47,23 @@ type clientEnv struct {
 	// newEntra builds the Entra ID credential. Tests swap it to observe the
 	// selection without a live tenant.
 	newEntra func(c azureConfig, o *azidentity.ClientSecretCredentialOptions) (azcore.TokenCredential, error)
+	// credTransport carries managed and workload identity token requests. Production leaves it
+	// nil: the identity endpoint is link-local, which the blob transport refuses.
+	credTransport policy.Transporter
+	// getenv reads the identity variables the platform injects; nil means os.Getenv.
+	getenv func(string) string
+	// credTimeout bounds one token request; 0 means defaultCredTimeout.
+	credTimeout time.Duration
 }
 
 // azureClient implements the storage adapter contract. It holds no
 // per-destination state, so concurrent calls from the host are safe.
-type azureClient struct{ env clientEnv }
+type azureClient struct {
+	env clientEnv
+
+	credMu sync.Mutex
+	creds  map[string]azcore.TokenCredential
+}
 
 // newAzureClient returns the production client.
 func newAzureClient() *azureClient { return &azureClient{} }
@@ -99,6 +114,12 @@ func (c *azureClient) open(cfg map[string]string) (*session, error) {
 		cc, err = container.NewClientWithSharedKeyCredential(ac.containerURL(), cred, copts)
 	case authSAS:
 		cc, err = container.NewClientWithNoCredential(ac.containerURL()+"?"+ac.sasToken, copts)
+	case authManagedIdentity, authWorkloadIdentity:
+		cred, cerr := c.identityCredential(&ac)
+		if cerr != nil {
+			return nil, classify(ac, cerr)
+		}
+		cc, err = container.NewClient(ac.containerURL(), cred, copts)
 	case authEntraID:
 		eo := &azidentity.ClientSecretCredentialOptions{ClientOptions: copts.ClientOptions}
 		if ac.authorityURL != "" {
@@ -136,6 +157,125 @@ func (c *azureClient) retryCount() int32 {
 		return defaultRetries
 	}
 	return c.env.retries
+}
+
+func (c *azureClient) getenv(k string) string {
+	if c.env.getenv != nil {
+		return c.env.getenv(k)
+	}
+	return os.Getenv(k)
+}
+
+// maxCachedCredentials bounds the credential cache; destinations are few, so a reset is rare.
+const maxCachedCredentials = 32
+
+// defaultCredTimeout caps one token request. A host with no managed identity endpoint makes
+// azidentity retry the link-local address for a long time; the operator should read the
+// cause within this window, not when the backup's own deadline fires.
+const defaultCredTimeout = 20 * time.Second
+
+// boundedCredential gives every token request its own deadline and turns a timeout into a
+// message that names the credential, so it classifies as a sign-in failure, not a blob timeout.
+type boundedCredential struct {
+	inner   azcore.TokenCredential
+	name    string
+	timeout time.Duration
+}
+
+func (b boundedCredential) GetToken(ctx context.Context, o policy.TokenRequestOptions) (azcore.AccessToken, error) {
+	cctx, cancel := context.WithTimeout(ctx, b.timeout)
+	defer cancel()
+	tok, err := b.inner.GetToken(cctx, o)
+	if err != nil && cctx.Err() != nil && ctx.Err() == nil {
+		return tok, fmt.Errorf("%s: no token within %s", b.name, b.timeout)
+	}
+	return tok, err
+}
+
+// identityCredential returns the managed or workload identity credential for ac. It is built
+// once per identity and reused: azidentity keeps the access token in the credential, so a
+// backup that opens a session per block does not call the identity endpoint per request, and
+// the token is renewed shortly before it expires.
+func (c *azureClient) identityCredential(ac *azureConfig) (azcore.TokenCredential, error) {
+	opts := azcore.ClientOptions{Transport: c.env.credTransport}
+	var key string
+	switch ac.auth {
+	case authManagedIdentity:
+		if h := c.getenv("IDENTITY_HEADER"); h != "" {
+			ac.extraSecrets = append(ac.extraSecrets, h)
+		}
+		key = strings.Join([]string{ac.auth, ac.clientID, c.getenv("IDENTITY_ENDPOINT")}, "|")
+	default:
+		if ac.tenantID == "" {
+			ac.tenantID = c.getenv("AZURE_TENANT_ID")
+		}
+		if ac.clientID == "" {
+			ac.clientID = c.getenv("AZURE_CLIENT_ID")
+		}
+		ac.tokenFile = c.getenv("AZURE_FEDERATED_TOKEN_FILE")
+		if ac.authorityURL == "" {
+			ac.authorityURL = c.getenv("AZURE_AUTHORITY_HOST")
+		}
+		for _, m := range []struct{ key, val string }{
+			{"AZURE_TENANT_ID or " + cfgTenantID, ac.tenantID},
+			{"AZURE_CLIENT_ID or " + cfgClientID, ac.clientID},
+			{"AZURE_FEDERATED_TOKEN_FILE", ac.tokenFile},
+		} {
+			if m.val == "" {
+				return nil, fieldErr(cfgAuthMethod, "workload identity needs %s; run McHarbor in an AKS pod with the workload identity webhook enabled", m.key)
+			}
+		}
+		if !guidRe.MatchString(ac.tenantID) || !guidRe.MatchString(ac.clientID) {
+			return nil, fieldErr(cfgAuthMethod, "AZURE_TENANT_ID and AZURE_CLIENT_ID must be GUIDs")
+		}
+		u, perr := url.Parse(ac.authorityURL)
+		if ac.authorityURL != "" && (perr != nil || u.Scheme != "https" || u.Host == "") {
+			return nil, fieldErr(cfgAuthorityHost, "must be an https URL such as https://login.microsoftonline.us/")
+		}
+		if opts.Transport == nil {
+			opts.Transport = guardedHTTPClient
+		}
+		if ac.authorityURL != "" {
+			opts.Cloud.ActiveDirectoryAuthorityHost = ac.authorityURL
+		}
+		key = strings.Join([]string{ac.auth, ac.tenantID, ac.clientID, ac.authorityURL, ac.tokenFile}, "|")
+	}
+
+	c.credMu.Lock()
+	defer c.credMu.Unlock()
+	if cred, ok := c.creds[key]; ok {
+		return cred, nil
+	}
+	var cred azcore.TokenCredential
+	var err error
+	if ac.auth == authManagedIdentity {
+		mo := &azidentity.ManagedIdentityCredentialOptions{ClientOptions: opts}
+		if ac.clientID != "" {
+			mo.ID = azidentity.ClientID(ac.clientID)
+		}
+		cred, err = azidentity.NewManagedIdentityCredential(mo)
+	} else {
+		cred, err = azidentity.NewWorkloadIdentityCredential(&azidentity.WorkloadIdentityCredentialOptions{
+			ClientOptions: opts, TenantID: ac.tenantID, ClientID: ac.clientID, TokenFilePath: ac.tokenFile,
+		})
+	}
+	if err != nil {
+		return nil, err
+	}
+	timeout := c.env.credTimeout
+	if timeout <= 0 {
+		timeout = defaultCredTimeout
+	}
+	name := "WorkloadIdentityCredential"
+	if ac.auth == authManagedIdentity {
+		name = "ManagedIdentityCredential"
+	}
+	cred = boundedCredential{inner: cred, name: name, timeout: timeout}
+	if c.creds == nil || len(c.creds) >= maxCachedCredentials {
+		c.creds = map[string]azcore.TokenCredential{}
+	}
+	c.creds[key] = cred
+	return cred, nil
 }
 
 func defaultEntraCredential(c azureConfig, o *azidentity.ClientSecretCredentialOptions) (azcore.TokenCredential, error) {

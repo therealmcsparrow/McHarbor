@@ -11,6 +11,11 @@
 #   - sas_token    Shared access signature for the container.
 #   - entra_id     Microsoft Entra ID service principal
 #                  (tenant id, client id, client secret).
+#   - managed_identity   The system-assigned or a user-assigned (client id)
+#                  managed identity of the Azure VM, App Service, Container Apps
+#                  or Arc host McHarbor runs on. No secret is stored.
+#   - workload_identity  An AKS workload identity: the federated token file the
+#                  pod is given is exchanged for an Entra token. No secret.
 #
 # RBAC is not extended: the host's storage location screen is already gated by
 # the storage_locations and settings permissions, so this plugin registers no
@@ -25,7 +30,7 @@ author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
-description: "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token or a Microsoft Entra ID service principal. Streams large backups in blocks, supports an endpoint override for sovereign clouds and Azurite, and reports credential, permission, container and network problems separately."
+description: "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token, a Microsoft Entra ID service principal, a managed identity (beta) or an AKS workload identity (beta). Streams large backups in blocks, supports an endpoint override for sovereign clouds and Azurite, and reports credential, permission, container and network problems separately."
 
 mcharbor: ">=2026.12.01"
 go:       ">=1.23"

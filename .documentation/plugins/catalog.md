@@ -77,7 +77,7 @@ Store backup archives ([family overview](./storage/README.md))
 
 | Plugin | Slug | Version | What it is |
 |---|---|---|---|
-| [Azure Blob Storage](./storage/azure-blob/README.md) | `storage-azure-blob` | 2026.12.01 | Azure Blob Storage backup destination. Account key, SAS token or Entra ID service principal. |
+| [Azure Blob Storage](./storage/azure-blob/README.md) | `storage-azure-blob` | 2026.12.01 | Azure Blob Storage backup destination. Account key, SAS token, Entra ID service principal, managed identity or AKS workload identity. |
 | [Box](./storage/box/README.md) | `storage-box` | 1.0.1 | Backup destination backed by Box (box.com). |
 | [Dropbox](./storage/dropbox/README.md) | `storage-dropbox` | 1.0.1 | Backup destination backed by Dropbox (Dropbox API v2). |
 | [FTP/FTPS](./storage/ftp/README.md) | `storage-ftp` | 1.0.1 | Backup destination backed by an FTP (RFC 959) or FTPS (RFC 4217) server. |

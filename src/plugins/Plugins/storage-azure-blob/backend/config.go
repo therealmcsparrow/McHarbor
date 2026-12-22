@@ -19,7 +19,16 @@ const (
 	authAccountKey = "account_key"
 	authSAS        = "sas_token"
 	authEntraID    = "entra_id"
+	// authManagedIdentity signs in as the Azure resource McHarbor runs on: a VM, App Service,
+	// Container Apps or Arc host, with the system identity or a user-assigned one by client id.
+	authManagedIdentity = "managed_identity"
+	// authWorkloadIdentity signs in as an AKS pod through a federated token file, with no secret.
+	authWorkloadIdentity = "workload_identity"
 )
+
+// guidRe matches a client or tenant id. Both are interpolated into token requests, so an
+// arbitrary string is refused up front.
+var guidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // Config keys the host hands the adapter. client_secret and tenant_id are
 // typed columns on the host's storage location row, so an operator can link
@@ -60,6 +69,11 @@ type azureConfig struct {
 	clientSecret string
 	endpoint     *url.URL // blob service base URL, no trailing slash
 	authorityURL string   // optional Entra authority host override
+	// tokenFile is the federated token path from AZURE_FEDERATED_TOKEN_FILE, resolved at open
+	// time for workload identity. It never comes from the operator's config.
+	tokenFile string
+	// extraSecrets are runtime secrets (the App Service identity header) scrubbed from errors.
+	extraSecrets []string
 }
 
 // configError is a validation failure the operator can fix by editing a field.
@@ -148,8 +162,21 @@ func parseConfig(cfg map[string]string, now time.Time) (azureConfig, error) {
 		if c.endpoint.Scheme != "https" {
 			return c, fieldErr(cfgEndpoint, "Entra ID needs an https endpoint: Azure refuses to send a bearer token over http, so Azurite works only with an account key or SAS token")
 		}
+	case authManagedIdentity, authWorkloadIdentity:
+		c.clientID = get(cfgClientID)
+		if c.auth == authWorkloadIdentity {
+			c.tenantID = get(cfgTenantID)
+		}
+		for _, f := range []struct{ key, val string }{{cfgTenantID, c.tenantID}, {cfgClientID, c.clientID}} {
+			if f.val != "" && !guidRe.MatchString(f.val) {
+				return c, fieldErr(f.key, "must be a GUID such as 00000000-0000-0000-0000-000000000000")
+			}
+		}
+		if c.endpoint.Scheme != "https" {
+			return c, fieldErr(cfgEndpoint, "managed and workload identity need an https endpoint: Azure refuses to send a bearer token over http, so Azurite works only with an account key or SAS token")
+		}
 	default:
-		return c, fieldErr(cfgAuthMethod, "unknown value %q; use account_key, sas_token or entra_id", c.auth)
+		return c, fieldErr(cfgAuthMethod, "unknown value %q; use account_key, sas_token, entra_id, managed_identity or workload_identity", c.auth)
 	}
 	return c, nil
 }
