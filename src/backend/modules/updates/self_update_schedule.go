@@ -119,9 +119,8 @@ func (c *SelfUpdateChecker) tick(ctx context.Context, now time.Time) {
 	state := c.State()
 	pendingInstall := settings.AutoInstall && state.UpdateAvailable && state.LatestVersion != "" && state.AutoInstallVersion != releaseLabel(state.LatestVersion, state.LatestBuild)
 	if pendingInstall {
-		channels, err := updatechannel.Load(ctx, c.db)
-		// An unreadable setting fails closed, as AutoInstall does, so the window never defers for an install that will not run.
-		pendingInstall = err == nil && channels.AutoInstalls(updatechannel.PathMcHarbor, settings.AutoInstall, state.LatestVersion)
+		// As AutoInstall decides, so the window never defers for an install that will not run.
+		pendingInstall = updatechannel.AutoInstalls(settings.AutoInstall, state.LatestVersion)
 	}
 	if !pendingInstall && !settings.AutoUpdateAgents {
 		c.closeWindow(ctx)

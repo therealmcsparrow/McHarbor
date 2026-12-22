@@ -11,6 +11,7 @@ two columns to approval decisions.
 
 ### Action required
 
+- **Prereleases are for testing only and never install by themselves.** The options **Also install prereleases automatically** and **Also update agents to prereleases automatically** are gone, with their fields on `PUT /api/updates/channels` (`mcharborAutoPrereleases`, `agentAutoPrereleases`; sending one now answers 400) and their `mcharbor settings channels set` flags. An instance that had them on stays on its version until an admin starts the next prerelease. Automatic stable updates are unchanged.
 - **Importing Portainer Swarm and Kubernetes stacks needs the updated Docker Swarm (2026.12.04) and Kubernetes (2026.12.02) plugins.** The importer finds them through the new `stack-import` plugin capability, which this release adds to the host; update both plugins from the Plugin Store in the same release. Kubernetes adds the `kubernetes.stacks.manage` key (preset: operator); grant it to whoever imports and applies Kubernetes stacks.
 - **New permissions in addon-kubernetes 2026.12.02:** `kubernetes.deploy` (deploy a workload from a template; the operator preset includes it) and `kubernetes.data_root.manage` (set or clear a cluster's data root; global, in no preset). Grant them to other roles where wanted. Deploying needs the cluster credential to create PersistentVolumes, PersistentVolumeClaims and Deployments, and checking a root needs it to create pods.
 - **Saving an environment's SSH access with an existing vault secret now needs `secrets.use` on that secret** (at its own scope), not only `environments.manage`. Keeping the secret already filed still saves for `environments.manage` holders. Publish `addon-reporting` 2026.12.03 with this release for the secrets-hygiene report's new sections.
@@ -46,6 +47,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **Stack counts show only the stacks you may see.** The dashboard, its page-head total and the environments list counted every stack, so the number could differ from your Stacks page and reveal that hidden stacks exist. A role limited to single stacks now sees its own count.
 - **The agent list and the Docker daemon details now follow environment permissions.** `GET /api/agents` lists an agent environment only when the caller holds `environments.view` on it, and `GET /api/docker/info` needs `environments.view` or `containers.view` on the environment; a per-user deny closes either. Before, any signed-in user could read both.
 - **Module migrations apply on Postgres, MySQL, MariaDB and SQL Server.** Several module migrations used SQL only SQLite accepts, so a new install on a database server could stop at start-up. They now apply from empty on all five engines, which CI checks. The leak scanner reads its sources once more from the start after this update.
 - **Role grants added by module migrations now apply on PostgreSQL, SQL Server, MySQL and MariaDB.** The `json_type` guard failed outright on PostgreSQL and SQL Server, and the correlated `json_each` guard was skipped on MySQL and MariaDB, so those installs never received grants such as `secrets.use`, `availability.view` or `alerts.acknowledge`. The dialect translator now expresses both, and a repair migration in each affected module grants what was missed (safe to replay). Module migrations also feed the keyed-column list before they run. **This edits `core/db`, which every plugin links: rebuild and republish all plugins with this release.**
@@ -245,6 +247,9 @@ and needs McHarbor 2026.12.01 or newer.
 
 ### Breaking changes
 
+- **A deny now wins over an allow of equal priority.** When an allow policy and a deny policy matched with the same
+  priority, either could win; now the deny does. Someone who relied on that allow can lose access after the update. To
+  keep it, raise the priority of that allow policy above the deny.
 - **Generic update webhooks must send a signed timestamp.** A sender of the `generic` kind has to send
   `X-Mcharbor-Timestamp` (Unix seconds or an RFC 3339 time) and sign `<timestamp>.<body>` with the webhook secret.
   A delivery without the header is refused, and so is one older than 12 hours or more than 1 hour ahead of the

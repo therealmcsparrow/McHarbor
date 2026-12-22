@@ -24,20 +24,16 @@ const category = "update_channels"
 
 // Settings is the stored channel state; every field reads off on a fresh install.
 type Settings struct {
-	McHarborPrereleases     bool `json:"mcharborPrereleases"`
-	AgentPrereleases        bool `json:"agentPrereleases"`
-	PluginPrereleases       bool `json:"pluginPrereleases"`
-	McHarborAutoPrereleases bool `json:"mcharborAutoPrereleases"`
-	AgentAutoPrereleases    bool `json:"agentAutoPrereleases"`
+	McHarborPrereleases bool `json:"mcharborPrereleases"`
+	AgentPrereleases    bool `json:"agentPrereleases"`
+	PluginPrereleases   bool `json:"pluginPrereleases"`
 }
 
 // Patch carries only the fields a client sent; a nil field stays as stored.
 type Patch struct {
-	McHarborPrereleases     *bool `json:"mcharborPrereleases,omitempty"`
-	AgentPrereleases        *bool `json:"agentPrereleases,omitempty"`
-	PluginPrereleases       *bool `json:"pluginPrereleases,omitempty"`
-	McHarborAutoPrereleases *bool `json:"mcharborAutoPrereleases,omitempty"`
-	AgentAutoPrereleases    *bool `json:"agentAutoPrereleases,omitempty"`
+	McHarborPrereleases *bool `json:"mcharborPrereleases,omitempty"`
+	AgentPrereleases    *bool `json:"agentPrereleases,omitempty"`
+	PluginPrereleases   *bool `json:"pluginPrereleases,omitempty"`
 }
 
 // Change is one switch that moved, for the audit row.
@@ -60,8 +56,6 @@ var fields = []field{
 	{"mcharborPrereleases", "update_channels_mcharbor", func(s *Settings) *bool { return &s.McHarborPrereleases }, func(p *Patch) *bool { return p.McHarborPrereleases }},
 	{"agentPrereleases", "update_channels_agents", func(s *Settings) *bool { return &s.AgentPrereleases }, func(p *Patch) *bool { return p.AgentPrereleases }},
 	{"pluginPrereleases", "update_channels_plugins", func(s *Settings) *bool { return &s.PluginPrereleases }, func(p *Patch) *bool { return p.PluginPrereleases }},
-	{"mcharborAutoPrereleases", "update_channels_mcharbor_auto", func(s *Settings) *bool { return &s.McHarborAutoPrereleases }, func(p *Patch) *bool { return p.McHarborAutoPrereleases }},
-	{"agentAutoPrereleases", "update_channels_agents_auto", func(s *Settings) *bool { return &s.AgentAutoPrereleases }, func(p *Patch) *bool { return p.AgentAutoPrereleases }},
 }
 
 type querier interface {

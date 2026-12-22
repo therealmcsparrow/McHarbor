@@ -24,8 +24,6 @@ var channelSwitches = []struct{ flag, field, help string }{
 	{"mcharbor-prereleases", "mcharborPrereleases", "offer McHarbor prereleases as updates"},
 	{"agent-prereleases", "agentPrereleases", "offer agent prereleases as update targets"},
 	{"plugin-prereleases", "pluginPrereleases", "offer plugin prereleases for every plugin"},
-	{"mcharbor-auto-prereleases", "mcharborAutoPrereleases", "also install McHarbor prereleases automatically (needs mcharbor-prereleases and automatic updates)"},
-	{"agent-auto-prereleases", "agentAutoPrereleases", "also update agents to prereleases automatically (needs agent-prereleases and agent auto-update)"},
 }
 
 const (
@@ -42,8 +40,8 @@ func addChannelCommands(root *cobra.Command, g *globals) {
 	ch := &cobra.Command{
 		Use:   "channels",
 		Short: "Prerelease switches for McHarbor, agents and plugins",
-		Long: "A prerelease is a test build that is not final. Every switch is off until an\n" +
-			"operator turns it on, and a stable release is always offered either way.",
+		Long: "A prerelease is for testing only. Every switch is off until an operator turns\n" +
+			"it on, and a prerelease never installs by itself: an admin starts each one.",
 	}
 	ch.AddCommand(&cobra.Command{
 		Use: "show", Short: "Show which prerelease switches are on", Args: cobra.NoArgs,
@@ -53,9 +51,7 @@ func addChannelCommands(root *cobra.Command, g *globals) {
 				return a.c.UpdatesGetChannels(ctx)
 			}, []Column{
 				{Header: "McHarbor prereleases", Path: "mcharborPrereleases"},
-				{Header: "McHarbor auto-install", Path: "mcharborAutoPrereleases"},
 				{Header: "Agent prereleases", Path: "agentPrereleases"},
-				{Header: "Agent auto-update", Path: "agentAutoPrereleases"},
 				{Header: "Plugin prereleases", Path: "pluginPrereleases"},
 			})
 		},
@@ -65,11 +61,10 @@ func addChannelCommands(root *cobra.Command, g *globals) {
 		Use: "set", Short: "Turn prerelease switches on or off; switches you do not name stay as they are", Args: cobra.NoArgs,
 		Long: "Only the flags you pass are sent, so a script cannot overwrite a switch it never\n" +
 			"mentions. Pass a value with =, for example --agent-prereleases=false.\n" +
-			"Turning an automatic option on is disruptive and asks unless --yes. " + noDowngrade,
-		Example: "  mcharbor settings channels set --mcharbor-prereleases=true\n  mcharbor settings channels set --agent-prereleases=false --agent-auto-prereleases=false --yes",
+			noDowngrade,
+		Example: "  mcharbor settings channels set --mcharbor-prereleases=true\n  mcharbor settings channels set --agent-prereleases=false",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			body := map[string]any{}
-			risk := Reversible
 			for _, sw := range channelSwitches {
 				if !cmd.Flags().Changed(sw.flag) {
 					continue
@@ -79,14 +74,11 @@ func addChannelCommands(root *cobra.Command, g *globals) {
 					return err
 				}
 				body[sw.field] = on
-				if on && strings.Contains(sw.flag, "auto") {
-					risk = Disruptive
-				}
 			}
 			if len(body) == 0 {
 				return usageError("nothing to change: pass at least one of --%s", channelSwitches[0].flag)
 			}
-			return g.runReport(cmd, "updatesPutChannels", risk, "set", "update channels", func(ctx context.Context, a *API) (*http.Response, error) {
+			return g.runReport(cmd, "updatesPutChannels", Reversible, "set", "update channels", func(ctx context.Context, a *API) (*http.Response, error) {
 				reader, err := jsonBody(body)
 				if err != nil {
 					return nil, err

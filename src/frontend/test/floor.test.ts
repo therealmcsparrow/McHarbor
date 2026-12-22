@@ -423,7 +423,7 @@ const FLOOR: Record<string, number> = {
   'modules/appstore/components/PluginDetailDialog.test.tsx': 11,
   'resources/hooks/useUpdateChannels.test.ts': 4,
   'modules/appstore/components/PluginReturnDialog.test.tsx': 20,
-  'modules/settings/components/PrereleaseChannelsCard.test.tsx': 11,
+  'modules/settings/components/PrereleaseChannelsCard.test.tsx': 10,
   'modules/settings/components/AgentReturnDialog.test.tsx': 10,
   'modules/appstore/components/PluginHostNote.test.tsx': 4,
   'modules/settings/components/PluginStorePointer.test.tsx': 2,

@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	coredb "github.com/therealmcsparrow/mcharbor/core/db"
@@ -44,43 +43,30 @@ func TestDefaultsAreAllOff(t *testing.T) {
 	}
 }
 
-// TestChannelMatrix walks every combination of switch, auto-install and option
-// for the McHarbor and agent paths. A prerelease installs automatically only
-// with all three on; a stable release follows auto-install alone; the other
-// path's option never matters.
+// TestChannelMatrix: a path's switch alone decides whether its prereleases are offered, and no
+// combination of switches lets a prerelease install itself.
 func TestChannelMatrix(t *testing.T) {
-	for _, path := range []Path{PathMcHarbor, PathAgents} {
-		for bits := 0; bits < 8; bits++ {
-			sw, auto, opt := bits&1 != 0, bits&2 != 0, bits&4 != 0
-			for _, otherOn := range []bool{false, true} {
-				var s Settings
-				if path == PathMcHarbor {
-					s = Settings{McHarborPrereleases: sw, McHarborAutoPrereleases: opt, AgentPrereleases: otherOn, AgentAutoPrereleases: otherOn}
-				} else {
-					s = Settings{AgentPrereleases: sw, AgentAutoPrereleases: opt, McHarborPrereleases: otherOn, McHarborAutoPrereleases: otherOn}
-				}
-				if got, want := s.AutoInstalls(path, auto, "2026.11.02-rc1"), sw && auto && opt; got != want {
-					t.Errorf("%s sw=%v auto=%v opt=%v other=%v: prerelease auto=%v want %v", path, sw, auto, opt, otherOn, got, want)
-				}
-				if got := s.AutoInstalls(path, auto, "v2026.11.02"); got != auto {
-					t.Errorf("%s sw=%v auto=%v opt=%v: stable auto=%v want %v", path, sw, auto, opt, got, auto)
-				}
-				if got := s.Allows(path, "2026.11.02-rc1"); got != sw {
-					t.Errorf("%s sw=%v: Allows prerelease=%v", path, sw, got)
-				}
-				if !s.Allows(path, "2026.11.02") {
-					t.Errorf("%s: stable must always be allowed", path)
-				}
+	const pre, stable = "2026.11.02-rc1", "2026.11.02"
+	for bits := range 8 {
+		s := Settings{McHarborPrereleases: bits&1 != 0, AgentPrereleases: bits&2 != 0, PluginPrereleases: bits&4 != 0}
+		for path, want := range map[Path]bool{PathMcHarbor: s.McHarborPrereleases, PathAgents: s.AgentPrereleases, PathPlugins: s.PluginPrereleases} {
+			if got := s.Allows(path, pre); got != want {
+				t.Errorf("%s %+v: Allows prerelease=%v want %v", path, s, got, want)
+			}
+			if !s.Allows(path, stable) {
+				t.Errorf("%s: stable must always be allowed", path)
 			}
 		}
 	}
-	for _, sw := range []bool{false, true} {
-		if got := (Settings{PluginPrereleases: sw}).Allows(PathPlugins, "1.0.0-rc.1"); got != sw {
-			t.Errorf("plugins sw=%v: Allows=%v", sw, got)
+	for _, auto := range []bool{false, true} {
+		for _, v := range []string{pre, "v" + pre, "1.0.0-alpha.1"} {
+			if AutoInstalls(auto, v) {
+				t.Errorf("auto=%v: prerelease %s would install itself", auto, v)
+			}
 		}
-	}
-	if (Settings{PluginPrereleases: true}).AutoInstalls(PathPlugins, true, "1.0.0-rc.1") {
-		t.Error("plugins have no auto-install option")
+		if got := AutoInstalls(auto, "v"+stable); got != auto {
+			t.Errorf("stable auto=%v, want %v", got, auto)
+		}
 	}
 }
 
@@ -108,7 +94,7 @@ func TestApplyOnlyChangesSentFields(t *testing.T) {
 func TestStaleClientKeepsNewerSwitches(t *testing.T) {
 	ctx := context.Background()
 	database := newDB(t)
-	if _, _, err := Apply(ctx, database, Patch{AgentPrereleases: on(true), McHarborAutoPrereleases: on(true)}); err != nil {
+	if _, _, err := Apply(ctx, database, Patch{AgentPrereleases: on(true), PluginPrereleases: on(true)}); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Apply(ctx, database, Patch{McHarborPrereleases: on(true)}); err != nil {
@@ -118,36 +104,8 @@ func TestStaleClientKeepsNewerSwitches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Settings{McHarborPrereleases: true, AgentPrereleases: true, McHarborAutoPrereleases: true}
+	want := Settings{McHarborPrereleases: true, AgentPrereleases: true, PluginPrereleases: true}
 	if got != want {
 		t.Fatalf("got %+v want %+v", got, want)
-	}
-}
-
-func TestPrereleaseImage(t *testing.T) {
-	cases := []struct {
-		image, version, want string
-		wantErr              bool
-	}{
-		{"ghcr.io/x/mcharbor:latest", "2026.11.02-rc1", "ghcr.io/x/mcharbor:2026.11.02-rc1", false},
-		{"ghcr.io/x/mcharbor", "v2026.11.02-rc1", "ghcr.io/x/mcharbor:2026.11.02-rc1", false},
-		{"ghcr.io/x/mcharbor:2026.11.01", "2026.11.02-rc1", "ghcr.io/x/mcharbor:2026.11.02-rc1", false},
-		{"ghcr.io/x/mcharbor:v2026.11.01", "2026.11.02-rc1", "ghcr.io/x/mcharbor:v2026.11.02-rc1", false},
-		{"localhost:5000/mcharbor:latest", "2026.11.02-rc1", "localhost:5000/mcharbor:2026.11.02-rc1", false},
-		{"localhost:5000/mcharbor", "2026.11.02-rc1", "localhost:5000/mcharbor:2026.11.02-rc1", false},
-		{"ghcr.io/x/mcharbor@sha256:abc", "2026.11.02-rc1", "", true},
-		{"ghcr.io/x/mcharbor:latest", "latest", "", true},
-		{"ghcr.io/x/mcharbor:latest", "2026.11.02", "", true},
-		{"ghcr.io/x/mcharbor:latest", "../x-rc1", "", true},
-		{"ghcr.io/x/mcharbor:latest", "1.0.0-rc1/../../y", "", true},
-		{"ghcr.io/x/mcharbor:latest", "2026.11.02-rc.1+build.5", "", true},
-		{"", "2026.11.02-rc1", "", true},
-		{"ghcr.io/x/mcharbor:latest", "2026.11.02-" + strings.Repeat("a", 400), "", true},
-	}
-	for _, c := range cases {
-		got, err := PrereleaseImage(c.image, c.version)
-		if (err != nil) != c.wantErr || got != c.want {
-			t.Errorf("PrereleaseImage(%q,%q) = %q, %v; want %q err=%v", c.image, c.version, got, err, c.want, c.wantErr)
-		}
 	}
 }

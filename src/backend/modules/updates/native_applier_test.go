@@ -22,17 +22,16 @@ func (f *fakeNative) Apply(_ context.Context, version string) (nativeupdate.Resu
 	return nativeupdate.Result{Version: version}, f.err
 }
 
-// TestNativeApplierNamesTheVersion: a prerelease auto-install asks for that tag, never latest,
-// which on a prerelease host is the prior stable.
+// TestNativeApplierNamesTheVersion: an automatic install asks for the version it chose, never latest.
 func TestNativeApplierNamesTheVersion(t *testing.T) {
 	native := &fakeNative{}
-	f := newInstallFixture(t, "", updatechannel.Patch{McHarborPrereleases: tr(), McHarborAutoPrereleases: tr()})
+	f := newInstallFixture(t, "", updatechannel.Patch{})
 	f.c.SetApplier(nativeApplier(native), nil)
-	if ok, _ := f.run(t, "2026.11.02-rc1"); !ok {
-		t.Fatal("the prerelease was not installed")
+	if ok, _ := f.run(t, "2026.11.02"); !ok {
+		t.Fatal("the release was not installed")
 	}
-	if len(native.versions) != 1 || native.versions[0] != "2026.11.02-rc1" {
-		t.Fatalf("native install asked for %v, want exactly 2026.11.02-rc1", native.versions)
+	if len(native.versions) != 1 || native.versions[0] != "2026.11.02" {
+		t.Fatalf("native install asked for %v, want exactly 2026.11.02", native.versions)
 	}
 }
 

@@ -63,7 +63,6 @@ func channelServer(t *testing.T) *fakeServer {
 	t.Helper()
 	settings := map[string]any{
 		"mcharborPrereleases": true, "agentPrereleases": false, "pluginPrereleases": false,
-		"mcharborAutoPrereleases": false, "agentAutoPrereleases": false,
 	}
 	return groupServer(t, map[string]func(http.ResponseWriter, string){
 		"GET /api/updates/channels": func(w http.ResponseWriter, _ string) { ok(w, settings) },
@@ -124,17 +123,17 @@ func TestChannelCommands(t *testing.T) {
 		if code != ExitOK {
 			t.Fatalf("exit %d: %s", code, stderr)
 		}
-		if !strings.Contains(stdout, "McHarbor prereleases") || !strings.Contains(stdout, "McHarbor prereleases:   yes") {
+		if !strings.Contains(strings.Join(strings.Fields(stdout), " "), "McHarbor prereleases: yes") {
 			t.Errorf("show lacks the switches:\n%s", stdout)
 		}
 	})
 
 	t.Run("set sends only the flags given", func(t *testing.T) {
-		code, _, stderr := run(t, f, goodKey, "settings", "channels", "set", "--agent-prereleases=true", "--mcharbor-auto-prereleases=false", "--yes")
+		code, _, stderr := run(t, f, goodKey, "settings", "channels", "set", "--agent-prereleases=true", "--mcharbor-prereleases=false", "--yes")
 		if code != ExitOK {
 			t.Fatalf("exit %d: %s", code, stderr)
 		}
-		if got := f.bodies["PUT /api/updates/channels"]; got != `{"agentPrereleases":true,"mcharborAutoPrereleases":false}` {
+		if got := f.bodies["PUT /api/updates/channels"]; got != `{"agentPrereleases":true,"mcharborPrereleases":false}` {
 			t.Errorf("body = %s", got)
 		}
 	})

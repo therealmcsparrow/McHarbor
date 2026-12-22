@@ -150,33 +150,12 @@ func (f *installFixture) run(t *testing.T, latest string) (bool, SelfUpdateState
 func tr() *bool { v := true; return &v }
 
 func TestAutoInstallTargets(t *testing.T) {
-	both := updatechannel.Patch{McHarborPrereleases: tr(), McHarborAutoPrereleases: tr()}
-
-	t.Run("native prerelease targets the version", func(t *testing.T) {
-		f := newInstallFixture(t, "", both)
-		ok, _ := f.run(t, "2026.11.02-rc1")
-		if !ok || len(f.targets) != 1 || f.targets[0] != "2026.11.02-rc1" {
-			t.Fatalf("ok=%v targets=%v", ok, f.targets)
-		}
-	})
-	t.Run("floating image moves to the pinned prerelease tag", func(t *testing.T) {
-		f := newInstallFixture(t, "ghcr.io/x/mcharbor:latest", both)
-		ok, _ := f.run(t, "2026.11.02-rc1")
-		if !ok || len(f.targets) != 1 || f.targets[0] != "ghcr.io/x/mcharbor:2026.11.02-rc1" {
-			t.Fatalf("ok=%v targets=%v", ok, f.targets)
-		}
-	})
-	t.Run("digest-pinned image refuses and records it", func(t *testing.T) {
-		f := newInstallFixture(t, "ghcr.io/x/mcharbor@sha256:abc", both)
-		ok, st := f.run(t, "2026.11.02-rc1")
-		if ok || len(f.targets) != 0 {
-			t.Fatalf("must not install: ok=%v targets=%v", ok, f.targets)
-		}
-		if st.AutoInstallError == "" || strings.Contains(st.AutoInstallError, "sha256") {
-			t.Fatalf("refusal must be recorded and redacted: %q", st.AutoInstallError)
-		}
-		if again, _ := f.run(t, "2026.11.02-rc1"); again || len(f.targets) != 0 {
-			t.Fatal("a refused release must not be retried every tick")
+	t.Run("a prerelease never installs itself", func(t *testing.T) {
+		for _, image := range []string{"", "ghcr.io/x/mcharbor:latest", "ghcr.io/x/mcharbor@sha256:abc"} {
+			f := newInstallFixture(t, image, updatechannel.Patch{McHarborPrereleases: tr()})
+			if ok, st := f.run(t, "2026.11.02-rc1"); ok || len(f.targets) != 0 || st.AutoInstallVersion != "" {
+				t.Fatalf("image %q: ok=%v targets=%v state=%+v", image, ok, f.targets, st)
+			}
 		}
 	})
 	t.Run("stable keeps ImageForVersion", func(t *testing.T) {
@@ -188,16 +167,16 @@ func TestAutoInstallTargets(t *testing.T) {
 	})
 }
 
-func TestAutoInstallNeedsEveryOptionAndNeverMovesLower(t *testing.T) {
+func TestAutoInstallNeverMovesLowerOrToAPrerelease(t *testing.T) {
 	cases := []struct {
 		name   string
 		patch  updatechannel.Patch
 		latest string
 	}{
-		{"switch off", updatechannel.Patch{McHarborAutoPrereleases: tr()}, "2026.11.02-rc1"},
-		{"auto option off", updatechannel.Patch{McHarborPrereleases: tr()}, "2026.11.02-rc1"},
+		{"prerelease, switch off", updatechannel.Patch{}, "2026.11.02-rc1"},
+		{"prerelease, switch on", updatechannel.Patch{McHarborPrereleases: tr()}, "2026.11.02-rc1"},
 		{"lower than running", updatechannel.Patch{}, "2026.10.05"},
-		{"lower prerelease than running", updatechannel.Patch{McHarborPrereleases: tr(), McHarborAutoPrereleases: tr()}, "2026.11.01-rc1"},
+		{"lower prerelease than running", updatechannel.Patch{McHarborPrereleases: tr()}, "2026.11.01-rc1"},
 		{"unparsable target", updatechannel.Patch{}, "latest"},
 	}
 	for _, tc := range cases {

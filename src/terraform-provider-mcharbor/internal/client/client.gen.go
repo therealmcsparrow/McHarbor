@@ -8089,20 +8089,16 @@ type TableViewsImportTable struct {
 
 // UpdatechannelPatch defines model for Updatechannel.Patch.
 type UpdatechannelPatch struct {
-	AgentAutoPrereleases    *bool `json:"agentAutoPrereleases,omitempty"`
-	AgentPrereleases        *bool `json:"agentPrereleases,omitempty"`
-	McharborAutoPrereleases *bool `json:"mcharborAutoPrereleases,omitempty"`
-	McharborPrereleases     *bool `json:"mcharborPrereleases,omitempty"`
-	PluginPrereleases       *bool `json:"pluginPrereleases,omitempty"`
+	AgentPrereleases    *bool `json:"agentPrereleases,omitempty"`
+	McharborPrereleases *bool `json:"mcharborPrereleases,omitempty"`
+	PluginPrereleases   *bool `json:"pluginPrereleases,omitempty"`
 }
 
 // UpdatechannelSettings defines model for Updatechannel.Settings.
 type UpdatechannelSettings struct {
-	AgentAutoPrereleases    bool `json:"agentAutoPrereleases"`
-	AgentPrereleases        bool `json:"agentPrereleases"`
-	McharborAutoPrereleases bool `json:"mcharborAutoPrereleases"`
-	McharborPrereleases     bool `json:"mcharborPrereleases"`
-	PluginPrereleases       bool `json:"pluginPrereleases"`
+	AgentPrereleases    bool `json:"agentPrereleases"`
+	McharborPrereleases bool `json:"mcharborPrereleases"`
+	PluginPrereleases   bool `json:"pluginPrereleases"`
 }
 
 // UpdatesCreatePolicyInput defines model for Updates.CreatePolicyInput.

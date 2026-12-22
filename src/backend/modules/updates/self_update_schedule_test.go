@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -129,10 +130,12 @@ func TestTheInstallWindowDefersOnlyForAnInstallThatWillHappen(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
 		patch        updatechannel.Patch
+		latest       string
 		wantDeferred string
 	}{
-		{"prerelease option off", updatechannel.Patch{}, ""},
-		{"prerelease option on", updatechannel.Patch{McHarborPrereleases: boolPtr(true), McHarborAutoPrereleases: boolPtr(true)}, BusyBackupRunning},
+		{"prerelease, switch off", updatechannel.Patch{}, "9999.01.01-rc.1", ""},
+		{"prerelease, switch on", updatechannel.Patch{McHarborPrereleases: boolPtr(true)}, "9999.01.01-rc.1", ""},
+		{"stable", updatechannel.Patch{}, "9999.01.01", BusyBackupRunning},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newSchedFixture(t, SelfUpdateSettings{Enabled: true, AutoInstall: true, CheckCron: "0 4 * * *", InstallCron: "30 4 * * *", InstallWindowMinutes: 60})
@@ -142,7 +145,7 @@ func TestTheInstallWindowDefersOnlyForAnInstallThatWillHappen(t *testing.T) {
 			}
 			f.c.tick(ctx, at(4, 29))
 			state := f.c.State()
-			state.LatestVersion, state.UpdateAvailable, state.LatestIsPrerelease = "9999.01.01-rc.1", true, true
+			state.LatestVersion, state.UpdateAvailable, state.LatestIsPrerelease = tc.latest, true, strings.Contains(tc.latest, "-")
 			f.c.persistAndCache(ctx, state)
 			f.busy = BusyBackupRunning
 			f.c.tick(ctx, at(4, 30))

@@ -2252,35 +2252,23 @@
     "warningBody": "Een service hier stoppen, uitschakelen of herconfigureren werkt op de machine waarop McHarbor draait. De eigen units van McHarbor en zijn containerruntime kunnen worden herstart maar niet gestopt of uitgeschakeld."
   },
   "prerelease": {
-    "subtitle": "Testversies die nog niet definitief zijn. Alle schakelaars staan standaard uit.",
+    "subtitle": "Alleen om te testen, niet voor productiegebruik. Standaard uit, en geen enkele installeert zichzelf: een beheerder start elke installatie.",
     "needsView": "{{key}} is nodig om deze instellingen te zien.",
     "needs": "{{key}} is nodig.",
     "loadFailed": "De instellingen voor voorlopige versies konden niet worden geladen.",
     "retry": "Opnieuw proberen",
     "viewChanges": "Wijzigingen bekijken",
-    "confirmAuto": {
-      "title": "Voorlopige versies automatisch installeren?",
-      "confirm": "Inschakelen"
-    },
     "mcharbor": {
       "title": "Voorlopige McHarbor-versies",
       "label": "Voorlopige versies opnemen",
       "hint": "Bied testversies van McHarbor aan die nog niet definitief zijn. Ze worden alleen geïnstalleerd als u ze kiest. Daarna kunt u niet terug naar een oudere McHarbor-versie.",
-      "autoLabel": "Voorlopige versies ook automatisch installeren",
-      "autoHint": "Geldt alleen voor McHarbor-updates.",
-      "autoNeeds": "Vereist Voorlopige versies opnemen en Automatisch installeren.",
-      "running": "U draait {{version}} (Voorlopige versie). Updates naar voorlopige versies staan uit. Er verandert nu niets en de volgende stabiele versie die nieuwer is dan deze wordt aangeboden zodra die verschijnt. Er kan geen oudere versie worden geïnstalleerd.",
-      "confirmAuto": "Testversies van McHarbor worden zonder te vragen geïnstalleerd. Dit geldt alleen voor McHarbor-updates. Stabiele updates blijven ongemoeid. Daarna kunt u niet terug naar een oudere versie."
+      "running": "U draait {{version}} (Voorlopige versie). Updates naar voorlopige versies staan uit. Er verandert nu niets en de volgende stabiele versie die nieuwer is dan deze wordt aangeboden zodra die verschijnt. Er kan geen oudere versie worden geïnstalleerd."
     },
     "agents": {
       "title": "Voorlopige agentversies",
       "label": "Voorlopige agentversies opnemen",
       "hint": "Bied testversies van de agent aan die nog niet definitief zijn. Los van de McHarbor-instelling.",
-      "autoLabel": "Agents ook automatisch naar voorlopige versies bijwerken",
-      "autoHint": "Geldt alleen voor agent-updates.",
-      "autoNeeds": "Vereist Voorlopige agentversies opnemen en Agents automatisch bijwerken.",
-      "running": "Doel: {{version}} (Voorlopige versie). Aanbod van voorlopige versies staat uit; de volgende stabiele versie wordt aangeboden.",
-      "confirmAuto": "Testversies van de agent worden zonder te vragen geïnstalleerd. Dit geldt alleen voor agent-updates. Stabiele updates blijven ongemoeid. Vastgezette en uitgesloten agents worden overgeslagen."
+      "running": "Doel: {{version}} (Voorlopige versie). Aanbod van voorlopige versies staat uit; de volgende stabiele versie wordt aangeboden."
     },
     "return": {
       "title": "{{name}} terugzetten naar stabiel?",

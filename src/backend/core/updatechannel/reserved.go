@@ -38,6 +38,11 @@ var reservedKeys = func() map[string]struct{} {
 	for _, f := range fields {
 		keys[Fold(f.key)] = struct{}{}
 	}
+	// The retired automatic-prerelease options: nothing reads them, but upgraded installs still hold
+	// the rows, and a generic write must not bring them back.
+	for _, k := range []string{"update_channels_mcharbor_auto", "update_channels_agents_auto"} {
+		keys[k] = struct{}{}
+	}
 	return keys
 }()
 
