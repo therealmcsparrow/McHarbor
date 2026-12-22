@@ -142,7 +142,7 @@
     "auto_file": "Ficheiro de deselagem automática"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE continua definida neste nó. Não abre nada atual, apenas cópias de segurança anteriores à selagem. Remova-a.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou /run/secrets/mcharbor_master_key continua definida neste nó. Não abre nada atual, apenas cópias de segurança anteriores à selagem. Remova-a.",
     "keyFile": "O ficheiro antigo da chave mestra continua no diretório de dados. Remova-o.",
     "currentKey": "A chave mestra ATUAL está configurada em claro neste nó, por isso quem tiver esse ficheiro ou variável abre todos os segredos. Remova-a já.",
     "previousMaster": "A chave mestra de antes da selagem ainda é guardada, por isso os valores antigos continuam legíveis até serem recifrados.",

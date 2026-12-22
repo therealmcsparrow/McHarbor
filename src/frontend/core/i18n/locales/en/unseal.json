@@ -142,7 +142,7 @@
     "auto_file": "Auto-unseal file"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY or ENCRYPTION_KEY_FILE is still set on this node. It opens nothing current, only backups taken before sealing. Remove it.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE or /run/secrets/mcharbor_master_key is still set on this node. It opens nothing current, only backups taken before sealing. Remove it.",
     "keyFile": "The old master key file is still in the data directory. Remove it.",
     "currentKey": "The CURRENT master key is configured in plain form on this node, so anyone with that file or variable opens every secret. Remove it now.",
     "previousMaster": "The master key from before sealing is still kept, so older values stay readable until they are re-encrypted.",

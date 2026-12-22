@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Variable d'environnement ENCRYPTION_KEY",
-    "file": "Fichier de clé issu de ENCRYPTION_KEY_FILE",
+    "file": "Fichier de clé issu de mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Fichier de clé dans le répertoire de données"
   },
   "ringReason": {
     "pending_switch": "Cette installation utilise encore l'ancien format de clé. Passez à l'anneau de clés pour pouvoir faire tourner les clés.",
-    "key_check_failed": "La clé maître de ce nœud ne correspond pas à celle qui a scellé l'anneau de clés. Vérifiez que ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE est bien la clé des autres nœuds."
+    "key_check_failed": "La clé maître de ce nœud ne correspond pas à celle qui a scellé l'anneau de clés. Vérifiez que ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou /run/secrets/mcharbor_master_key est bien la clé des autres nœuds."
   },
   "keyFile": {
     "title": "La clé maître est stockée dans le répertoire de données",

@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Environment variable ENCRYPTION_KEY",
-    "file": "Key file from ENCRYPTION_KEY_FILE",
+    "file": "Key file from mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Key file in the data directory"
   },
   "ringReason": {
     "pending_switch": "This install still uses the old key format. Switch to the key ring to rotate keys.",
-    "key_check_failed": "The master key on this node does not match the one that sealed the key ring. Check that ENCRYPTION_KEY or ENCRYPTION_KEY_FILE is the key the other nodes use."
+    "key_check_failed": "The master key on this node does not match the one that sealed the key ring. Check that ENCRYPTION_KEY, ENCRYPTION_KEY_FILE or /run/secrets/mcharbor_master_key is the key the other nodes use."
   },
   "keyFile": {
     "title": "The master key is stored in the data directory",

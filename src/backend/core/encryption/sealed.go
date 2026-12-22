@@ -49,8 +49,8 @@ type MasterSource string
 // MasterSourceNone means no master key is configured: neither ENCRYPTION_KEY(_FILE) nor a key file.
 const MasterSourceNone MasterSource = ""
 
-// MasterSourceEnv means the key came from ENCRYPTION_KEY or ENCRYPTION_KEY_FILE (config resolves both
-// into one value), which McHarbor cannot remove itself.
+// MasterSourceEnv means the key came from outside DATA_DIR: a secret file or a variable (config resolves
+// them all into one value), which McHarbor cannot remove itself.
 const MasterSourceEnv MasterSource = "env"
 
 // MasterSourceDataDir means the key came from DATA_DIR/.encryption_key, which McHarbor generated.

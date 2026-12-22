@@ -97,7 +97,7 @@
     },
     "encryption_key": {
       "env": "Der Datenverschlüsselungsschlüssel stammt aus ENCRYPTION_KEY.",
-      "auto_generated": "Der Datenverschlüsselungsschlüssel wurde in DATA_DIR/.encryption_key erzeugt. Geht diese Datei verloren, gehen alle gespeicherten Secrets verloren, und jeder HA-Node würde seinen eigenen erzeugen. Kopieren Sie ihn nach ENCRYPTION_KEY."
+      "auto_generated": "Der Datenverschlüsselungsschlüssel wurde in DATA_DIR/.encryption_key erzeugt. Geht diese Datei verloren, gehen alle gespeicherten Secrets verloren, und jeder HA-Node würde seinen eigenen erzeugen. Kopieren Sie ihn nach /run/secrets/mcharbor_master_key."
     },
     "readiness": {
       "ok": "Dieser Node ist bereit, Datenverkehr anzunehmen.",
@@ -283,7 +283,7 @@
   },
   "keyBanner": {
     "title": "Der Datenverschlüsselungsschlüssel existiert nur im Datenverzeichnis",
-    "description": "ENCRYPTION_KEY ist nicht gesetzt, daher hat McHarbor DATA_DIR/.encryption_key erzeugt. Geht diese Datei verloren, ist jedes gespeicherte Secret unlesbar, und ein zweiter Node würde einen anderen Schlüssel erzeugen. Kopieren Sie den Schlüssel nach ENCRYPTION_KEY.",
+    "description": "ENCRYPTION_KEY ist nicht gesetzt, daher hat McHarbor DATA_DIR/.encryption_key erzeugt. Geht diese Datei verloren, ist jedes gespeicherte Secret unlesbar, und ein zweiter Node würde einen anderen Schlüssel erzeugen. Kopieren Sie den Schlüssel nach /run/secrets/mcharbor_master_key.",
     "open": "Diagnose öffnen",
     "dismiss": "Verwerfen"
   }

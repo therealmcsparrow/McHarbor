@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Variable de entorno ENCRYPTION_KEY",
-    "file": "Archivo de clave de ENCRYPTION_KEY_FILE",
+    "file": "Archivo de clave de mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Archivo de clave en el directorio de datos"
   },
   "ringReason": {
     "pending_switch": "Esta instalación todavía usa el formato de clave antiguo. Cambia al anillo de claves para poder rotar claves.",
-    "key_check_failed": "La clave maestra de este nodo no coincide con la que selló el anillo de claves. Comprueba que ENCRYPTION_KEY o ENCRYPTION_KEY_FILE sea la clave que usan los demás nodos."
+    "key_check_failed": "La clave maestra de este nodo no coincide con la que selló el anillo de claves. Comprueba que ENCRYPTION_KEY, ENCRYPTION_KEY_FILE o /run/secrets/mcharbor_master_key sea la clave que usan los demás nodos."
   },
   "keyFile": {
     "title": "La clave maestra está en el directorio de datos",

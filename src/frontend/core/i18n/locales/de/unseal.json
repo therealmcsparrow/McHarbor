@@ -142,7 +142,7 @@
     "auto_file": "Datei zum automatischen Entsiegeln"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY oder ENCRYPTION_KEY_FILE ist auf diesem Knoten noch gesetzt. Er öffnet nichts Aktuelles, nur Backups von vor der Versiegelung. Entfernen Sie ihn.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE oder /run/secrets/mcharbor_master_key ist auf diesem Knoten noch gesetzt. Er öffnet nichts Aktuelles, nur Backups von vor der Versiegelung. Entfernen Sie ihn.",
     "keyFile": "Die alte Hauptschlüsseldatei liegt noch im Datenverzeichnis. Entfernen Sie sie.",
     "currentKey": "Der AKTUELLE Hauptschlüssel ist auf diesem Knoten im Klartext konfiguriert; wer diese Datei oder Variable hat, öffnet jedes Geheimnis. Entfernen Sie ihn sofort.",
     "previousMaster": "Der Hauptschlüssel von vor der Versiegelung wird noch aufbewahrt, damit ältere Werte lesbar bleiben, bis sie neu verschlüsselt sind.",

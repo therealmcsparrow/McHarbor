@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Omgevingsvariabele ENCRYPTION_KEY",
-    "file": "Sleutelbestand uit ENCRYPTION_KEY_FILE",
+    "file": "Sleutelbestand uit mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Sleutelbestand in de datamap"
   },
   "ringReason": {
     "pending_switch": "Deze installatie gebruikt nog het oude sleutelformaat. Schakel over op de sleutelring om sleutels te roteren.",
-    "key_check_failed": "De hoofdsleutel op deze node komt niet overeen met de sleutel die de sleutelring heeft verzegeld. Controleer of ENCRYPTION_KEY of ENCRYPTION_KEY_FILE de sleutel is die de andere nodes gebruiken."
+    "key_check_failed": "De hoofdsleutel op deze node komt niet overeen met de sleutel die de sleutelring heeft verzegeld. Controleer of ENCRYPTION_KEY, ENCRYPTION_KEY_FILE of /run/secrets/mcharbor_master_key de sleutel is die de andere nodes gebruiken."
   },
   "keyFile": {
     "title": "De hoofdsleutel staat in de datamap",

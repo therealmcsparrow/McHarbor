@@ -142,7 +142,7 @@
     "auto_file": "Archivo de desellado automático"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY o ENCRYPTION_KEY_FILE sigue configurada en este nodo. No abre nada actual, solo copias de seguridad anteriores al sellado. Quítela.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE o /run/secrets/mcharbor_master_key sigue configurada en este nodo. No abre nada actual, solo copias de seguridad anteriores al sellado. Quítela.",
     "keyFile": "El antiguo archivo de la clave maestra sigue en el directorio de datos. Elimínelo.",
     "currentKey": "La clave maestra ACTUAL está configurada en claro en este nodo, así que cualquiera con ese archivo o variable abre todos los secretos. Quítela ya.",
     "previousMaster": "La clave maestra de antes del sellado aún se conserva, así que los valores antiguos siguen legibles hasta que se recifren.",

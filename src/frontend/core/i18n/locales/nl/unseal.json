@@ -142,7 +142,7 @@
     "auto_file": "Bestand voor automatisch ontzegelen"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY of ENCRYPTION_KEY_FILE staat nog op deze node. Die opent niets actueels, alleen back-ups van voor de verzegeling. Verwijder hem.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE of /run/secrets/mcharbor_master_key staat nog op deze node. Die opent niets actueels, alleen back-ups van voor de verzegeling. Verwijder hem.",
     "keyFile": "Het oude hoofdsleutelbestand staat nog in de datamap. Verwijder het.",
     "currentKey": "De HUIDIGE hoofdsleutel staat onversleuteld op deze node, dus wie dat bestand of die variabele heeft, opent elk geheim. Verwijder hem nu.",
     "previousMaster": "De hoofdsleutel van voor de verzegeling wordt nog bewaard, zodat oudere waarden leesbaar blijven tot ze opnieuw versleuteld zijn.",

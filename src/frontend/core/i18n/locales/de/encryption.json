@@ -15,12 +15,12 @@
   },
   "source": {
     "env": "Umgebungsvariable ENCRYPTION_KEY",
-    "file": "Schlüsseldatei aus ENCRYPTION_KEY_FILE",
+    "file": "Schlüsseldatei aus mcharbor_master_key / ENCRYPTION_KEY_FILE",
     "datadir": "Schlüsseldatei im Datenverzeichnis"
   },
   "ringReason": {
     "pending_switch": "Diese Installation nutzt noch das alte Schlüsselformat. Wechseln Sie zum Schlüsselring, um Schlüssel zu rotieren.",
-    "key_check_failed": "Der Hauptschlüssel dieses Knotens passt nicht zu dem, der den Schlüsselring versiegelt hat. Prüfen Sie, ob ENCRYPTION_KEY oder ENCRYPTION_KEY_FILE der Schlüssel der anderen Knoten ist."
+    "key_check_failed": "Der Hauptschlüssel dieses Knotens passt nicht zu dem, der den Schlüsselring versiegelt hat. Prüfen Sie, ob ENCRYPTION_KEY, ENCRYPTION_KEY_FILE oder /run/secrets/mcharbor_master_key der Schlüssel der anderen Knoten ist."
   },
   "keyFile": {
     "title": "Der Hauptschlüssel liegt im Datenverzeichnis",

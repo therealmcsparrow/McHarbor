@@ -82,7 +82,7 @@ type Deps struct {
 	Cluster    clusterc.Provider
 	// Driver is the database driver; a shared database gets the master back once on disable.
 	Driver string
-	// EnvKeyConfigured is whether ENCRYPTION_KEY or ENCRYPTION_KEY_FILE is set on this node.
+	// EnvKeyConfigured is whether a secret file or a variable gives this node a master key.
 	EnvKeyConfigured bool
 	Demo             func() bool
 	// Notify posts the in-app notice every administrator sees (CEO decision 5 for a credential reset).

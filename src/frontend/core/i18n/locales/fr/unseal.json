@@ -142,7 +142,7 @@
     "auto_file": "Fichier de descellement automatique"
   },
   "warning": {
-    "keyMaterial": "ENCRYPTION_KEY ou ENCRYPTION_KEY_FILE est encore défini sur ce nœud. Il n'ouvre rien d'actuel, seulement les sauvegardes antérieures au scellement. Retirez-le.",
+    "keyMaterial": "ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou /run/secrets/mcharbor_master_key est encore défini sur ce nœud. Il n'ouvre rien d'actuel, seulement les sauvegardes antérieures au scellement. Retirez-le.",
     "keyFile": "L'ancien fichier de clé maîtresse est encore dans le répertoire de données. Supprimez-le.",
     "currentKey": "La clé maîtresse ACTUELLE est configurée en clair sur ce nœud : quiconque possède ce fichier ou cette variable ouvre tous les secrets. Retirez-la maintenant.",
     "previousMaster": "La clé maîtresse d'avant le scellement est encore conservée, les anciennes valeurs restent donc lisibles jusqu'à leur rechiffrement.",
