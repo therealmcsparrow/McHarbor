@@ -136,7 +136,7 @@ func TestCurrentMasterProbes(t *testing.T) {
 
 func mustUnwrap(t *testing.T, svc *Service, k WrappedKey) []byte {
 	t.Helper()
-	raw, err := unwrapKey(svc.kek, k.Kind, k.Kid, k.Wrapped)
+	raw, err := unwrapKey(svc.state().m.kek, k.Kind, k.Kid, k.Wrapped)
 	if err != nil {
 		t.Fatal(err)
 	}

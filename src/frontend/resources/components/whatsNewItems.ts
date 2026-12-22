@@ -18,6 +18,10 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
   if (version === '2026.12.03') {
     return [
       {
+        titleKey: 'whatsNew.2026_12_03.vaultSeal.title',
+        descriptionKey: 'whatsNew.2026_12_03.vaultSeal.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
         descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
       },

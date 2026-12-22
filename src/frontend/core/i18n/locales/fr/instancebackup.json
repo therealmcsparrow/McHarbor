@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "Cet export provient d'une version plus récente de McHarbor. Mettez d'abord à niveau cette instance.",
       "key_pinned": "ENCRYPTION_KEY est définie dans l'environnement de ce serveur ; la clé de l'export ne peut donc pas la remplacer. Supprimez-la ou définissez-la avec la clé de l'export, puis redémarrez.",
+      "sealed_export": "Cette exportation a été faite avec le scellement du coffre activé et ne contient pas la clé : impossible d'en restaurer des catégories isolées. Restaurez-la en entier.",
+      "target_sealed": "McHarbor est scellé. Descellez-le avant de restaurer des catégories isolées.",
       "secret_pinned": "MCHARBOR_SECRET est défini dans l'environnement de ce serveur ; le secret d'audit de l'export ne peut donc pas le remplacer.",
       "nothing_selected": "Rien ne serait restauré. Choisissez au moins une catégorie.",
       "bad_mode": "Choisissez ce qu'il faut restaurer.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "Cet export a été réalisé sur une instance utilisant une clé différente. Les valeurs chiffrées sont converties vers la clé de cette instance au fil de la restauration.",
+      "starts_sealed": "L'instance restaurée démarre scellée. Il vous faut la phrase secrète, les fragments ou la clé de récupération valides au moment de cette exportation.",
+      "seal_turns_off": "Cette exportation vient d'une installation sans scellement du coffre : la restaurer désactive le scellement ici.",
       "metrics_excluded": "L'historique des métriques n'est pas dans cet export et repartira de zéro.",
       "sessions_end": "Tout le monde est déconnecté.",
       "fingerprints_reissue": "Certains jetons d'agent ou jetons bearer SCIM de cet export ne peuvent pas être rattachés aux clés de cette instance. Émettez-les à nouveau après la restauration, sinon ces agents et clients SCIM ne pourront pas se connecter."

@@ -62,6 +62,8 @@ export type LoginResult =
        */
       mfaRequired?: boolean;
       challengeId?: string;
+      /** The vault seal stopped the second-factor check; the unseal page is the way on. */
+      sealed?: boolean;
     };
 
 export type AuthState = {

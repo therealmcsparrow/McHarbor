@@ -23,9 +23,9 @@ var hostReservedCLINames = []string{
 	"doctor", "elevation", "elevations", "encryption", "env", "environment", "explain", "gitops",
 	"group", "groups", "help", "host", "identity", "image", "images", "import",
 	"leakscan", "link", "links", "login", "logout", "mcp", "module", "network", "networks", "plugin", "plugins",
-	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scan", "scim", "secret", "secrets",
+	"policies", "policy", "runbooks", "runbook", "restore", "role", "roles", "sbom", "scan", "scim", "seal", "secret", "secrets",
 	"settings", "stack", "stacks", "status", "status-page", "status-pages", "support", "tls", "token", "tui", "ui",
-	"user", "users", "version", "volume", "volumes", "whoami", "widgets",
+	"unseal", "user", "users", "version", "volume", "volumes", "whoami", "widgets",
 }
 
 // pendingHostReservation lists core command names the host list has not reserved yet, with

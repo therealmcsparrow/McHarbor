@@ -141,6 +141,16 @@
         {
           "errorElement": false,
           "element": {
+            "page": "lazy(modules/unseal/pages/UnsealPage#default)"
+          },
+          "path": "/unseal",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
             "page": "lazy(core/auth/SetupPage#default)"
           },
           "path": "/setup",
@@ -944,6 +954,7 @@
     "/status/p-slug": "/status/:slug={\"page\":\"lazy(modules/statuspages/pages/PublicStatusPage#default)\"}",
     "/store": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > store={\"page\":\"lazy(modules/appstore/pages/StorePage#default)\"}",
     "/terminal": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > terminal={\"page\":\"lazy(modules/terminal/pages/TerminalPage#default)\"}",
+    "/unseal": "(layout)={\"component\":\"AuthLayout\"} > /unseal={\"page\":\"lazy(modules/unseal/pages/UnsealPage#default)\"}",
     "/volumes": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > volumes={\"page\":\"lazy(modules/volumes/pages/VolumesPage#default)\"}",
     "/volumes/p-name": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > volumes/:name={\"page\":\"lazy(modules/volumes/pages/VolumeDetailPage#default)\"}",
     "/workflows": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > workflows={\"page\":\"lazy(modules/workflows/pages/WorkflowsPage#default)\"}",

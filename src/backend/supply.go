@@ -22,6 +22,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/nativeupdate"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/selfhost"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	"github.com/therealmcsparrow/mcharbor/modules/activity"
 	modAgent "github.com/therealmcsparrow/mcharbor/modules/agent"
 	"github.com/therealmcsparrow/mcharbor/modules/agentreleases"
@@ -121,6 +122,8 @@ func (p *platform) supply(h *module.Host) error {
 			containerbackups.NewRunMigrator(database, p.dockerPool, p.cfg.DataDir, app.BackupCrypto, app.Encryption, p.logger)),
 		module.Supply(h, workflows.BridgeKey, p.workflowBridge),
 		module.Supply(h, encryptionkeys.RingKey, p.keyReloader),
+		module.Supply[unseal.Gate](h, unseal.Key, p.sealGate),
+		module.Supply(h, unseal.ControllerKey, p.sealGate),
 		// The modules that own token fingerprints add their legacy counters here when they mount.
 		module.Supply(h, fingerprints.Key, fingerprints.NewRegistry()),
 	)

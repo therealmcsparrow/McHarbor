@@ -22,6 +22,10 @@ import (
 // ringKeysTable holds the wrapped data and HMAC keys (modules/encryptionkeys owns its schema).
 const ringKeysTable = "encryption_keys"
 
+// sealTables hold the vault seal. An export without them must not leave the replaced instance's seal
+// standing around a master key the restore swaps out.
+var sealTables = map[string]bool{"seal_config": true, "seal_envelopes": true}
+
 // ringTables are the key ring and its re-encryption bookkeeping. A full restore brings them
 // together with the export's master key; when the export has none (a pre-release backup) the
 // target's are cleared, since they are wrapped with a master key the restore replaces.
@@ -174,7 +178,7 @@ func targetRing(ctx context.Context, database *sql.DB, driver coredb.Driver) ([]
 // master key, which a full restore puts in place); no ring, or one that does not load, is false.
 func ringOpensWith(ctx context.Context, t Target, master []byte) (bool, error) {
 	keys, err := targetRing(ctx, t.DB, t.Driver)
-	if err != nil || len(keys) == 0 {
+	if err != nil || len(keys) == 0 || len(master) == 0 {
 		return false, err
 	}
 	enc, err := encryption.New("", base64.StdEncoding.EncodeToString(master))

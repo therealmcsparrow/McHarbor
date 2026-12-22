@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "Deze export komt van een nieuwere McHarbor. Upgrade eerst deze instantie.",
       "key_pinned": "ENCRYPTION_KEY is ingesteld in de omgeving van deze server, dus de sleutel uit de export kan niet in de plaats komen. Verwijder de variabele of stel hem in op de sleutel van de export en herstart.",
+      "sealed_export": "Deze export is gemaakt terwijl de kluisverzegeling aan stond en bevat geen sleutel, dus losse categorieën kunnen er niet uit worden hersteld. Herstel de hele export.",
+      "target_sealed": "McHarbor is verzegeld. Ontzegel het voordat u losse categorieën herstelt.",
       "secret_pinned": "MCHARBOR_SECRET is ingesteld in de omgeving van deze server, dus het auditgeheim uit de export kan niet in de plaats komen.",
       "nothing_selected": "Er zou niets worden hersteld. Kies minimaal één categorie.",
       "bad_mode": "Kies wat je wilt herstellen.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "Deze export is gemaakt op een instantie met een andere sleutel. Versleutelde waarden worden bij het herstellen omgezet naar de sleutel van deze instantie.",
+      "starts_sealed": "De herstelde instantie start verzegeld. U hebt de wachtzin, sleuteldelen of herstelsleutel nodig die geldig waren toen deze export werd gemaakt.",
+      "seal_turns_off": "Deze export komt van een installatie zonder kluisverzegeling, dus het herstellen zet de verzegeling hier uit.",
       "metrics_excluded": "De metricsgeschiedenis zit niet in deze export en begint opnieuw vanaf nul.",
       "sessions_end": "Iedereen wordt uitgelogd.",
       "fingerprints_reissue": "Sommige agenttokens of SCIM-bearertokens in deze export kunnen niet voor deze instantie opnieuw worden gesleuteld. Geef ze na het herstel opnieuw uit, anders kunnen die agents en SCIM-clients geen verbinding maken."

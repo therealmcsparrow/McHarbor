@@ -1754,6 +1754,9 @@ func (s *Service) decryptConfigValues(cfg map[string]string) (map[string]string,
 			continue
 		}
 		dec, err := s.encryption.Decrypt(unwrapSealed(value))
+		if errors.Is(err, encryption.ErrVaultSealed) {
+			return nil, fmt.Errorf("config key %s: %w", key, err)
+		}
 		if err != nil {
 			// A well-formed ring value is ciphertext for certain (an unknown key or a corrupt
 			// body); handing it on would send it to the IdP as the secret.

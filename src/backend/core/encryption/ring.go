@@ -140,13 +140,18 @@ func (s *Service) WrapNewKey(kind KeyKind) (kid string, wrapped string, raw []by
 	if !validKind(kind) {
 		return "", "", nil, fmt.Errorf("encryption: unknown key kind %q", kind)
 	}
+	st := s.state()
+	if st == nil {
+		return "", "", nil, ErrVaultSealed
+	}
 	raw = make([]byte, keyLength)
 	if _, err := randRead(raw); err != nil {
 		return "", "", nil, fmt.Errorf("generating key: %w", err)
 	}
 	kid = xid.New().String()
-	wrapped, err = wrapKey(s.kek, kind, kid, raw)
+	wrapped, err = wrapKey(st.m.kek, kind, kid, raw)
 	if err != nil {
+		clear(raw)
 		return "", "", nil, err
 	}
 	return kid, wrapped, raw, nil
@@ -156,8 +161,12 @@ func (s *Service) WrapNewKey(kind KeyKind) (kid string, wrapped string, raw []by
 var unwrapRingKey = unwrapKey
 
 // LoadRing unwraps every key and installs the ring atomically; it refuses a ring without exactly one
-// active key per kind and leaves the previous ring in place on any error.
+// active key per kind and leaves the previous ring in place on any error, sealed included.
 func (s *Service) LoadRing(keys []WrappedKey) (err error) {
+	st := s.state()
+	if st == nil {
+		return ErrVaultSealed
+	}
 	ring := &keyRing{data: map[string]cipher.AEAD{}, hmacKids: map[string]struct{}{}}
 	defer func() {
 		if err != nil {
@@ -181,7 +190,7 @@ func (s *Service) LoadRing(keys []WrappedKey) (err error) {
 		}
 		seen[k.Kid] = struct{}{}
 
-		raw, err := unwrapRingKey(s.kek, k.Kind, k.Kid, k.Wrapped)
+		raw, err := unwrapRingKey(st.m.kek, k.Kind, k.Kid, k.Wrapped)
 		if err != nil {
 			return err
 		}
@@ -217,30 +226,37 @@ func (s *Service) LoadRing(keys []WrappedKey) (err error) {
 	}
 
 	s.mu.Lock()
-	s.ring = ring
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	cur := s.st.Load()
+	if cur == nil {
+		return ErrVaultSealed
+	}
+	if cur.m != st.m {
+		return ErrMasterChanged
+	}
+	next := *cur
+	next.ring = ring
+	s.st.Store(&next)
 	return nil
 }
 
-// ActiveKid returns the kid new values are sealed under, or "" while no ring is loaded.
+// ActiveKid returns the kid new values are sealed under, or "" while no ring is loaded or sealed.
 func (s *Service) ActiveKid() string {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if s.ring == nil {
+	st := s.state()
+	if st == nil || st.ring == nil {
 		return ""
 	}
-	return s.ring.activeData
+	return st.ring.activeData
 }
 
 // KnowsKid reports whether the loaded ring can open values sealed under kid; only data keys count,
 // since values are never sealed with an HMAC key.
 func (s *Service) KnowsKid(kid string) bool {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if s.ring == nil {
+	st := s.state()
+	if st == nil || st.ring == nil {
 		return false
 	}
-	_, ok := s.ring.data[kid]
+	_, ok := st.ring.data[kid]
 	return ok
 }
 
@@ -251,16 +267,18 @@ func (s *Service) EncryptWithAAD(plain, aad string) (string, error) {
 	if aad == "" {
 		return "", ErrAADRequired
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	if s.ring == nil {
+	st := s.state()
+	if st == nil {
+		return "", ErrVaultSealed
+	}
+	if st.ring == nil {
 		return "", ErrNoRing
 	}
-	sealed, err := seal(s.ring.data[s.ring.activeData], []byte(plain), []byte(aad))
+	sealed, err := seal(st.ring.data[st.ring.activeData], []byte(plain), []byte(aad))
 	if err != nil {
 		return "", err
 	}
-	return prefixV2A + s.ring.activeData + ":" + sealed, nil
+	return prefixV2A + st.ring.activeData + ":" + sealed, nil
 }
 
 // DecryptWithAAD opens vault data: v2a with aad, v1 (legacy vault values) without, and refuses v2 with
@@ -285,9 +303,15 @@ func (s *Service) openV2(rest string, aad []byte) (string, error) {
 	if !ok || kid == "" {
 		return "", errors.New("encryption: malformed v2 value")
 	}
-	aead, reload := s.dataKey(kid)
+	aead, reload, sealed := s.dataKey(kid)
+	if sealed {
+		return "", ErrVaultSealed
+	}
 	if aead == nil && reload != nil && reload(context.Background()) == nil {
-		aead, _ = s.dataKey(kid)
+		aead, _, sealed = s.dataKey(kid)
+		if sealed {
+			return "", ErrVaultSealed
+		}
 	}
 	if aead == nil {
 		return "", fmt.Errorf("%w: %s", ErrUnknownKid, quoteKid(kid))
@@ -299,16 +323,22 @@ func (s *Service) openV2(rest string, aad []byte) (string, error) {
 	return string(plaintext), nil
 }
 
-// dataKey returns the ring key for kid (nil when unknown) and the installed reloader, read under
-// the lock; the caller runs the reloader without it, since LoadRing takes the write lock.
-func (s *Service) dataKey(kid string) (cipher.AEAD, func(context.Context) error) {
+// dataKey returns the ring key for kid (nil when unknown), the installed reloader (read under the
+// lock; the caller runs it without the lock, since LoadRing takes the write lock) and whether the
+// vault is sealed.
+func (s *Service) dataKey(kid string) (cipher.AEAD, func(context.Context) error, bool) {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	var aead cipher.AEAD
-	if s.ring != nil {
-		aead = s.ring.data[kid]
+	reload := s.reloader
+	s.mu.RUnlock()
+	st := s.state()
+	if st == nil {
+		return nil, nil, true
 	}
-	return aead, s.reloader
+	var aead cipher.AEAD
+	if st.ring != nil {
+		aead = st.ring.data[kid]
+	}
+	return aead, reload, false
 }
 
 // SetReloader installs fn, which Decrypt runs once (then retries once) when a value names a kid
@@ -327,8 +357,12 @@ const missReloadGap = time.Second
 // missed: another node may have switched and fingerprinted under the ring's HMAC key. It runs the
 // installed reloader at most once per gap, never waits, and reports whether a ring is now loaded.
 func (s *Service) LoadRingAfterMiss(ctx context.Context) bool {
+	st := s.state()
+	if st == nil {
+		return false
+	}
 	s.mu.RLock()
-	hasRing, reload := s.ring != nil, s.reloader
+	hasRing, reload := st.ring != nil, s.reloader
 	s.mu.RUnlock()
 	if hasRing || reload == nil {
 		return false
@@ -376,6 +410,10 @@ func KidOf(v string) (kid string, format string) {
 // RewrapAll re-seals every key, unwrapped with the KEK of previousMaster, under this Service's KEK
 // after a master key change; kids, kinds and states are kept and the input slice is not touched.
 func (s *Service) RewrapAll(keys []WrappedKey, previousMaster []byte) ([]WrappedKey, error) {
+	st := s.state()
+	if st == nil {
+		return nil, ErrVaultSealed
+	}
 	if len(previousMaster) != keyLength {
 		return nil, fmt.Errorf("previous master key must be %d bytes, got %d", keyLength, len(previousMaster))
 	}
@@ -389,7 +427,7 @@ func (s *Service) RewrapAll(keys []WrappedKey, previousMaster []byte) ([]Wrapped
 		if err != nil {
 			return nil, err
 		}
-		wrapped, err := wrapKey(s.kek, k.Kind, k.Kid, raw)
+		wrapped, err := wrapKey(st.m.kek, k.Kind, k.Kid, raw)
 		clear(raw)
 		if err != nil {
 			return nil, err

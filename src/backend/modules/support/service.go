@@ -52,6 +52,8 @@ type Deps struct {
 	DatabasePath     string
 	DatabaseDriver   string
 	EncryptionKeySet bool
+	// SealOn reports whether the vault seal holds the key; nil means no seal.
+	SealOn func() bool
 	// SecretSet is whether the loaded configuration carries MCHARBOR_SECRET, which the
 	// process environment no longer shows once the configuration has loaded.
 	SecretSet bool
@@ -121,6 +123,9 @@ func (s *Service) EncryptionKeySource() KeySource {
 	ks := KeySource{Source: KeySourceEnv, FileSeen: err == nil}
 	if !s.d.EncryptionKeySet {
 		ks.Source = KeySourceFile
+	}
+	if s.d.SealOn != nil && s.d.SealOn() {
+		ks.Source = KeySourceSeal
 	}
 	return ks
 }

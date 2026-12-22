@@ -16,6 +16,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/audit"
 	"github.com/therealmcsparrow/mcharbor/core/auth"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/signin"
+	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	"github.com/therealmcsparrow/mcharbor/core/httpx"
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/middleware"
@@ -424,7 +425,7 @@ func (h *Handler) HandleAuthorize(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.BeginAuth(r.Context(), id, baseURL)
 	if err != nil {
 		h.app.Logger.Error("failed to build auth URL", "error", err, "providerId", id)
-		http.Redirect(w, r, "/login?error=oidc_failed", http.StatusFound)
+		http.Redirect(w, r, signInFailedURL(err), http.StatusFound)
 		return
 	}
 
@@ -464,7 +465,7 @@ func (h *Handler) HandleCallback(w http.ResponseWriter, r *http.Request) {
 	sessionID, user, err := h.service.ExchangeAndProvision(r.Context(), state, code, baseURL)
 	if err != nil {
 		h.app.Logger.Error("OIDC exchange failed", "error", err)
-		http.Redirect(w, r, "/login?error=oidc_failed", http.StatusFound)
+		http.Redirect(w, r, signInFailedURL(err), http.StatusFound)
 		return
 	}
 
@@ -519,7 +520,7 @@ func (h *Handler) HandleSAMLACS(w http.ResponseWriter, r *http.Request) {
 	sessionID, user, err := h.service.HandleSAMLACS(r.Context(), id, baseURL, r)
 	if err != nil {
 		h.app.Logger.Error("saml acs failed", "error", err, "providerId", id)
-		http.Redirect(w, r, "/login?error=oidc_failed", http.StatusFound)
+		http.Redirect(w, r, signInFailedURL(err), http.StatusFound)
 		return
 	}
 
@@ -542,4 +543,13 @@ func (h *Handler) HandleSAMLACS(w http.ResponseWriter, r *http.Request) {
 	})
 
 	http.Redirect(w, r, "/", http.StatusFound)
+}
+
+// signInFailedURL is where a failed provider sign-in returns to; a sealed vault gets its own reason,
+// because the provider is fine and only an unseal helps.
+func signInFailedURL(err error) string {
+	if errors.Is(err, encryption.ErrVaultSealed) {
+		return "/login?error=sealed"
+	}
+	return "/login?error=oidc_failed"
 }

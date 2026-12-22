@@ -36,30 +36,36 @@ func (s *Store) RewrapKeys(ctx context.Context, old map[string]string, keys []en
 	if len(keys) == 0 {
 		return nil
 	}
-	now := time.Now().UTC().Format(time.RFC3339)
 	return db.TxContext(ctx, s.db, func(tx *sql.Tx) error {
-		for i, k := range keys {
-			prev, ok := old[k.Kid]
-			if !ok {
-				return fmt.Errorf("re-wrapping key %q: no stored value to replace", k.Kid)
-			}
-			res, err := tx.ExecContext(ctx,
-				`UPDATE encryption_keys SET wrapped = ?, updated_at = ? WHERE kid = ? AND wrapped = ?`,
-				k.Wrapped, now, k.Kid, prev)
-			if err != nil {
-				return fmt.Errorf("re-wrapping %s key: %w", k.Kind, err)
-			}
-			if db.RowsAffected(res) != 1 {
-				return ErrRewrapRace
-			}
-			if s.rewrapHook != nil {
-				if err := s.rewrapHook(i); err != nil {
-					return err
-				}
+		return s.RewrapKeysTx(ctx, tx, old, keys)
+	})
+}
+
+// RewrapKeysTx is RewrapKeys inside the caller's transaction, so the vault seal moves the ring to a
+// new master in the same commit as its envelopes; any row that changed meanwhile fails the whole tx.
+func (s *Store) RewrapKeysTx(ctx context.Context, tx *sql.Tx, old map[string]string, keys []encryption.WrappedKey) error {
+	now := time.Now().UTC().Format(time.RFC3339)
+	for i, k := range keys {
+		prev, ok := old[k.Kid]
+		if !ok {
+			return fmt.Errorf("re-wrapping key %q: no stored value to replace", k.Kid)
+		}
+		res, err := tx.ExecContext(ctx,
+			`UPDATE encryption_keys SET wrapped = ?, updated_at = ? WHERE kid = ? AND wrapped = ?`,
+			k.Wrapped, now, k.Kid, prev)
+		if err != nil {
+			return fmt.Errorf("re-wrapping %s key: %w", k.Kind, err)
+		}
+		if db.RowsAffected(res) != 1 {
+			return ErrRewrapRace
+		}
+		if s.rewrapHook != nil {
+			if err := s.rewrapHook(i); err != nil {
+				return err
 			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // NewStore returns a Store over database.

@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "Dieser Export stammt von einem neueren McHarbor. Aktualisieren Sie zuerst diese Instanz.",
       "key_pinned": "ENCRYPTION_KEY ist in der Umgebung dieses Servers gesetzt, daher kann der Schlüssel des Exports ihn nicht ersetzen. Entfernen Sie ihn oder setzen Sie ihn auf den Schlüssel des Exports und starten Sie dann neu.",
+      "sealed_export": "Dieser Export wurde mit eingeschalteter Tresorversiegelung erstellt und enthält keinen Schlüssel. Einzelne Kategorien lassen sich daraus nicht wiederherstellen. Stellen Sie den ganzen Export wieder her.",
+      "target_sealed": "McHarbor ist versiegelt. Entsiegeln Sie es, bevor Sie einzelne Kategorien wiederherstellen.",
       "secret_pinned": "MCHARBOR_SECRET ist in der Umgebung dieses Servers gesetzt, daher kann das Audit-Geheimnis des Exports es nicht ersetzen.",
       "nothing_selected": "Es würde nichts wiederhergestellt. Wählen Sie mindestens eine Kategorie.",
       "bad_mode": "Wählen Sie, was wiederhergestellt werden soll.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "Dieser Export wurde auf einer Instanz mit einem anderen Schlüssel erstellt. Verschlüsselte Werte werden beim Wiederherstellen in den Schlüssel dieser Instanz umgewandelt.",
+      "starts_sealed": "Die wiederhergestellte Instanz startet versiegelt. Sie benötigen die Passphrase, die Anteile oder den Wiederherstellungsschlüssel, die bei der Erstellung dieses Exports gültig waren.",
+      "seal_turns_off": "Dieser Export stammt aus einer Installation ohne Tresorversiegelung. Die Wiederherstellung schaltet die Versiegelung hier aus.",
       "metrics_excluded": "Der Metrikverlauf ist nicht in diesem Export enthalten und beginnt leer von vorn.",
       "sessions_end": "Alle werden abgemeldet.",
       "fingerprints_reissue": "Einige Agent-Tokens oder SCIM-Bearer-Tokens in diesem Export können für diese Instanz nicht neu verschlüsselt werden. Stellen Sie sie nach der Wiederherstellung neu aus, sonst können sich diese Agents und SCIM-Clients nicht verbinden."

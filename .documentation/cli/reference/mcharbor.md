@@ -69,6 +69,7 @@ mcharbor is the command-line client for McHarbor. It is an API client with the s
 * [mcharbor sbom](mcharbor_sbom.md)	 - Search the stored SBOMs across every environment you can read
 * [mcharbor scan](mcharbor_scan.md)	 - Vulnerability scans: list, SARIF export and scheduled digests
 * [mcharbor scim](mcharbor_scim.md)	 - SCIM provisioning connections
+* [mcharbor seal](mcharbor_seal.md)	 - Vault seal: status
 * [mcharbor secrets](mcharbor_secrets.md)	 - Vault secrets
 * [mcharbor settings](mcharbor_settings.md)	 - Read and change application settings by key, and read the security posture
 * [mcharbor stack](mcharbor_stack.md)	 - Compose stacks in the selected environment
@@ -78,6 +79,7 @@ mcharbor is the command-line client for McHarbor. It is an API client with the s
 * [mcharbor tls](mcharbor_tls.md)	 - Read and replace the HTTPS certificate
 * [mcharbor token](mcharbor_token.md)	 - Short-lived API keys for CI jobs
 * [mcharbor tui](mcharbor_tui.md)	 - Browse and operate the current environment's containers on one screen
+* [mcharbor unseal](mcharbor_unseal.md)	 - Unseal McHarbor after a restart with the passphrase, a key share or the recovery key
 * [mcharbor user](mcharbor_user.md)	 - User accounts
 * [mcharbor version](mcharbor_version.md)	 - Show the CLI version, the server version, and whether they are compatible
 * [mcharbor volume](mcharbor_volume.md)	 - Volumes in the selected environment

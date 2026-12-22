@@ -40,11 +40,13 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/nodelink"
+	"github.com/therealmcsparrow/mcharbor/core/notify"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
 	"github.com/therealmcsparrow/mcharbor/core/sqldialect"
 	"github.com/therealmcsparrow/mcharbor/core/statshub"
 	"github.com/therealmcsparrow/mcharbor/core/telemetry"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 	"github.com/therealmcsparrow/mcharbor/internal/closeutil"
 	"github.com/therealmcsparrow/mcharbor/modules/activity"
@@ -123,6 +125,8 @@ type platform struct {
 	restartRequested chan struct{}
 	// keyReloader is the encryption key ring this node booted; the encryptionkeys module drives it.
 	keyReloader *encryptionkeys.Reloader
+	// sealGate is this node's vault seal state; it boots the key ring after an unseal.
+	sealGate *unseal.Controller
 
 	closers []func()
 	// jobs are the background workers built here and started by the module that owns
@@ -288,15 +292,22 @@ var dbStatsOnce sync.Once
 // sweeps that must finish before anything reads it.
 func (p *platform) openDatabase() error {
 	cfg, logger := p.cfg, p.logger
-	// Init encryption. This has to happen before the database is opened,
-	// not after: the connection secret written by the setup wizard and the
-	// settings page is AES-256-GCM encrypted with this key, so there is no
-	// way to know which database to open without it. It depends on nothing
-	// but DATA_DIR and ENCRYPTION_KEY, so the move is free.
-	enc, err := encryption.New(cfg.DataDir, cfg.EncryptionKey)
+	// Load the configured master before the database opens: a database.json DSN sealed with it (v1)
+	// must be opened first. No key is generated here: a fresh install generates one in unseal.Boot,
+	// after the database opened, and a sealed install has none until it is unsealed (boot-key DSN).
+	master, masterSource, err := encryption.LoadMaster(cfg.DataDir, cfg.EncryptionKey)
 	if err != nil {
 		logger.Error("failed to init encryption", "error", err)
 		return errBoot
+	}
+	enc := encryption.NewSealed()
+	if master != nil {
+		err = enc.InstallMaster(master)
+		clear(master)
+		if err != nil {
+			logger.Error("failed to init encryption", "error", err)
+			return errBoot
+		}
 	}
 	p.enc = enc
 	// After a master change ENCRYPTION_KEY_PREVIOUS opens what the old master sealed: database.json
@@ -307,7 +318,10 @@ func (p *platform) openDatabase() error {
 		return errBoot
 	}
 	if previous != nil {
-		err = enc.SetPreviousMaster(previous)
+		err = nil
+		if !enc.Sealed() {
+			err = enc.SetPreviousMaster(previous)
+		}
 		clear(previous)
 		if err != nil {
 			logger.Error("failed to load the previous encryption key", "error", err)
@@ -370,44 +384,27 @@ func (p *platform) openDatabase() error {
 		return errBoot
 	}
 
-	// The key ring is loaded here, before any module mounts: module mounts and jobs encrypt and
-	// decrypt (at-rest backfills, vault adoption), and the key check below hashes with the ring's
-	// HMAC key. Its tables come from a module migration, which db.Migrate has just applied.
-	// A node that generated its own key (no ENCRYPTION_KEY, fresh DATA_DIR) against a
-	// shared database would silently mis-decrypt every secret; refuse that case outright.
+	// The key ring is loaded before any module mounts: module mounts and jobs encrypt and decrypt
+	// (at-rest backfills, vault adoption), and the key check hashes with the ring's HMAC key. Its
+	// tables come from a module migration, which db.Migrate has just applied.
 	keyReloader := encryptionkeys.NewReloader(encryptionkeys.NewStore(database), enc, logger)
-	resetKeyCheck := os.Getenv("MCHARBOR_RESET_KEY_CHECK") == "1"
-	if err := keyReloader.Boot(context.Background(), func(ctx context.Context, allowReset bool) error {
-		res, err := cluster.VerifyEncryptionKey(ctx, database, enc, resetKeyCheck && allowReset)
-		if res.MigratedFromPrevious {
-			logger.Warn("encryption key check matched ENCRYPTION_KEY_PREVIOUS and was moved to the new master key; values sealed with the previous key are re-encrypted once the key ring exists")
-		}
-		return err
-	}); err != nil {
-		if errors.Is(err, encryptionkeys.ErrMasterKeyMismatch) {
-			logger.Error("refusing to start: the encryption key ring does not open with the configured master key", "error", err)
-			return errBoot
-		}
-		if errors.Is(err, encryptionkeys.ErrKeyRing) {
-			logger.Error("the encryption key ring could not be loaded with this node's master key; every node needs the master key the ring was wrapped with", "error", err)
-			return errBoot
-		}
-		if errors.Is(err, cluster.ErrEncryptionKeyMismatch) && p.driverName != string(db.DriverSQLite) && cfg.EncryptionKey == "" {
-			logger.Error("this node's encryption key is not the one the shared database was written with; set the same master key on every node, as /run/secrets/mcharbor_master_key or ENCRYPTION_KEY_FILE (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "driver", p.driverName)
-			return errBoot
-		}
-		logger.Error("encryption key check failed; encrypted settings may be unreadable (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "error", err)
-	}
 	enc.SetReloader(keyReloader.Trigger)
 	p.addJob(encryptionkeys.ReloadJobKey, keyReloader)
 	p.keyReloader = keyReloader
-	// database.json is read before the ring, so it stays v1 and moves to the new master by re-saving.
-	if enc.HasPreviousMaster() {
-		if moved, err := dbconfig.ResealPrevious(cfg.DataDir, enc); err != nil {
-			logger.Warn("re-sealing database.json with the new master key failed; keep ENCRYPTION_KEY_PREVIOUS set", "error", err)
-		} else if moved {
-			logger.Warn("database.json re-sealed with the new master key")
-		}
+
+	// The seal decision runs after the MySQL time columns are known, because it writes timestamps,
+	// and before the ring boots: a sealed node boots its ring after the unseal, through PostUnseal.
+	gate, err := unseal.Boot(context.Background(), unseal.BootDeps{DB: database, Enc: enc, DataDir: cfg.DataDir,
+		NodeID: cfg.NodeID, Secret: cfg.Secret, Driver: p.driverName, MasterSource: masterSource, Logger: logger, PostUnseal: p.bootKeyRing})
+	if err != nil {
+		logger.Error("failed to decide the vault seal state", "error", err)
+		return errBoot
+	}
+	p.sealGate = gate
+	if gate.Sealed() {
+		gate.AutoUnseal(context.Background())
+	} else if err := p.bootKeyRing(context.Background()); err != nil {
+		return errBoot
 	}
 
 	// Username normalisation sweep. Must run AFTER migrations: SQL's
@@ -446,6 +443,18 @@ func (p *platform) openDatabase() error {
 		return errBoot
 	}
 	p.coord = coord
+	// While sealed, jobs that need stored secrets are nobody's turn here, and notifications wait.
+	coord.AddEligibility(unseal.JobGate(p.sealGate))
+	p.sealGate.OnSeal("coordinator.release", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		for _, role := range unseal.HeldJobs() {
+			if err := coord.Release(ctx, role); err != nil {
+				logger.Warn("giving up a job lock after sealing failed; another node takes over when this one stops", "job", role, "error", err)
+			}
+		}
+	})
+	p.sealGate.OnUnseal("notify.delayed", notify.Delayed.Flush)
 	p.onClose(func() { closeutil.Report(coord.Close(), "coordinator") })
 
 	if system.RunningNatively() {
@@ -464,6 +473,45 @@ func (p *platform) openDatabase() error {
 		} else {
 			logger.Info("backup encryption enabled", "keyID", p.backupCrypto.KeyID())
 			envredact.RegisterPinned(p.backupCrypto.KeyMaterialBase64())
+		}
+	}
+	return nil
+}
+
+// bootKeyRing loads (or, on a fresh install, creates) the key ring under the installed master and runs
+// the cluster key check; it runs at boot when the node is not sealed, and as the post-unseal step when
+// it is. A node that generated its own key against a shared database would silently mis-decrypt every
+// secret, so that case fails. Every failure is logged here.
+func (p *platform) bootKeyRing(ctx context.Context) error {
+	cfg, logger, database, enc := p.cfg, p.logger, p.database, p.enc
+	resetKeyCheck := os.Getenv("MCHARBOR_RESET_KEY_CHECK") == "1"
+	if err := p.keyReloader.Boot(ctx, func(ctx context.Context, allowReset bool) error {
+		res, err := cluster.VerifyEncryptionKey(ctx, database, enc, resetKeyCheck && allowReset)
+		if res.MigratedFromPrevious {
+			logger.Warn("encryption key check matched ENCRYPTION_KEY_PREVIOUS and was moved to the new master key; values sealed with the previous key are re-encrypted once the key ring exists")
+		}
+		return err
+	}); err != nil {
+		if errors.Is(err, encryptionkeys.ErrMasterKeyMismatch) {
+			logger.Error("refusing to start: the encryption key ring does not open with the configured master key", "error", err)
+			return err
+		}
+		if errors.Is(err, encryptionkeys.ErrKeyRing) {
+			logger.Error("the encryption key ring could not be loaded with this node's master key; every node needs the master key the ring was wrapped with", "error", err)
+			return err
+		}
+		if errors.Is(err, cluster.ErrEncryptionKeyMismatch) && p.driverName != string(db.DriverSQLite) && cfg.EncryptionKey == "" && p.sealGate.State() == unseal.StateDisabled {
+			logger.Error("this node's encryption key is not the one the shared database was written with; set the same master key on every node, as /run/secrets/mcharbor_master_key or ENCRYPTION_KEY_FILE (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "driver", p.driverName)
+			return err
+		}
+		logger.Error("encryption key check failed; encrypted settings may be unreadable (MCHARBOR_RESET_KEY_CHECK=1 accepts a deliberate key change)", "error", err)
+	}
+	// database.json is read before the ring, so it stays v1 and moves to the new master by re-saving.
+	if enc.HasPreviousMaster() && !dbconfig.BootKeyExists(cfg.DataDir) {
+		if moved, err := dbconfig.ResealPrevious(cfg.DataDir, enc); err != nil {
+			logger.Warn("re-sealing database.json with the new master key failed; keep ENCRYPTION_KEY_PREVIOUS set", "error", err)
+		} else if moved {
+			logger.Warn("database.json re-sealed with the new master key")
 		}
 	}
 	return nil
@@ -548,6 +596,9 @@ func (p *platform) startCollectors() error {
 func (p *platform) buildSecurity() error {
 	cfg, logger, database, coord, enc := p.cfg, p.logger, p.database, p.coord, p.enc
 	p.auditLog = audit.NewLogger(database, cfg.Secret, audit.WithNodeID(cfg.NodeID))
+	// The audit chain is keyed by MCHARBOR_SECRET, so the seal writes through it while sealed.
+	p.sealGate.SetAuditor(context.Background(), p.auditLog)
+	p.onClose(p.sealGate.Close)
 
 	// Every denial RBAC decides is audited, and a burst is logged.
 	p.rbacSvc = rbac.NewService(database,

@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // contextKey is unexported so other packages can't accidentally
@@ -47,6 +48,9 @@ func BearerAuth(svc *Service) func(http.Handler) http.Handler {
 				return
 			}
 			ep, err := svc.LookupByBearerToken(r.Context(), bearer)
+			if unseal.Refuse(w, r, err) {
+				return
+			}
 			if err != nil {
 				// Distinguish "no token" from "internal error" only
 				// for the audit log; to the client we always return

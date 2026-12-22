@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "This export comes from a newer McHarbor. Upgrade this instance first.",
       "key_pinned": "ENCRYPTION_KEY is set in this server's environment, so the export's key cannot take its place. Remove it or set it to the export's key, then restart.",
+      "sealed_export": "This export was made with the vault seal on and holds no key, so single categories cannot be restored from it. Restore all of it.",
+      "target_sealed": "McHarbor is sealed. Unseal it before restoring single categories.",
       "secret_pinned": "MCHARBOR_SECRET is set in this server's environment, so the export's audit secret cannot take its place.",
       "nothing_selected": "Nothing would be restored. Choose at least one category.",
       "bad_mode": "Choose what to restore.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "This export was made on an instance with a different key. Encrypted values are converted to this instance's key as they are restored.",
+      "starts_sealed": "The restored instance starts sealed. You need the passphrase, shares or recovery key that were valid when this export was made.",
+      "seal_turns_off": "This export comes from an install without the vault seal, so restoring it turns the seal off here.",
       "metrics_excluded": "Metrics history is not in this export and starts again from empty.",
       "sessions_end": "Everyone is signed out.",
       "fingerprints_reissue": "Some agent tokens or SCIM bearer tokens in this export cannot be re-keyed for this instance. Issue them again after the restore, or those agents and SCIM clients cannot connect."

@@ -54,6 +54,15 @@ convention carry a date only.
 - `plugins/storage/azure-blob/README.md` — five sign-in methods, how each identity method obtains and caches its token, and no longer lists managed identity as unsupported; `plugins/storage/README.md` and `plugins/catalog.md` descriptions follow.
 - `development/plugins/storage/azure-blob.md` — the two identity credentials, their cache, the 20-second bound and the identity test fakes.
 - `tenant_id` and `client_id` rows of the field table now say what each means per method.
+## 2026-12-22 18:35 — McHarbor 2026.12.03 — Vault seal
+
+### Added
+- `settings/system/vault-seal/README.md` — turning the seal on, what works while sealed, unsealing (browser, command line, file), clusters, backups, `seal-reset`.
+- `cli/README.md` — row for `unseal` and `seal status`; `getting-started/configuration/README.md` — `MCHARBOR_UNSEAL_FILE`.
+
+### Changed
+- `settings/system/README.md`, `settings/system/encryption/README.md` — link the new page.
+
 ## 2026-12-22 03:37 — McHarbor 2026.12.03 — Encrypted plugin columns
 
 ### Added

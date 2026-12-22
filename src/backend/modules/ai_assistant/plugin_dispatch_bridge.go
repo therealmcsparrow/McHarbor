@@ -6,6 +6,7 @@ package ai_assistant
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -156,7 +157,11 @@ func (b *aiDispatchBridge) loadPluginConfig(slug string) (map[string]string, err
 			return nil, err
 		}
 		if isSecret && b.enc != nil {
-			if plain, err := b.enc.Decrypt(value); err == nil {
+			plain, err := b.enc.Decrypt(value)
+			if errors.Is(err, encryption.ErrVaultSealed) {
+				return nil, err
+			}
+			if err == nil {
 				value = plain
 			}
 		}

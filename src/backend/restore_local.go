@@ -28,6 +28,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/dbconfig"
 	"github.com/therealmcsparrow/mcharbor/core/encryption"
 	coreinstancebackup "github.com/therealmcsparrow/mcharbor/core/instancebackup"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	modInstanceBackup "github.com/therealmcsparrow/mcharbor/modules/instancebackup"
 )
 
@@ -89,7 +90,11 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	if !secretPinned {
 		adoptGeneratedSecret(cfg)
 	}
-	enc, err := encryption.New(cfg.DataDir, cfg.EncryptionKey)
+	enc := encryption.NewSealed()
+	master, _, err := encryption.LoadMaster(cfg.DataDir, cfg.EncryptionKey)
+	if err == nil && master != nil {
+		err = enc.InstallMaster(master)
+	}
 	if err != nil {
 		sayln(stderr, "restore-local: loading the encryption key:", err)
 		return 1
@@ -118,6 +123,23 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	if code := refuseWhileRunning(ctx, cfg, database, *whileRunning, stderr); code != 0 {
 		return code
 	}
+	seal, err := unseal.NewStore(database).Config(ctx)
+	if err != nil {
+		sayln(stderr, "restore-local: reading the vault seal:", err)
+		return 1
+	}
+	// A new install has no key yet; a sealed one has none on disk on purpose and must not get one.
+	sealed := seal.State != unseal.ConfigDisabled
+	if !sealed && enc.Sealed() {
+		key, err := encryption.GenerateKeyFile(cfg.DataDir)
+		if err == nil {
+			err = enc.InstallMaster(key)
+		}
+		if err != nil {
+			sayln(stderr, "restore-local: making the encryption key:", err)
+			return 1
+		}
+	}
 
 	var cats []string
 	for _, c := range strings.Split(*categories, ",") {
@@ -127,7 +149,7 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	actor := localActor()
 	target := coreinstancebackup.Target{
-		DB: database, Driver: dbCfg.Driver, DataDir: cfg.DataDir, EncryptionKey: enc.KeyMaterial(), Secret: cfg.Secret,
+		DB: database, Driver: dbCfg.Driver, DataDir: cfg.DataDir, EncryptionKey: enc.KeyMaterial(), Sealed: sealed, Secret: cfg.Secret,
 		KeyPinned: cfg.EncryptionKey != "", SecretPinned: secretPinned,
 	}
 	opts := coreinstancebackup.RestoreOptions{

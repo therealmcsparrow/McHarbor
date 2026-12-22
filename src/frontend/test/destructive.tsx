@@ -20,6 +20,8 @@ export type DestructiveDialogCase = {
   handlers?: HttpHandler[];
   body?: unknown;
   reportsSuccess?: boolean;
+  /** Fills the fields a dialog needs before its confirm is enabled (a typed confirmation, a passphrase). */
+  fill?: (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => Promise<void>;
   render: (props: { onOpenChange: (open: boolean) => void; onSuccess: () => void }) => ReactElement;
 };
 
@@ -49,6 +51,10 @@ export function describeDestructiveDialog(c: DestructiveDialogCase) {
       return within(dialog).getByRole('button', { name: c.confirmLabel });
     }
 
+    async function fill(user: ReturnType<typeof userEvent.setup>) {
+      if (c.fill) await c.fill(user, await rtlScreen.findByRole('dialog'));
+    }
+
     beforeEach(() => {
       calls.mockReset();
       grantPermissions(c.grant ?? [c.permission]);
@@ -67,6 +73,7 @@ export function describeDestructiveDialog(c: DestructiveDialogCase) {
     it('sends exactly one request, only after confirmation, then closes', async () => {
       const user = userEvent.setup();
       const { onOpenChange, onSuccess } = mount();
+      await fill(user);
       expect(calls).not.toHaveBeenCalled();
       await user.click(await confirmButton());
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -79,6 +86,7 @@ export function describeDestructiveDialog(c: DestructiveDialogCase) {
       grantPermissions([]);
       const user = userEvent.setup();
       mount();
+      await fill(user);
       const button = await confirmButton();
       expect(button).toBeDisabled();
       await user.click(button);
@@ -92,6 +100,7 @@ export function describeDestructiveDialog(c: DestructiveDialogCase) {
       answer(() => HttpResponse.json({ success: false, error: message, code: 'err.conflict' }, { status: 409 }));
       const user = userEvent.setup();
       const { onOpenChange, onSuccess } = mount();
+      await fill(user);
       await user.click(await confirmButton());
       expect(await rtlScreen.findByText(message)).toBeInTheDocument();
       expect(onSuccess).not.toHaveBeenCalled();
@@ -110,6 +119,7 @@ export function describeDestructiveDialog(c: DestructiveDialogCase) {
       });
       const user = userEvent.setup();
       const { onOpenChange } = mount();
+      await fill(user);
       const button = await confirmButton();
       await user.dblClick(button);
       await user.click(button);

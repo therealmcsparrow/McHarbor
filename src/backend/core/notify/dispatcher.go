@@ -98,6 +98,10 @@ type ChannelRequest struct {
 	//
 	// Empty means "the channel's own destination".
 	Recipient string
+
+	// DelayWhileSealed keeps the notification in memory while the vault is sealed and sends it after
+	// the unseal. Only background senders set it; a person pressing a button gets the refusal.
+	DelayWhileSealed bool
 }
 
 // Delivery contains the resolved target metadata used for a send operation.
@@ -189,6 +193,15 @@ func (d *Dispatcher) Capabilities(ctx context.Context) ([]string, error) {
 
 // SendChannel sends a notification through the requested or default configured communication channel.
 func (d *Dispatcher) SendChannel(ctx context.Context, req ChannelRequest) (*Delivery, error) {
+	delivery, err := d.send(ctx, req)
+	if req.DelayWhileSealed && errors.Is(err, encryption.ErrVaultSealed) {
+		Delayed.add(d, req)
+		return &Delivery{TargetID: req.ChannelID, TargetType: req.ChannelType}, nil
+	}
+	return delivery, err
+}
+
+func (d *Dispatcher) send(ctx context.Context, req ChannelRequest) (*Delivery, error) {
 	message := strings.TrimSpace(req.Message)
 	if message == "" {
 		return nil, fmt.Errorf("notification message is required")

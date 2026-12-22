@@ -31,6 +31,8 @@ type GitSync struct {
 	owner  OwnerAuthorizer
 	audit  UnattendedAuditor
 	now    func() time.Time
+	// sealed reports whether stored credentials cannot be read; nil means never.
+	sealed func() bool
 }
 
 // NewGitSync builds the Git source over the engine. reader may be nil, which
@@ -274,6 +276,10 @@ func (g *GitSync) Watch(ctx context.Context, interval time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			// Git credentials are sealed: check again after the unseal instead of recording a failure.
+			if g.sealed != nil && g.sealed() {
+				continue
+			}
 			pass, cancel := context.WithTimeout(ctx, 5*time.Minute)
 			if err := g.Check(pass); err != nil {
 				slog.Warn("config sync: git source check failed", "error", err)

@@ -114,7 +114,9 @@ type Target struct {
 	Driver        coredb.Driver
 	DataDir       string
 	EncryptionKey []byte
-	Secret        string
+	// Sealed means the target's vault seal is on; its master must then never reach the disk.
+	Sealed bool
+	Secret string
 	// KeyPinned and SecretPinned are true when the environment supplies the
 	// key or secret. A restore cannot replace a value the environment re-applies
 	// at every start, so it is refused rather than left to fail after the restart.
@@ -161,9 +163,11 @@ type Plan struct {
 	RestoresSecret bool           `json:"restoresSecret"`
 	RestoresFiles  bool           `json:"restoresFiles"`
 	SameKey        bool           `json:"sameKey"`
-	Plugins        []PluginRecord `json:"plugins"`
-	Refusals       []string       `json:"refusals"`
-	Warnings       []string       `json:"warnings"`
+	// SealsTarget means the restored instance starts sealed.
+	SealsTarget bool           `json:"sealsTarget"`
+	Plugins     []PluginRecord `json:"plugins"`
+	Refusals    []string       `json:"refusals"`
+	Warnings    []string       `json:"warnings"`
 	// backupRing is the export's wrapped key ring; a selective restore unwraps it with the
 	// export's master key to open copied values. Unexported, so it never reaches a response.
 	backupRing []encryption.WrappedKey
@@ -178,9 +182,18 @@ const (
 	RefuseBadMode         = "bad_mode"
 	RefusePostgresCascade = "postgres_cascade"
 	RefuseUndecryptable   = "undecryptable_values"
-	WarnDifferentKey      = "different_key"
-	WarnMetricsExcluded   = "metrics_excluded"
-	WarnSessionsEnd       = "sessions_end"
+	// RefuseSealedExport: single categories of a sealed export cannot be converted, because the export does
+	// not hold the key their values are sealed with.
+	RefuseSealedExport = "sealed_export"
+	// RefuseTargetSealed: a selective restore re-seals values under this instance's key, which it does not hold.
+	RefuseTargetSealed = "target_sealed"
+	// WarnStartsSealed: the instance starts sealed and opens with a credential from when the export was made.
+	WarnStartsSealed = "starts_sealed"
+	// WarnSealTurnsOff: the export comes from an install without the seal, so this one loses it.
+	WarnSealTurnsOff    = "seal_turns_off"
+	WarnDifferentKey    = "different_key"
+	WarnMetricsExcluded = "metrics_excluded"
+	WarnSessionsEnd     = "sessions_end"
 	// WarnFingerprintsReissue means a restored agent token or SCIM bearer has a digest but no
 	// token to recompute it from, so it will not authenticate here and must be issued again.
 	WarnFingerprintsReissue = "fingerprints_reissue"
@@ -295,7 +308,19 @@ func buildPlan(ctx context.Context, t Target, m Manifest, blobs Blobs, opts Rest
 
 	full := opts.Mode != ModeSelective
 	p.SameKey = hmac.Equal(blobs[KeyEncryption], t.EncryptionKey)
-	p.RestoresKeys = full && !p.SameKey
+	p.SealsTarget = full && m.Sealed
+	p.RestoresKeys = full && !m.Sealed && (!p.SameKey || t.Sealed)
+	if !full && m.Sealed {
+		p.Refusals = append(p.Refusals, RefuseSealedExport)
+	} else if !full && len(t.EncryptionKey) == 0 {
+		p.Refusals = append(p.Refusals, RefuseTargetSealed)
+	}
+	if p.SealsTarget {
+		p.Warnings = append(p.Warnings, WarnStartsSealed)
+	}
+	if full && t.Sealed && !m.Sealed {
+		p.Warnings = append(p.Warnings, WarnSealTurnsOff)
+	}
 	p.RestoresSecret = opts.IncludeAudit && string(blobs[KeySecret]) != t.Secret
 	p.RestoresFiles = full
 	if p.RestoresKeys && t.KeyPinned {
@@ -304,7 +329,7 @@ func buildPlan(ctx context.Context, t Target, m Manifest, blobs Blobs, opts Rest
 	if p.RestoresSecret && t.SecretPinned {
 		p.Refusals = append(p.Refusals, RefuseSecretPinned)
 	}
-	if !full && !p.SameKey {
+	if !full && !p.SameKey && !m.Sealed {
 		p.Warnings = append(p.Warnings, WarnDifferentKey)
 	}
 	if !m.IncludesMetrics {

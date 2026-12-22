@@ -32,6 +32,7 @@ var NeverExported = map[string]bool{
 	"sessions": true, "sudo_windows": true, "login_attempts": true, "login_ip_locks": true,
 	"mfa_login_challenges": true, "oidc_states": true, "saml_requests": true,
 	"password_reset_tokens": true, "device_codes": true, "storage_location_oauth_states": true,
+	"seal_node_state": true, "seal_share_sessions": true, "seal_share_submissions": true,
 	"install_tokens": true, "cluster_instances": true, "plugin_packages": true, "plugin_package_chunks": true,
 }
 
@@ -74,6 +75,8 @@ type Source struct {
 	Driver        coredb.Driver
 	DataDir       string
 	EncryptionKey []byte
+	// Sealed means the vault seal is on, so EncryptionKey stays out of the export (and may be empty).
+	Sealed bool
 	// Secret keys sessions and the audit chain's HMAC; without it a restored
 	// chain cannot verify, so it travels with the encryption key.
 	Secret string
@@ -118,7 +121,7 @@ func Export(ctx context.Context, src Source, w io.Writer, opts ExportOptions) (M
 	if err != nil {
 		return Manifest{}, err
 	}
-	if len(src.EncryptionKey) == 0 || src.Secret == "" {
+	if (len(src.EncryptionKey) == 0 && !src.Sealed) || src.Secret == "" {
 		return Manifest{}, fmt.Errorf("the instance's key material is not available to export")
 	}
 	progress := opts.Progress
@@ -167,7 +170,7 @@ func Export(ctx context.Context, src Source, w io.Writer, opts ExportOptions) (M
 		Format: 1, Version: src.Version, Build: src.Build, Backend: string(src.Driver),
 		CreatedAt: time.Now().UTC(), CreatedBy: src.CreatedBy, InstanceID: src.InstanceID,
 		Hostname: src.Hostname, Schema: schema, Tables: inventory, IncludesMetrics: opts.IncludeMetrics,
-		Plugins: plugins, Key: info, Note: opts.Note,
+		Plugins: plugins, Key: info, Note: opts.Note, Sealed: src.Sealed,
 	}
 	for _, b := range blobs {
 		m.Blobs = append(m.Blobs, b.inv)
@@ -378,10 +381,13 @@ func isDateType(name string) bool {
 }
 
 func collectBlobs(src Source) ([]blobSource, error) {
-	out := []blobSource{
-		{inv: BlobInventory{Path: KeyEncryption, Kind: BlobKey, Size: int64(len(src.EncryptionKey))}, mode: 0o600, data: src.EncryptionKey},
-		{inv: BlobInventory{Path: KeySecret, Kind: BlobKey, Size: int64(len(src.Secret))}, mode: 0o600, data: []byte(src.Secret)},
+	var out []blobSource
+	if !src.Sealed {
+		out = append(out, blobSource{inv: BlobInventory{Path: KeyEncryption, Kind: BlobKey, Size: int64(len(src.EncryptionKey))}, mode: 0o600, data: src.EncryptionKey})
 	}
+	out = append(out, []blobSource{
+		{inv: BlobInventory{Path: KeySecret, Kind: BlobKey, Size: int64(len(src.Secret))}, mode: 0o600, data: []byte(src.Secret)},
+	}...)
 	tlsFiles := []struct {
 		logical, name string
 		mode          fs.FileMode

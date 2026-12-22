@@ -15,6 +15,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/pluginruntime"
 	"github.com/therealmcsparrow/mcharbor/core/rbac"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // Mount builds the support service from the app and registers its routes. logs may be nil,
@@ -54,6 +55,7 @@ func depsFromApp(app *router.AppDeps, logs *LogRing, cluster clusterc.Provider, 
 	}
 	d := Deps{
 		DB: app.DB, DataDir: cfg.DataDir, DatabasePath: cfg.DatabasePath, DatabaseDriver: driver,
+		SealOn:           func() bool { return unseal.On(app.ContextOrBackground(), app.DB) },
 		EncryptionKeySet: cfg.EncryptionKey != "", SecretSet: cfg.Secret != "", DBDSNSet: cfg.DBDSN != "", TLSEnabled: cfg.TLSEnabled, CatalogURL: cfg.AppStoreCatalogURL,
 		Logs: logs, Logger: app.Logger,
 		KnownSecrets: []string{cfg.EncryptionKey, cfg.Secret, cfg.DBDSN},

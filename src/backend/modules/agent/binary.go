@@ -22,6 +22,7 @@ import (
 
 	"github.com/therealmcsparrow/mcharbor/core/i18n"
 	"github.com/therealmcsparrow/mcharbor/core/response"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 	appversion "github.com/therealmcsparrow/mcharbor/core/version"
 	"github.com/therealmcsparrow/mcharbor/core/versionorder"
 )
@@ -234,6 +235,9 @@ func (h *Handler) HandleAgentImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := h.service.ValidateAgentToken(r.Context(), token); err != nil {
+		if unseal.Refuse(w, r, err) {
+			return
+		}
 		h.app.Logger.Warn("agent: image download with an invalid token", "error", err)
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
 		return
@@ -330,6 +334,9 @@ func (h *Handler) authorizeVersioned(w http.ResponseWriter, r *http.Request) (os
 	}
 	envID, err := h.service.ValidateAgentToken(r.Context(), token)
 	if err != nil {
+		if unseal.Refuse(w, r, err) {
+			return "", "", "", false
+		}
 		h.app.Logger.Warn("agent: versioned download with an invalid token", "error", err)
 		response.UnauthorizedCode(w, r, i18n.ErrUnauthorized)
 		return "", "", "", false

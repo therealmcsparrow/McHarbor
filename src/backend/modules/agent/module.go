@@ -11,6 +11,7 @@ import (
 	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // ClassifierKey and IngesterKey name the offline replay collaborators; the composition
@@ -30,9 +31,12 @@ func register(r module.Registrar) error {
 	module.Require(r, IngesterKey)
 	module.Provide(r, agentws.Key)
 	module.Optional(r, fingerprints.Key)
+	module.Optional(r, unseal.Key)
 	var app *router.AppDeps
+	var gate unseal.Gate
 	r.OnMount(func(_ context.Context, s *module.Scope) error {
 		var err error
+		gate, _ = module.Lookup(s, unseal.Key)
 		app = module.Need(s, router.AppKey, &err)
 		classifier := module.Need(s, ClassifierKey, &err)
 		ingester := module.Need(s, IngesterKey, &err)
@@ -49,7 +53,7 @@ func register(r module.Registrar) error {
 	})
 	var cancel context.CancelFunc = func() {}
 	r.OnStart(func(boot context.Context) error {
-		refingerprintAtStart(boot, app)
+		unseal.RunNowOrOnUnseal(boot, gate, "agent.fingerprints", func(ctx context.Context) { refingerprintAtStart(ctx, app) })
 		var ctx context.Context
 		ctx, cancel = context.WithCancel(context.WithoutCancel(boot))
 		// goroutine lifecycle: ends when OnStop cancels ctx.
@@ -76,12 +80,16 @@ func refingerprintAtStart(boot context.Context, app *router.AppDeps) {
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(boot), refingerprintAtStartTimeout)
 	defer cancel()
-	moved, err := NewService(app.DB, app.Encryption, nil, "").RefingerprintLegacy(ctx)
+	svc := NewService(app.DB, app.Encryption, nil, "")
+	moved, err := svc.RefingerprintLegacy(ctx)
 	if err != nil {
 		app.Logger.Warn("re-fingerprinting agent tokens at start failed", "moved", moved, "error", err)
 		return
 	}
 	if moved > 0 {
 		app.Logger.Info("agent token fingerprints moved to the key ring", "moved", moved)
+	}
+	if err := svc.FillVerifiers(ctx); err != nil {
+		app.Logger.Warn("storing agent token verifiers failed; those agents wait for the unseal after a sealed start", "error", err)
 	}
 }

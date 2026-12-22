@@ -38,12 +38,13 @@ var ErrBusy = errors.New("an instance export is already running")
 
 // Service runs exports as background jobs and keeps their history.
 type Service struct {
-	db      *sql.DB
-	driver  coredb.Driver
-	enc     *encryption.Service
-	dataDir string
-	secret  string
-	logger  *slog.Logger
+	sealState func() bool
+	db        *sql.DB
+	driver    coredb.Driver
+	enc       *encryption.Service
+	dataDir   string
+	secret    string
+	logger    *slog.Logger
 
 	life   context.Context //nolint:containedctx // lifecycle root for backup and restore jobs, outliving the request that starts one
 	mu     sync.Mutex
@@ -65,6 +66,12 @@ type job struct {
 func NewService(life context.Context, db *sql.DB, driver coredb.Driver, enc *encryption.Service, dataDir, secret string, logger *slog.Logger) *Service {
 	return &Service{db: db, driver: driver, enc: enc, dataDir: dataDir, secret: secret, logger: logger, life: life, active: map[string]*job{}}
 }
+
+// SetSealState tells the service whether the vault seal is on (this node sealed or not); without it the
+// seal counts as off.
+func (s *Service) SetSealState(on func() bool) { s.sealState = on }
+
+func (s *Service) sealOn() bool { return s.sealState != nil && s.sealState() }
 
 // closeLogged closes c and logs a failure: a Close error on a read path never
 // changes the outcome, but it must not vanish either.
@@ -133,8 +140,14 @@ func (s *Service) Source(ctx context.Context, createdBy string) (core.Source, er
 	if err != nil {
 		host = ""
 	}
+	// With the vault seal on, the master key never leaves memory: the export carries the sealed envelopes only.
+	sealed := s.sealOn()
+	var key []byte
+	if !sealed {
+		key = s.enc.KeyMaterial()
+	}
 	return core.Source{
-		DB: s.db, Driver: s.driver, DataDir: s.dataDir, EncryptionKey: s.enc.KeyMaterial(), Secret: s.secret,
+		DB: s.db, Driver: s.driver, DataDir: s.dataDir, EncryptionKey: key, Sealed: sealed, Secret: s.secret,
 		UploadedCert: uploaded > 0, Version: version.Current(), Build: version.Build(), InstanceID: instanceID,
 		CreatedBy: createdBy, Hostname: host,
 	}, nil

@@ -67,7 +67,9 @@ func (s *Service) Export(ctx context.Context, filter listFilter, format string) 
 		return nil, ExportMetadata{}, fmt.Errorf("encoding audit export: %w", err)
 	}
 	meta.ChecksumSHA256 = sha256Hex(entriesPayload)
-	meta.Signature = s.signExportMetadata(meta)
+	if meta.Signature, err = s.signExportMetadata(meta); err != nil {
+		return nil, ExportMetadata{}, fmt.Errorf("signing audit export: %w", err)
+	}
 	meta.Manifest.Signature = meta.Signature
 
 	payload, err := encodeExportPayload(logs, meta, filter.Fields)
@@ -237,10 +239,10 @@ func exportContentType(format string) string {
 	}
 }
 
-func (s *Service) signExportMetadata(meta ExportMetadata) string {
+func (s *Service) signExportMetadata(meta ExportMetadata) (string, error) {
 	payload := fmt.Sprintf("%s|%s|%d|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", meta.Format, meta.GeneratedAt, meta.RowCount, meta.ChecksumSHA256, meta.Filters.Action, meta.Filters.EntityType, meta.Filters.EntityID, meta.Filters.EnvironmentID, meta.Filters.From, meta.Filters.To,
 		meta.Filters.Actor, strings.Join(meta.Filters.Severities, ","), strings.Join(meta.Manifest.Columns, ","))
-	return s.enc.StableHash(payload)
+	return s.enc.StableHashChecked(payload)
 }
 
 func boolInt(v bool) int {

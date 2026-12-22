@@ -44,6 +44,7 @@ type journal struct {
 	RestoresSecret bool     `json:"restoresSecret"`
 	RestoresFiles  bool     `json:"restoresFiles"`
 	OldKey         string   `json:"oldKey"`
+	SealsTarget    bool     `json:"sealsTarget,omitempty"`
 	Done           []string `json:"done,omitempty"`
 }
 
@@ -214,6 +215,11 @@ func finish(dataDir, id string) error {
 			return err
 		}
 	}
+	if j.SealsTarget {
+		if err := step("seal", func() error { return sealDataDir(dataDir, j.OldKey) }); err != nil {
+			return err
+		}
+	}
 	if j.RestoresSecret {
 		if err := step("secret", func() error {
 			return replaceFile(filepath.Join(staging, filepath.FromSlash(KeySecret)), filepath.Join(dataDir, ".secret"))
@@ -271,6 +277,26 @@ func swapKey(dataDir, staging, oldKey string) error {
 		return err
 	}
 	return os.Rename(tmp, filepath.Join(dataDir, ".encryption_key"))
+}
+
+// sealDataDir prepares the data directory for a restored seal: the database connection moves to the boot
+// key, because it must open while sealed, and the replaced instance's key file goes. Both steps repeat
+// safely: a connection already in boot form needs no old key.
+func sealDataDir(dataDir, oldKey string) error {
+	enc := encryption.NewSealed()
+	if oldKey != "" {
+		key, err := base64.StdEncoding.DecodeString(oldKey)
+		if err != nil {
+			return fmt.Errorf("reading the old key: %w", err)
+		}
+		if err := enc.InstallMaster(key); err != nil {
+			return err
+		}
+	}
+	if err := dbconfig.ConvertToBoot(dataDir, enc); err != nil {
+		return fmt.Errorf("moving the database connection to the boot key: %w", err)
+	}
+	return encryption.RemoveKeyFile(dataDir)
 }
 
 func swapTLS(dataDir, staging string) error {

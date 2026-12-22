@@ -78,6 +78,16 @@ func exercise(t *testing.T, c1, c2 *Coordinator, kill func(*Coordinator)) {
 		t.Fatalf("ping after reconnect: %v", err)
 	}
 
+	if !c1.LeaderOf(ctx, "one") {
+		t.Fatal("n1 must lead a free job")
+	}
+	if err := c1.Release(ctx, "one"); err != nil {
+		t.Fatal(err)
+	}
+	if c1.Holds("one") || !c2.LeaderOf(ctx, "one") || !c1.Holds("fresh") {
+		t.Fatal("releasing one lock must free that one and keep the others")
+	}
+
 	c1.SetEligible(func(name string) bool { return name == "ha-active" })
 	if c1.LeaderOf(ctx, "gated") {
 		t.Fatal("an ineligible job lock was taken")

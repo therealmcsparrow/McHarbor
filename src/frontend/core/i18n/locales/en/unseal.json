@@ -1,0 +1,213 @@
+{
+  "banner": {
+    "title": "McHarbor is sealed",
+    "description": "Deploys that use secrets, credentials, notifications and backups wait until an administrator unseals it.",
+    "unseal": "Unseal"
+  },
+  "page": {
+    "title": "Unseal McHarbor",
+    "sealedDescription": "Stored secrets are locked. Enter the seal passphrase or the recovery key to unlock them.",
+    "notSealedDescription": "McHarbor is not sealed. You can sign in.",
+    "passphrase": "Seal passphrase",
+    "recoveryKey": "Recovery key",
+    "recoveryPlaceholder": "MHR1-…",
+    "locked": "Too many failed attempts. Try again in {{time}}.",
+    "submit": "Unseal",
+    "unsealing": "Unsealing…",
+    "useRecoveryKey": "Use the recovery key instead",
+    "usePassphrase": "Use the passphrase instead",
+    "unsealed": "McHarbor is unsealed.",
+    "signIn": "Sign in",
+    "share": "Your key share",
+    "sharePlaceholder": "MHS1-…",
+    "shareProgress": "{{have}} of {{need}} shares entered. The request ends at {{until}}.",
+    "shareAccepted": "Your share was accepted. The other holders can enter theirs now.",
+    "approveDescription": "An administrator asks the share holders to approve a change to the seal. Enter your share to approve it.",
+    "submitShare": "Enter share",
+    "useShare": "Use a key share instead"
+  },
+  "fields": {
+    "currentPassphrase": "Current seal passphrase",
+    "recoveryKey": "Recovery key",
+    "useRecoveryKey": "Use the recovery key instead",
+    "usePassphrase": "Use the passphrase instead",
+    "newPassphrase": "New passphrase",
+    "repeatPassphrase": "Repeat the new passphrase",
+    "length": "{{chars}} characters (at least {{min}})",
+    "mismatch": "The two passphrases do not match",
+    "typeToConfirm": "Type {{word}} to confirm",
+    "openWith": "Open the seal with",
+    "onePassphrase": "One passphrase",
+    "keyShares": "Key shares, one per person",
+    "shareCount": "Number of shares",
+    "shareThreshold": "Shares needed to unseal",
+    "shareHint": "Each holder enters their own share. Losing more than {{spare}} shares and the recovery key means the stored secrets are lost.",
+    "askHolders": "Ask the share holders",
+    "askHint": "This change needs {{need}} share holders. Ask them to open the unseal page and enter their share.",
+    "progress": "{{have}} of {{need}} shares entered",
+    "complete": "Enough shares were entered. You can continue.",
+    "cancelRequest": "Cancel the request"
+  },
+  "showOnce": {
+    "warning": "This is shown once. McHarbor cannot show it again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "acknowledge": "I have stored this somewhere safe",
+    "done": "Done",
+    "recoveryTitle": "Your recovery key",
+    "recoveryDescription": "The recovery key unseals McHarbor when the passphrase is lost. Keep it apart from the passphrase.",
+    "masterTitle": "Master key for the other nodes",
+    "masterDescription": "This install shares its database. Set this key as ENCRYPTION_KEY_FILE on every other node before they restart.",
+    "shareTitle": "Key share {{number}} of {{count}}",
+    "shareDescription": "Give this share to one person. Nobody should hold enough shares to unseal McHarbor alone.",
+    "autoTitle": "Auto-unseal file for {{label}}",
+    "autoDescription": "Save this line as a file outside the data directory that only McHarbor can read (mode 0400). Set MCHARBOR_UNSEAL_FILE to its path, or mount it as /run/secrets/mcharbor_unseal."
+  },
+  "enable": {
+    "title": "Turn on the vault seal",
+    "description": "McHarbor makes a new master key that exists only inside the seal. After every restart, someone must unseal it before stored secrets can be used.",
+    "warning": "If the passphrase and the recovery key are both lost, every stored secret is lost for good.",
+    "skipRecovery": "Do not make a recovery key",
+    "confirm": "Turn on the seal"
+  },
+  "sealNow": {
+    "title": "Seal now",
+    "description": "This node drops its master key. Deploys with secrets, credentials and backups stop until someone unseals it.",
+    "confirm": "Seal now"
+  },
+  "disable": {
+    "title": "Turn off the vault seal",
+    "description": "The master key is written back to the data directory, so McHarbor starts unsealed again.",
+    "confirm": "Turn off the seal"
+  },
+  "reset": {
+    "title": "Reset the seal credentials",
+    "description": "Set a new passphrase and make a new recovery key from the key this node holds. The old passphrase and recovery key stop working.",
+    "warning": "Use this when the passphrase is lost. Every administrator can see this action in the audit log.",
+    "confirm": "Reset credentials"
+  },
+  "passphrase": {
+    "title": "Change the seal passphrase",
+    "description": "The master key does not change; only the passphrase that opens it.",
+    "confirm": "Change passphrase"
+  },
+  "settings": {
+    "title": "Seal settings",
+    "description": "Changing these settings while the seal is on needs the passphrase or the recovery key.",
+    "confirm": "Save settings",
+    "peerHandover": "Restarted cluster nodes",
+    "peerAutomatic": "Unseal automatically from a running node",
+    "peerPairing": "Ask for the node's pairing code",
+    "peerTradeOff": "Automatic is convenient, but anyone with MCHARBOR_SECRET and write access to the database could obtain the key.",
+    "reset": "Reset credentials without the passphrase",
+    "resetAllowed": "Allowed while unsealed",
+    "resetDisallowed": "Not allowed",
+    "resetTradeOff": "Allowed is the main way back from a lost passphrase. It also lets an administrator with step-up change the seal without the passphrase."
+  },
+  "stepUp": {
+    "title": "Confirm it is you",
+    "description": "Seal changes need your password or authentication code. The confirmation lasts five minutes.",
+    "password": "Password",
+    "totp": "Authentication code",
+    "submit": "Confirm"
+  },
+  "panel": {
+    "title": "Vault seal",
+    "intro": "With the seal on, the master key is never stored in plain form. McHarbor still runs after a restart, but stored secrets stay locked until someone unseals it.",
+    "loadFailed": "Could not load the vault seal status",
+    "status": "Seal",
+    "mode": "Unlocked with",
+    "recoveryKey": "Recovery key",
+    "recoveryKeySet": "Set",
+    "recoveryKeyNone": "None",
+    "failedAttempts": "Failed attempts",
+    "envelope": "{{kind}}: created {{created}}, used to unseal: {{used}}",
+    "never": "not yet",
+    "offDescription": "The seal is off. The master key comes from ENCRYPTION_KEY, ENCRYPTION_KEY_FILE or the data directory.",
+    "sharesOf": "{{threshold}} of {{count}} key shares"
+  },
+  "state": {
+    "disabled": "Off",
+    "sealed": "Sealed",
+    "unsealed": "Unsealed"
+  },
+  "mode": {
+    "passphrase": "Passphrase",
+    "shamir": "Key shares"
+  },
+  "kind": {
+    "passphrase": "Passphrase",
+    "recovery": "Recovery key",
+    "shamir": "Key shares",
+    "auto_file": "Auto-unseal file"
+  },
+  "warning": {
+    "keyMaterial": "ENCRYPTION_KEY or ENCRYPTION_KEY_FILE is still set on this node. It opens nothing current, only backups taken before sealing. Remove it.",
+    "keyFile": "The old master key file is still in the data directory. Remove it.",
+    "currentKey": "The CURRENT master key is configured in plain form on this node, so anyone with that file or variable opens every secret. Remove it now.",
+    "previousMaster": "The master key from before sealing is still kept, so older values stay readable until they are re-encrypted.",
+    "dsn": "The database connection string is protected by a key in the data directory, outside the seal. Use MCHARBOR_DB_DSN_FILE to keep it out of the data directory.",
+    "autoUnchecked": "On Windows, McHarbor does not check who can read the auto-unseal file. Limit access to it yourself.",
+    "auto": {
+      "missing": "The auto-unseal file does not exist.",
+      "not_a_file": "The auto-unseal path is not a file.",
+      "world_readable": "Everyone on the host can read the auto-unseal file. Set its mode to 0400.",
+      "wrong_owner": "The auto-unseal file belongs to another user.",
+      "inside_data_dir": "The auto-unseal file is inside the data directory, next to the data it protects. Move it.",
+      "unreadable": "McHarbor cannot read the auto-unseal file.",
+      "malformed": "The auto-unseal file is not valid.",
+      "stale_seal": "The auto-unseal file belongs to an older seal. Create a new one.",
+      "revoked": "The key in the auto-unseal file was revoked.",
+      "does_not_open": "The auto-unseal file does not open the seal."
+    },
+    "autoTitle": "This node did not unseal itself at the last start"
+  },
+  "actions": {
+    "enable": "Turn on the seal",
+    "passphrase": "Change passphrase",
+    "sealNow": "Seal now",
+    "reset": "Reset credentials",
+    "disable": "Turn off the seal",
+    "settings": "Settings",
+    "reshare": "Reissue shares",
+    "rekey": "Replace the master key"
+  },
+  "reshare": {
+    "title": "Reissue the shares or change how the seal opens",
+    "description": "Every existing share, or the passphrase, stops working. The master key, the recovery key and auto-unseal files stay valid.",
+    "confirm": "Reissue"
+  },
+  "rekey": {
+    "title": "Replace the master key",
+    "description": "Use this when an old credential and a copy of the database may have leaked. Every passphrase, share, recovery key and auto-unseal file is replaced, and all secrets are encrypted again.",
+    "warning": "Nodes with an auto-unseal file stay sealed after a restart until they get their new file.",
+    "confirm": "Replace the key"
+  },
+  "autoUnseal": {
+    "title": "Auto-unseal keys",
+    "intro": "A node with such a file unseals itself when it starts. The seal is then only as safe as the place that file is kept.",
+    "empty": "No node can unseal itself.",
+    "add": "Add a key",
+    "created": "Created {{created}}, last used {{used}}",
+    "revoke": "Revoke",
+    "createTitle": "Add an auto-unseal key",
+    "createDescription": "Make one key per node, so you can revoke them one at a time.",
+    "label": "Name",
+    "labelPlaceholder": "For example the node's name",
+    "createConfirm": "Add key",
+    "revokeTitle": "Revoke the key {{label}}?",
+    "revokeDescription": "A node with this file stays sealed after its next restart until someone unseals it.",
+    "revokeConfirm": "Revoke key"
+  },
+  "nodes": {
+    "title": "Nodes",
+    "self": "this node",
+    "stopped": "Not running",
+    "handover": "Hand over the key",
+    "handoverTitle": "Unseal the node {{node}}?",
+    "handoverDescription": "This node passes its key to {{node}}, encrypted. Read the pairing code on that node's unseal page and compare it before you continue.",
+    "code": "Pairing code",
+    "confirm": "Hand over",
+    "yours": "Pairing code of this node: {{code}}"
+  }
+}

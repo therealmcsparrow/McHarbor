@@ -40,6 +40,7 @@ type KeySource struct {
 const (
 	KeySourceEnv  = "env"
 	KeySourceFile = "file"
+	KeySourceSeal = "sealed"
 )
 
 // InventoryEntry is one category of state under DATA_DIR.

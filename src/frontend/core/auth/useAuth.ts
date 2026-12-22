@@ -220,6 +220,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     return {
       success: false as const,
       error: data.error ?? 'Verification failed',
+      sealed: data.code === 'err.seal.sign_in_sealed',
       // A dead challenge means the whole login has to start over; the
       // code being merely wrong does not.
       challengeId: res.status === 401 && data.code === 'err.mfa.challenge_invalid' ? undefined : challengeId,

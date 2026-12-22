@@ -101,6 +101,10 @@ func (w *LogForwarderWorker) Flush(ctx context.Context) {
 
 // tick runs one cycle across every enabled forwarder.
 func (w *LogForwarderWorker) tick(ctx context.Context) {
+	// Collector credentials are sealed: the events stay pending and go out after the unseal.
+	if w.service.enc != nil && w.service.enc.Sealed() {
+		return
+	}
 	forwarders, err := w.service.enabledForwarders(ctx)
 	if err != nil {
 		w.logger.Error("audit log forwarding: reading enabled forwarders failed", "error", err)

@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "Esta exportación proviene de un McHarbor más reciente. Actualice primero esta instancia.",
       "key_pinned": "ENCRYPTION_KEY está definida en el entorno de este servidor, por lo que la clave de la exportación no puede sustituirla. Elimínela o defínala con la clave de la exportación y reinicie.",
+      "sealed_export": "Esta exportación se hizo con el sellado de la bóveda activado y no contiene la clave, por lo que no se pueden restaurar categorías sueltas. Restáurela completa.",
+      "target_sealed": "McHarbor está sellado. Deséllelo antes de restaurar categorías sueltas.",
       "secret_pinned": "MCHARBOR_SECRET está definido en el entorno de este servidor, por lo que el secreto de auditoría de la exportación no puede sustituirlo.",
       "nothing_selected": "No se restauraría nada. Elija al menos una categoría.",
       "bad_mode": "Elija qué restaurar.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "Esta exportación se hizo en una instancia con una clave distinta. Los valores cifrados se convierten a la clave de esta instancia a medida que se restauran.",
+      "starts_sealed": "La instancia restaurada arranca sellada. Necesita la frase de contraseña, los fragmentos o la clave de recuperación válidos cuando se hizo esta exportación.",
+      "seal_turns_off": "Esta exportación procede de una instalación sin sellado de la bóveda, así que restaurarla desactiva aquí el sellado.",
       "metrics_excluded": "El historial de métricas no está en esta exportación y comienza de nuevo desde cero.",
       "sessions_end": "Se cierra la sesión de todos.",
       "fingerprints_reissue": "Algunos tokens de agente o tokens bearer de SCIM de esta exportación no se pueden volver a vincular a las claves de esta instancia. Emítalos de nuevo después de la restauración; de lo contrario, esos agentes y clientes SCIM no podrán conectarse."

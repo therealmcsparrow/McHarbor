@@ -473,3 +473,8 @@ func hasAll(cols, need []string) bool {
 	}
 	return true
 }
+
+// LiveRegistry is Registry without the columns this database does not have yet or any more.
+func LiveRegistry(ctx context.Context, database *sql.DB, driver db.Driver) ([]Rule, error) {
+	return existingRules(ctx, database, driver, Registry())
+}

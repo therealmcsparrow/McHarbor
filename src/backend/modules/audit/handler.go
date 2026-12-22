@@ -283,16 +283,16 @@ func (h *Handler) logAuditAccess(r *http.Request, user *auth.User, filter listFi
 		if mode == "" {
 			mode = "contains"
 		}
-		parts = append(parts, "search_mode="+mode, "search_hash="+h.app.Encryption.StableHash(filter.Search))
+		parts = append(parts, "search_mode="+mode, "search_hash="+h.filterDigest(filter.Search))
 	}
 	if filter.EntityType != "" {
 		parts = append(parts, "entity_type="+filter.EntityType)
 	}
 	if filter.EntityID != "" {
-		parts = append(parts, "entity_id_hash="+h.app.Encryption.StableHash(filter.EntityID))
+		parts = append(parts, "entity_id_hash="+h.filterDigest(filter.EntityID))
 	}
 	if filter.EnvironmentID != "" {
-		parts = append(parts, "environment_id_hash="+h.app.Encryption.StableHash(filter.EnvironmentID))
+		parts = append(parts, "environment_id_hash="+h.filterDigest(filter.EnvironmentID))
 	}
 	if !filter.From.IsZero() {
 		parts = append(parts, "from="+filter.From.UTC().Format(time.RFC3339))
@@ -304,7 +304,7 @@ func (h *Handler) logAuditAccess(r *http.Request, user *auth.User, filter listFi
 		parts = append(parts, "expand=diff")
 	}
 	if filter.Actor != "" {
-		parts = append(parts, "actor_hash="+h.app.Encryption.StableHash(filter.Actor))
+		parts = append(parts, "actor_hash="+h.filterDigest(filter.Actor))
 	}
 	if len(filter.Severities) > 0 {
 		parts = append(parts, "severity="+strings.Join(filter.Severities, ","))
@@ -438,4 +438,14 @@ func (h *Handler) HandlePurge(w http.ResponseWriter, r *http.Request) {
 		"retentionDays": days,
 		"vacuuming":     vacuuming,
 	})
+}
+
+// filterDigest fingerprints a filter value for the audit row of a read; a sealed node cannot make a
+// digest anything would match, so the row says so instead.
+func (h *Handler) filterDigest(value string) string {
+	digest, err := h.app.Encryption.StableHashChecked(value)
+	if err != nil {
+		return "sealed"
+	}
+	return digest
 }

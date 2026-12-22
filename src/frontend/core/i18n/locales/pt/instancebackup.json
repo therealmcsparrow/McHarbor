@@ -203,6 +203,8 @@
     "refusals": {
       "newer_schema": "Esta exportação vem de um McHarbor mais recente. Atualize esta instância primeiro.",
       "key_pinned": "ENCRYPTION_KEY está definida no ambiente deste servidor, então a chave da exportação não pode ocupar o lugar dela. Remova-a ou defina-a com a chave da exportação e reinicie.",
+      "sealed_export": "Esta exportação foi feita com a selagem do cofre ativa e não contém a chave, por isso não é possível restaurar categorias isoladas. Restaure-a por inteiro.",
+      "target_sealed": "O McHarbor está selado. Desele-o antes de restaurar categorias isoladas.",
       "secret_pinned": "MCHARBOR_SECRET está definido no ambiente deste servidor, então o segredo de auditoria da exportação não pode ocupar o lugar dele.",
       "nothing_selected": "Nada seria restaurado. Escolha pelo menos uma categoria.",
       "bad_mode": "Escolha o que restaurar.",
@@ -211,6 +213,8 @@
     },
     "warnings": {
       "different_key": "Esta exportação foi feita em uma instância com uma chave diferente. Os valores criptografados são convertidos para a chave desta instância à medida que são restaurados.",
+      "starts_sealed": "A instância restaurada arranca selada. Precisa da frase-passe, das partes ou da chave de recuperação válidas quando esta exportação foi feita.",
+      "seal_turns_off": "Esta exportação vem de uma instalação sem selagem do cofre, por isso restaurá-la desativa aqui a selagem.",
       "metrics_excluded": "O histórico de métricas não está nesta exportação e recomeça vazio.",
       "sessions_end": "Todos serão desconectados.",
       "fingerprints_reissue": "Alguns tokens de agente ou tokens bearer SCIM desta exportação não podem ser vinculados às chaves desta instância. Emita-os novamente após a restauração; caso contrário, esses agentes e clientes SCIM não conseguirão se conectar."
