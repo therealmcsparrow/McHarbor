@@ -122,8 +122,11 @@ a few seconds.
 ## Backups
 
 An instance export made with the seal on holds no key. Restoring all of it gives an instance that starts sealed and
-opens with a credential **that was valid when the export was made**. Restoring single categories from it is refused
-(`sealed_export`). Restoring an export from an install without the seal turns the seal off.
+opens with a credential **that was valid when the export was made**. Restoring single categories from it
+asks for one of those credentials too (passphrase, recovery key or enough key shares), because their values are sealed
+with a key only it opens. It is used for that one restore, in memory, and never stored; the values are sealed again
+under this instance's own key, and this instance's seal is left as it is. On the command line:
+`mcharbor restore --local` with `--seal-passphrase-file`, `--seal-recovery-key-file` or `--seal-shares-file`. Restoring an export from an install without the seal turns the seal off.
 
 ## When everything is lost
 

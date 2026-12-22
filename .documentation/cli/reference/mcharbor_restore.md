@@ -30,6 +30,9 @@ mcharbor restore --local <export.mchx> [flags]
       --passphrase-file string          file holding the export's passphrase
       --passphrase-stdin[=true|false]   read the passphrase from standard input
       --plan[=true|false]               verify the export and print what would change, then stop
+      --seal-passphrase-file string     selective restore of an export made with the vault seal on: file holding the unseal passphrase of that time
+      --seal-recovery-key-file string   as --seal-passphrase-file, with the recovery key
+      --seal-shares-file string         as --seal-passphrase-file, with enough key shares, one per line
       --server-binary string            path to the McHarbor server binary (default "/app/mcharbor")
       --while-running string            restore even though McHarbor answers here; must name the instance id it prints
 ```

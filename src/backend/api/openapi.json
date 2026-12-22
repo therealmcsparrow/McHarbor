@@ -15867,6 +15867,9 @@
           "passphrase": {
             "type": "string"
           },
+          "sealCredential": {
+            "$ref": "#/components/schemas/Instancebackup.SealCredential"
+          },
           "source": {
             "$ref": "#/components/schemas/Instancebackup.RestoreSource"
           }
@@ -16101,6 +16104,23 @@
           "retentionDays",
           "verifyAfter"
         ],
+        "type": "object"
+      },
+      "Instancebackup.SealCredential": {
+        "properties": {
+          "passphrase": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          },
+          "shares": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "Instancebackup.TableInventory": {

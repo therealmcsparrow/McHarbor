@@ -23,9 +23,11 @@ import {
   type RestoreInput,
   type RestorePlan,
   type RestoreSource,
+  type SealCredential,
 } from '../hooks/useInstanceRestore';
 import { canPlan, RestoreSourceStep, type RestoreForm } from './RestoreSourceStep';
 import { CONFIRM_WORD, RestorePlanStep } from './RestorePlanStep';
+import { SealCredentialForm } from './SealCredentialForm';
 
 type RestoreDialogProps = {
   open: boolean;
@@ -88,6 +90,14 @@ export function RestoreDialog({ open: isOpen, initialExportId, exports, onOpenCh
     setPlan(await planRestore.mutateAsync(next));
   };
 
+  const openSeal = async (sealCredential: SealCredential) => {
+    if (!input) return;
+    const next: RestoreInput = { ...input, sealCredential };
+    const opened = await planRestore.mutateAsync(next);
+    setInput(next);
+    setPlan(opened);
+  };
+
   const restore = () => {
     if (!input) return;
     start.mutate(input, {
@@ -112,7 +122,12 @@ export function RestoreDialog({ open: isOpen, initialExportId, exports, onOpenCh
           <DialogDescription>{plan ? t('restore.planDescription') : t('restore.description')}</DialogDescription>
         </DialogHeader>
         {plan ? (
-          <RestorePlanStep plan={plan} confirmation={confirmation} onConfirmationChange={setConfirmation} />
+          <>
+            <RestorePlanStep plan={plan} confirmation={confirmation} onConfirmationChange={setConfirmation} />
+            {plan.refusals.includes('sealed_export') && (
+              <SealCredentialForm busy={busy} onSubmit={(c) => void openSeal(c).catch(() => undefined)} />
+            )}
+          </>
         ) : (
           <RestoreSourceStep form={form} exports={exports} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
         )}

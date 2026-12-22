@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -163,5 +164,76 @@ func TestExportFromBeforeTheSealTurnsItOff(t *testing.T) {
 	fullRestore(t, dst, target, raw)
 	if n := dst.count(t, `SELECT COUNT(*) FROM seal_config`) + dst.count(t, `SELECT COUNT(*) FROM seal_envelopes`); n != 0 {
 		t.Fatalf("%d rows of the replaced seal survived; the next start would be sealed under a key nobody has", n)
+	}
+}
+
+// TestSelectiveRestoreNeverTouchesTheSeal: the export of an install without the seal carries its
+// "disabled" row. Copied by the "other" category, it would turn the target's seal off while the only
+// wraps of its master go with it, and the next start would make a new key that opens nothing.
+func TestSelectiveRestoreNeverTouchesTheSeal(t *testing.T) {
+	src := newInstance(t, 1, "source-secret", "SOURCE CA")
+	src.exec(t, `INSERT INTO seal_config (id, state, created_at, updated_at) VALUES ('seal', 'disabled', 'x', 'x')`)
+	src.exec(t, `INSERT INTO seal_envelopes (id, seal_id, kind, wrapped, created_at, updated_at) VALUES ('env-old', 'old', 'passphrase', 'w', 'x', 'x')`)
+	raw := export(t, src.source(), ExportOptions{Secret: Secret{Passphrase: passphrase}})
+
+	dst := newInstance(t, 2, "target-secret", "TARGET CA")
+	dst.sealOn(t, "seal1")
+	target := dst.target()
+	target.Sealed = true // on, and unsealed right now: the key is in memory
+	if _, err := Restore(context.Background(), target, opener(raw), RestoreOptions{
+		Secret: Secret{Passphrase: passphrase}, Mode: ModeSelective, Categories: allCategories, Actor: "admin",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if dst.count(t, `SELECT COUNT(*) FROM seal_config WHERE state = 'enabled' AND seal_id = 'seal1'`) != 1 {
+		t.Fatal("a selective restore replaced this instance's seal")
+	}
+	if dst.count(t, `SELECT COUNT(*) FROM seal_envelopes WHERE id = 'env-seal1'`) != 1 || dst.count(t, `SELECT COUNT(*) FROM seal_envelopes`) != 1 {
+		t.Fatal("a selective restore changed the wraps of this instance's master key")
+	}
+}
+
+// TestSelectiveRestoreOfASealedExport: with a credential of its seal, single categories of a sealed
+// export are re-sealed under this instance's keys; without one, or with a wrong one, nothing is written.
+func TestSelectiveRestoreOfASealedExport(t *testing.T) {
+	src := seedRingSource(t)
+	src.sealOn(t, "seal1")
+	src.exec(t, `UPDATE seal_config SET share_threshold = 2`)
+	from := src.source()
+	from.Sealed = true
+	raw := export(t, from, ExportOptions{Secret: Secret{Passphrase: passphrase}})
+
+	dst := newInstance(t, 2, "target-secret", "TARGET CA")
+	dst.createRing(t)
+	dst.exec(t, pluginTable)
+	run := func(open SealOpener) (Result, error) {
+		return Restore(context.Background(), dst.target(), opener(raw), RestoreOptions{
+			Secret: Secret{Passphrase: passphrase}, Mode: ModeSelective, Categories: allCategories, Actor: "admin", OpenSeal: open,
+		})
+	}
+	var refused *RefusedError
+	if _, err := run(nil); !errors.As(err, &refused) || !slices.Contains(refused.Reasons, RefuseSealedExport) {
+		t.Fatalf("without a credential = %v, want a sealed_export refusal", err)
+	}
+	if _, err := run(func(SealRecord) (_, _ []byte, _ error) { return nil, nil, errors.New("no") }); !errors.Is(err, ErrSealCredential) {
+		t.Fatalf("wrong credential = %v, want ErrSealCredential", err)
+	}
+	if n := dst.count(t, `SELECT COUNT(*) FROM secrets`); n != 0 {
+		t.Fatalf("a refused restore wrote %d secrets", n)
+	}
+	var got SealRecord
+	res, err := run(func(rec SealRecord) (_, _ []byte, _ error) { got = rec; return bytes.Clone(src.key), nil, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Config["seal_id"] != "seal1" || got.Config["share_threshold"] != "2" || len(got.Envelopes) != 1 || got.Envelopes[0]["wrapped"] != "w" {
+		t.Fatalf("seal record = %+v", got)
+	}
+	if res.Plan.RestoresKeys || res.Plan.SealsTarget {
+		t.Fatalf("a selective restore must leave this instance's keys and seal alone: %+v", res.Plan)
+	}
+	openAll(t, dst, dst.enc)
+	if n := dst.count(t, `SELECT COUNT(*) FROM seal_config WHERE state = 'enabled'`); n != 0 {
+		t.Fatal("the export's seal was copied")
 	}
 }

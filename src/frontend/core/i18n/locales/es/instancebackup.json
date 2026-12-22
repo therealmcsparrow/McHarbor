@@ -130,6 +130,17 @@
     "other": "Todo lo demás"
   },
   "restore": {
+    "seal": {
+      "help": "Introduzca lo que abría el sellado de la bóveda cuando se hizo esta exportación. Solo se usa para esta restauración y nunca se guarda.",
+      "kind": "Abrir el sellado con",
+      "kinds": {
+        "passphrase": "Frase para desellar",
+        "recoveryKey": "Clave de recuperación",
+        "shares": "Partes de la clave"
+      },
+      "sharesPlaceholder": "Una parte por línea",
+      "submit": "Abrir y comprobar de nuevo"
+    },
     "open": "Restaurar",
     "title": "Restaurar una exportación de la instancia",
     "description": "Elija la exportación y su clave. Se comprueba el archivo completo antes de cambiar nada.",
@@ -167,6 +178,7 @@
     "reasons": {
       "key_required": "Introduzca la frase de contraseña o elija el archivo de clave.",
       "key_both": "Use una frase de contraseña o un archivo de clave, no ambos.",
+      "seal_credential": "Eso no abre el sellado de la bóveda con el que se hizo esta exportación.",
       "wrong_key": "Esa frase de contraseña o archivo de clave no abre esta exportación.",
       "unreadable": "No se puede leer la exportación.",
       "not_export": "Este archivo no es una exportación de instancia de McHarbor.",
@@ -203,7 +215,7 @@
     "refusals": {
       "newer_schema": "Esta exportación proviene de un McHarbor más reciente. Actualice primero esta instancia.",
       "key_pinned": "ENCRYPTION_KEY está definida en el entorno de este servidor, por lo que la clave de la exportación no puede sustituirla. Elimínela o defínala con la clave de la exportación y reinicie.",
-      "sealed_export": "Esta exportación se hizo con el sellado de la bóveda activado y no contiene la clave, por lo que no se pueden restaurar categorías sueltas. Restáurela completa.",
+      "sealed_export": "Esta exportación se hizo con el sellado de la bóveda activado, así que las categorías sueltas necesitan una frase de contraseña, una clave de recuperación o partes de la clave de aquel momento.",
       "target_sealed": "McHarbor está sellado. Deséllelo antes de restaurar categorías sueltas.",
       "secret_pinned": "MCHARBOR_SECRET está definido en el entorno de este servidor, por lo que el secreto de auditoría de la exportación no puede sustituirlo.",
       "nothing_selected": "No se restauraría nada. Elija al menos una categoría.",

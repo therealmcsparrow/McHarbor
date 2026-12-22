@@ -34,10 +34,12 @@ var ringTables = map[string]bool{
 }
 
 // selectiveExcluded are never copied by a selective restore: the ring tables, which only open
-// with their own master key, and cluster_state, whose key-check digest is keyed by the ring's
+// with their own master key; the vault seal, whose rows are the only wraps of the target's own master
+// key, so replacing them would lose it; and cluster_state, whose key-check digest is keyed by the ring's
 // HMAC key and would stop the target from starting.
 var selectiveExcluded = map[string]bool{
 	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "cluster_state": true,
+	"seal_config": true, "seal_envelopes": true,
 }
 
 // vaultCells names, per vault column, the column holding the secret id its value is bound to.
@@ -192,10 +194,15 @@ func ringOpensWith(ctx context.Context, t Target, master []byte) (bool, error) {
 // export's master key and ring, to the target's; either may have no ring (a pre-release instance).
 type reencrypter struct{ from, to *encryption.Service }
 
-func newReencrypter(fromKey []byte, fromRing []encryption.WrappedKey, toKey []byte, toRing []encryption.WrappedKey) (*reencrypter, error) {
+func newReencrypter(fromKey, fromPrevious []byte, fromRing []encryption.WrappedKey, toKey []byte, toRing []encryption.WrappedKey) (*reencrypter, error) {
 	f, err := encryption.New("", base64.StdEncoding.EncodeToString(fromKey))
 	if err != nil {
 		return nil, fmt.Errorf("loading the export's key: %w", err)
+	}
+	if len(fromPrevious) > 0 {
+		if err := f.SetPreviousMaster(fromPrevious); err != nil {
+			return nil, fmt.Errorf("loading the export's previous key: %w", err)
+		}
 	}
 	if len(fromRing) > 0 {
 		if err := f.LoadRing(fromRing); err != nil {

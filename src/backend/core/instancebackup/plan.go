@@ -134,6 +134,9 @@ type RestoreOptions struct {
 	Actor        string
 	Via          string
 	Progress     func(Progress)
+	// OpenSeal opens the vault seal of a sealed export, which a selective restore needs to read its
+	// values; nil refuses single categories of such an export. Other modes never call it.
+	OpenSeal SealOpener
 	// Emit records the intent outside the database before anything is
 	// written. A restore that replaces audit history refuses to run without it.
 	Emit func(ctx context.Context, in Intent) error
@@ -171,6 +174,8 @@ type Plan struct {
 	// backupRing is the export's wrapped key ring; a selective restore unwraps it with the
 	// export's master key to open copied values. Unexported, so it never reaches a response.
 	backupRing []encryption.WrappedKey
+	// backupPrevious is the master a sealed export replaced, when values may still need it.
+	backupPrevious []byte
 }
 
 // Refusal and warning reasons, stable strings the interface translates.
@@ -182,8 +187,8 @@ const (
 	RefuseBadMode         = "bad_mode"
 	RefusePostgresCascade = "postgres_cascade"
 	RefuseUndecryptable   = "undecryptable_values"
-	// RefuseSealedExport: single categories of a sealed export cannot be converted, because the export does
-	// not hold the key their values are sealed with.
+	// RefuseSealedExport: single categories of a sealed export need a credential of the seal it was made
+	// under, because the export does not hold the key their values are sealed with.
 	RefuseSealedExport = "sealed_export"
 	// RefuseTargetSealed: a selective restore re-seals values under this instance's key, which it does not hold.
 	RefuseTargetSealed = "target_sealed"
@@ -234,6 +239,7 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 	defer func() { logCleanup("a", a.Close()) }()
 	var ring []encryption.WrappedKey
 	reissue := false
+	var seal SealRecord
 	for {
 		e, err := a.Next()
 		if err != nil {
@@ -244,6 +250,11 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 		}
 		if e.Kind == EntryTable && strings.EqualFold(e.Name, ringKeysTable) {
 			if ring, err = readArtifactRing(a, e); err != nil {
+				return Plan{}, blobs, &ArtifactError{Err: err}
+			}
+		}
+		if e.Kind == EntryTable && opts.Mode == ModeSelective && sealTables[strings.ToLower(e.Name)] {
+			if err := seal.add(a, e); err != nil {
 				return Plan{}, blobs, &ArtifactError{Err: err}
 			}
 		}
@@ -262,8 +273,14 @@ func PlanRestore(ctx context.Context, t Target, r io.Reader, opts RestoreOptions
 			blobs[e.Name] = b
 		}
 	}
+	var previous []byte
+	if a.Manifest.Sealed && opts.Mode == ModeSelective && opts.OpenSeal != nil {
+		if previous, err = seal.open(opts.OpenSeal, blobs); err != nil {
+			return Plan{}, blobs, err
+		}
+	}
 	p, err := buildPlan(ctx, t, a.Manifest, blobs, opts)
-	p.backupRing = ring
+	p.backupRing, p.backupPrevious = ring, previous
 	if reissue {
 		p.Warnings = append(p.Warnings, WarnFingerprintsReissue)
 	}
@@ -310,9 +327,11 @@ func buildPlan(ctx context.Context, t Target, m Manifest, blobs Blobs, opts Rest
 	p.SameKey = hmac.Equal(blobs[KeyEncryption], t.EncryptionKey)
 	p.SealsTarget = full && m.Sealed
 	p.RestoresKeys = full && !m.Sealed && (!p.SameKey || t.Sealed)
-	if !full && m.Sealed {
+	opened := len(blobs[KeyEncryption]) > 0
+	if !full && !opened {
 		p.Refusals = append(p.Refusals, RefuseSealedExport)
-	} else if !full && len(t.EncryptionKey) == 0 {
+	}
+	if !full && len(t.EncryptionKey) == 0 {
 		p.Refusals = append(p.Refusals, RefuseTargetSealed)
 	}
 	if p.SealsTarget {
@@ -329,7 +348,7 @@ func buildPlan(ctx context.Context, t Target, m Manifest, blobs Blobs, opts Rest
 	if p.RestoresSecret && t.SecretPinned {
 		p.Refusals = append(p.Refusals, RefuseSecretPinned)
 	}
-	if !full && !p.SameKey && !m.Sealed {
+	if !full && !p.SameKey && opened {
 		p.Warnings = append(p.Warnings, WarnDifferentKey)
 	}
 	if !m.IncludesMetrics {

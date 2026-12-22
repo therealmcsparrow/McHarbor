@@ -130,6 +130,17 @@
     "other": "Al het overige"
   },
   "restore": {
+    "seal": {
+      "help": "Voer in wat de kluisverzegeling opende toen deze export werd gemaakt. Het wordt alleen voor dit herstel gebruikt en nooit opgeslagen.",
+      "kind": "Verzegeling openen met",
+      "kinds": {
+        "passphrase": "Wachtwoordzin voor ontzegelen",
+        "recoveryKey": "Herstelsleutel",
+        "shares": "Sleuteldelen"
+      },
+      "sharesPlaceholder": "Eén sleuteldeel per regel",
+      "submit": "Openen en opnieuw controleren"
+    },
     "open": "Herstellen",
     "title": "Een instantie-export herstellen",
     "description": "Kies de export en de bijbehorende sleutel. Het hele bestand wordt gecontroleerd voordat er iets wordt gewijzigd.",
@@ -167,6 +178,7 @@
     "reasons": {
       "key_required": "Voer de wachtwoordzin in of kies het sleutelbestand.",
       "key_both": "Gebruik een wachtwoordzin of een sleutelbestand, niet beide.",
+      "seal_credential": "Dit opent niet de kluisverzegeling waarmee deze export is gemaakt.",
       "wrong_key": "Die wachtwoordzin of dat sleutelbestand opent deze export niet.",
       "unreadable": "De export kan niet worden gelezen.",
       "not_export": "Dit bestand is geen exportbestand van een McHarbor-instantie.",
@@ -203,7 +215,7 @@
     "refusals": {
       "newer_schema": "Deze export komt van een nieuwere McHarbor. Upgrade eerst deze instantie.",
       "key_pinned": "ENCRYPTION_KEY is ingesteld in de omgeving van deze server, dus de sleutel uit de export kan niet in de plaats komen. Verwijder de variabele of stel hem in op de sleutel van de export en herstart.",
-      "sealed_export": "Deze export is gemaakt terwijl de kluisverzegeling aan stond en bevat geen sleutel, dus losse categorieën kunnen er niet uit worden hersteld. Herstel de hele export.",
+      "sealed_export": "Deze export is gemaakt terwijl de kluisverzegeling aan stond, dus losse categorieën hebben een wachtwoordzin, herstelsleutel of sleuteldelen uit die tijd nodig.",
       "target_sealed": "McHarbor is verzegeld. Ontzegel het voordat u losse categorieën herstelt.",
       "secret_pinned": "MCHARBOR_SECRET is ingesteld in de omgeving van deze server, dus het auditgeheim uit de export kan niet in de plaats komen.",
       "nothing_selected": "Er zou niets worden hersteld. Kies minimaal één categorie.",

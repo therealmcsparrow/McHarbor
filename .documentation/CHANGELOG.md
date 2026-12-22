@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 19:48 — McHarbor 2026.12.03 — Single categories from a sealed export
+
+### Changed
+- `settings/system/vault-seal/README.md` — Backups: restoring single categories from a sealed export asks for a credential of that time, instead of being refused; the CLI flags.
+- `cli/reference/mcharbor_restore.md` — `--seal-passphrase-file`, `--seal-recovery-key-file`, `--seal-shares-file`.
+
 ## 2026-12-22 01:30 — McHarbor 2026.12.03 — API key edits need a step-up; Terraform and MCP clients sign
 
 ### Added

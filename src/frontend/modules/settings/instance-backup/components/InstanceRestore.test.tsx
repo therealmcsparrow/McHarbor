@@ -176,6 +176,44 @@ describe('instance restore', () => {
     expect(within(dialog).getByRole('button', { name: 'Restore now' })).toBeDisabled();
   });
 
+  it('asks for the seal credential of a sealed export, and restores with the one that opened it', async () => {
+    server.use(
+      http.post('*/api/instance-backups/restore/plan', async ({ request }) => {
+        const body = (await request.json()) as { sealCredential?: { shares?: string[] } };
+        if (!body.sealCredential) {
+          return HttpResponse.json({ success: true, data: { ...plan, refusals: ['sealed_export'] } });
+        }
+        if (body.sealCredential.shares?.length !== 2) {
+          return HttpResponse.json(
+            { success: false, code: 'err.invalid_body', data: { reason: 'seal_credential' } },
+            { status: 400 },
+          );
+        }
+        return HttpResponse.json({ success: true, data: plan });
+      }),
+    );
+    const user = userEvent.setup();
+    const dialog = await openPlan(user);
+    const open = await within(dialog).findByRole('button', { name: 'Open and check again' });
+    expect(open).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('Unseal passphrase'), 'not this one');
+    await user.click(open);
+    expect(
+      await within(dialog).findByText('That does not open the vault seal this export was made under.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Restore now' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: /Open the seal with/ }));
+    await user.click(await screen.findByRole('button', { name: 'Key shares' }));
+    await user.type(within(dialog).getByLabelText('Key shares'), 'MHS1-a{enter}MHS1-b{enter}');
+    await user.click(within(dialog).getByRole('button', { name: 'Open and check again' }));
+    await user.type(await within(dialog).findByLabelText('Type RESTORE to confirm'), 'RESTORE');
+    expect(within(dialog).queryByRole('button', { name: 'Open and check again' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Restore now' }));
+    await waitFor(() => expect(starts).toHaveBeenCalledTimes(1));
+    expect(starts.mock.calls[0]?.[0]).toMatchObject({ sealCredential: { shares: ['MHS1-a', 'MHS1-b'] } });
+  });
+
   it('says in words when the key is wrong, and keeps the dialog', async () => {
     server.use(
       http.post('*/api/instance-backups/restore/plan', () =>

@@ -130,6 +130,17 @@
     "other": "Tout le reste"
   },
   "restore": {
+    "seal": {
+      "help": "Saisissez ce qui ouvrait le scellement du coffre au moment de cette exportation. C'est utilisé uniquement pour cette restauration et jamais conservé.",
+      "kind": "Ouvrir le scellement avec",
+      "kinds": {
+        "passphrase": "Phrase secrète de descellement",
+        "recoveryKey": "Clé de récupération",
+        "shares": "Parts de clé"
+      },
+      "sharesPlaceholder": "Une part par ligne",
+      "submit": "Ouvrir et vérifier à nouveau"
+    },
     "open": "Restaurer",
     "title": "Restaurer un export d'instance",
     "description": "Choisissez l'export et sa clé. Le fichier entier est vérifié avant toute modification.",
@@ -167,6 +178,7 @@
     "reasons": {
       "key_required": "Saisissez la phrase secrète ou choisissez le fichier de clé.",
       "key_both": "Utilisez une phrase secrète ou un fichier de clé, pas les deux.",
+      "seal_credential": "Cela n'ouvre pas le scellement du coffre sous lequel cette exportation a été faite.",
       "wrong_key": "Cette phrase secrète ou ce fichier de clé n'ouvre pas cet export.",
       "unreadable": "L'export est illisible.",
       "not_export": "Ce fichier n'est pas un export d'instance McHarbor.",
@@ -203,7 +215,7 @@
     "refusals": {
       "newer_schema": "Cet export provient d'une version plus récente de McHarbor. Mettez d'abord à niveau cette instance.",
       "key_pinned": "ENCRYPTION_KEY est définie dans l'environnement de ce serveur ; la clé de l'export ne peut donc pas la remplacer. Supprimez-la ou définissez-la avec la clé de l'export, puis redémarrez.",
-      "sealed_export": "Cette exportation a été faite avec le scellement du coffre activé et ne contient pas la clé : impossible d'en restaurer des catégories isolées. Restaurez-la en entier.",
+      "sealed_export": "Cette exportation a été faite avec le scellement du coffre activé : les catégories isolées exigent une phrase secrète, une clé de récupération ou des parts de clé de cette époque.",
       "target_sealed": "McHarbor est scellé. Descellez-le avant de restaurer des catégories isolées.",
       "secret_pinned": "MCHARBOR_SECRET est défini dans l'environnement de ce serveur ; le secret d'audit de l'export ne peut donc pas le remplacer.",
       "nothing_selected": "Rien ne serait restauré. Choisissez au moins une catégorie.",

@@ -186,7 +186,7 @@ const FLOOR: Record<string, number> = {
   'modules/enterprise/components/SupportBundle.test.tsx': 7,
   'modules/enterprise/components/SupportDiagnostics.test.tsx': 6,
   'modules/settings/instance-backup/components/InstanceBackupPanel.test.tsx': 9,
-  'modules/settings/instance-backup/components/InstanceRestore.test.tsx': 6,
+  'modules/settings/instance-backup/components/InstanceRestore.test.tsx': 7,
   'modules/settings/instance-backup/components/ScheduleList.test.tsx': 5,
   'modules/settings/instance-backup/components/InstanceBackupWidget.test.tsx': 3,
   'modules/settings/components/UpdateScheduleCard.test.tsx': 4,

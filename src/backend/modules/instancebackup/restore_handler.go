@@ -30,6 +30,8 @@ func artifactReason(err error) string {
 	switch {
 	case errors.Is(err, core.ErrWrongKey):
 		return "wrong_key"
+	case errors.Is(err, core.ErrSealCredential):
+		return "seal_credential"
 	case errors.Is(err, core.ErrKeyKind):
 		return "key_kind"
 	case errors.Is(err, core.ErrBadKeyFile):
@@ -78,6 +80,9 @@ func validRestoreInput(in RestoreInput) string {
 		}
 	default:
 		return "bad_mode"
+	}
+	if !in.SealCredential.valid() {
+		return "seal_credential"
 	}
 	return (core.Secret{Passphrase: in.Passphrase, KeyFile: in.KeyFile}).CheckOpen()
 }

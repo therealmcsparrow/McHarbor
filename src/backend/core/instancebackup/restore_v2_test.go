@@ -48,7 +48,7 @@ func TestReencrypterRefusesMisplacedRingValues(t *testing.T) {
 	fromKey, toKey := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
 	src, srcRing := ringService(t, fromKey)
 	_, dstRing := ringService(t, toKey)
-	r, err := newReencrypter(fromKey, srcRing, toKey, dstRing)
+	r, err := newReencrypter(fromKey, nil, srcRing, toKey, dstRing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestReencrypterConvertsEmbeddedRingValues(t *testing.T) {
 	fromKey, toKey := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
 	src, srcRing := ringService(t, fromKey)
 	dst, dstRing := ringService(t, toKey)
-	r, err := newReencrypter(fromKey, srcRing, toKey, dstRing)
+	r, err := newReencrypter(fromKey, nil, srcRing, toKey, dstRing)
 	if err != nil {
 		t.Fatal(err)
 	}

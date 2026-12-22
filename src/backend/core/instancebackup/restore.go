@@ -248,7 +248,7 @@ func writeDatabase(ctx context.Context, t Target, open func() (io.ReadCloser, er
 		if err != nil {
 			return res, err
 		}
-		r, err := newReencrypter(blobs[KeyEncryption], plan.backupRing, t.EncryptionKey, toRing)
+		r, err := newReencrypter(blobs[KeyEncryption], plan.backupPrevious, plan.backupRing, t.EncryptionKey, toRing)
 		if err != nil {
 			return res, err
 		}

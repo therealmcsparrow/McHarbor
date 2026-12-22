@@ -46,6 +46,9 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	mode := fs.String("mode", coreinstancebackup.ModeFull, "full, migration or selective")
 	categories := fs.String("categories", "", "comma-separated categories for a selective restore")
 	withAudit := fs.Bool("include-audit", false, "also restore audit history (writes a restore anchor into the chain)")
+	sealPassFile := fs.String("seal-passphrase-file", "", "selective restore of a sealed export: file holding the unseal passphrase it was made under")
+	sealRecoveryFile := fs.String("seal-recovery-key-file", "", "selective restore of a sealed export: file holding that recovery key")
+	sealSharesFile := fs.String("seal-shares-file", "", "selective restore of a sealed export: file holding enough key shares, one per line")
 	conflict := fs.String("conflict", "", "selective restore: replace (default) or keep")
 	yes := fs.Bool("yes", false, "restore without asking to confirm the plan")
 	whileRunning := fs.String("while-running", "", "restore even though McHarbor answers on this host; must name the instance id")
@@ -58,6 +61,12 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 		return 2
 	}
 	secret, err := localSecret(*passFile, *keyFile, *passStdin, stdin)
+	if err != nil {
+		sayln(stderr, "restore-local:", err)
+		return 2
+	}
+
+	sealCred, err := localSealCredential(*sealPassFile, *sealRecoveryFile, *sealSharesFile)
 	if err != nil {
 		sayln(stderr, "restore-local:", err)
 		return 2
@@ -154,7 +163,7 @@ func runRestoreLocal(args []string, stdin io.Reader, stdout, stderr io.Writer) i
 	}
 	opts := coreinstancebackup.RestoreOptions{
 		Secret: secret, Mode: *mode, Categories: cats, IncludeAudit: *withAudit, Conflict: *conflict,
-		Actor: actor, Via: "local",
+		Actor: actor, Via: "local", OpenSeal: sealCred.Opener(),
 	}
 	open := func() (io.ReadCloser, error) { return os.Open(*file) }
 
@@ -245,6 +254,42 @@ func localSecret(passFile, keyFile string, passStdin bool, stdin io.Reader) (cor
 		return s, fmt.Errorf("give the export's key with --key-file, --passphrase-file, --passphrase-stdin or MCHARBOR_RESTORE_PASSPHRASE")
 	}
 	return s, nil
+}
+
+// localSealCredential reads the credential of a sealed export from the one file named; nil when none is.
+func localSealCredential(passFile, recoveryFile, sharesFile string) (*modInstanceBackup.SealCredential, error) {
+	var cred *modInstanceBackup.SealCredential
+	for _, src := range []struct {
+		file string
+		use  func(text string) *modInstanceBackup.SealCredential
+	}{
+		{passFile, func(s string) *modInstanceBackup.SealCredential {
+			return &modInstanceBackup.SealCredential{Passphrase: s}
+		}},
+		{recoveryFile, func(s string) *modInstanceBackup.SealCredential {
+			return &modInstanceBackup.SealCredential{RecoveryKey: s}
+		}},
+		{sharesFile, func(s string) *modInstanceBackup.SealCredential {
+			return &modInstanceBackup.SealCredential{Shares: strings.Fields(s)}
+		}},
+	} {
+		if src.file == "" {
+			continue
+		}
+		if cred != nil {
+			return nil, errors.New("give one of --seal-passphrase-file, --seal-recovery-key-file and --seal-shares-file")
+		}
+		raw, err := os.ReadFile(src.file)
+		if err != nil {
+			return nil, fmt.Errorf("reading the seal credential: %w", err)
+		}
+		text := strings.TrimRight(string(raw), "\r\n")
+		if strings.TrimSpace(text) == "" {
+			return nil, errors.New("the seal credential file is empty")
+		}
+		cred = src.use(text)
+	}
+	return cred, nil
 }
 
 // instanceID is the id an operator must name to restore over a running

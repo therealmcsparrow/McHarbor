@@ -124,6 +124,8 @@ type RestoreInput struct {
 	Categories   []string      `json:"categories,omitempty"`
 	IncludeAudit bool          `json:"includeAudit"`
 	Conflict     string        `json:"conflict,omitempty"`
+	// SealCredential opens the seal of a sealed export, which restoring single categories of one needs.
+	SealCredential *SealCredential `json:"sealCredential,omitempty"`
 }
 
 // UploadResult is a stored upload and its unauthenticated manifest.
@@ -196,7 +198,7 @@ func (s *Service) sourcePath(ctx context.Context, src RestoreSource) (string, er
 func (in RestoreInput) options(actor string) core.RestoreOptions {
 	return core.RestoreOptions{
 		Secret: core.Secret{Passphrase: in.Passphrase, KeyFile: in.KeyFile}, Mode: in.Mode, Categories: in.Categories,
-		IncludeAudit: in.IncludeAudit, Conflict: in.Conflict, Actor: actor, Via: "web",
+		IncludeAudit: in.IncludeAudit, Conflict: in.Conflict, Actor: actor, Via: "web", OpenSeal: in.SealCredential.Opener(),
 	}
 }
 

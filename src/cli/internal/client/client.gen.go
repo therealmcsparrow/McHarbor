@@ -4872,13 +4872,14 @@ type InstancebackupProgress struct {
 
 // InstancebackupRestoreInput defines model for Instancebackup.RestoreInput.
 type InstancebackupRestoreInput struct {
-	Categories   *[]string                   `json:"categories,omitempty"`
-	Conflict     *string                     `json:"conflict,omitempty"`
-	IncludeAudit bool                        `json:"includeAudit"`
-	KeyFile      *string                     `json:"keyFile,omitempty"`
-	Mode         string                      `json:"mode"`
-	Passphrase   *string                     `json:"passphrase,omitempty"`
-	Source       InstancebackupRestoreSource `json:"source"`
+	Categories     *[]string                     `json:"categories,omitempty"`
+	Conflict       *string                       `json:"conflict,omitempty"`
+	IncludeAudit   bool                          `json:"includeAudit"`
+	KeyFile        *string                       `json:"keyFile,omitempty"`
+	Mode           string                        `json:"mode"`
+	Passphrase     *string                       `json:"passphrase,omitempty"`
+	SealCredential *InstancebackupSealCredential `json:"sealCredential,omitempty"`
+	Source         InstancebackupRestoreSource   `json:"source"`
 }
 
 // InstancebackupRestoreSource defines model for Instancebackup.RestoreSource.
@@ -4947,6 +4948,13 @@ type InstancebackupScheduleInput struct {
 	RetentionCount int       `json:"retentionCount"`
 	RetentionDays  int       `json:"retentionDays"`
 	VerifyAfter    bool      `json:"verifyAfter"`
+}
+
+// InstancebackupSealCredential defines model for Instancebackup.SealCredential.
+type InstancebackupSealCredential struct {
+	Passphrase  *string   `json:"passphrase,omitempty"`
+	RecoveryKey *string   `json:"recoveryKey,omitempty"`
+	Shares      *[]string `json:"shares,omitempty"`
 }
 
 // InstancebackupTableInventory defines model for Instancebackup.TableInventory.
