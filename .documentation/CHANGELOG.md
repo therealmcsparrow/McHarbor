@@ -10,6 +10,17 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-22 09:40 — McHarbor 2026.12.03 — Azure Blob Storage: managed identity and workload identity
+
+### Added
+- `plugins/storage/azure-blob/configuration.md` — "Granting access to an identity" (the **Storage Blob Data Contributor** role assignment in the portal and with `az`) and "Workload identity in AKS"; the `managed_identity` and `workload_identity` values of `auth_method`.
+- `plugins/storage/azure-blob/troubleshooting.md` — rows for a missing managed identity, a rejected federated token, missing `AZURE_*` variables and an http endpoint.
+
+### Changed
+- `plugins/storage/azure-blob/README.md` — five sign-in methods, how each identity method obtains and caches its token, and no longer lists managed identity as unsupported; `plugins/storage/README.md` and `plugins/catalog.md` descriptions follow.
+- `development/plugins/storage/azure-blob.md` — the two identity credentials, their cache, the 20-second bound and the identity test fakes.
+- `tenant_id` and `client_id` rows of the field table now say what each means per method.
+
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 
 ### Added
