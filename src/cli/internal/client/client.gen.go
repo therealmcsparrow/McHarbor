@@ -93228,6 +93228,7 @@ type DockerInfoSystemInfoResponse struct {
 	}
 	JSON400 *BadRequest
 	JSON401 *Unauthorized
+	JSON403 *Forbidden
 	JSON500 *ServerError
 }
 
@@ -145230,6 +145231,13 @@ func ParseDockerInfoSystemInfoResponse(rsp *http.Response) (*DockerInfoSystemInf
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest ServerError

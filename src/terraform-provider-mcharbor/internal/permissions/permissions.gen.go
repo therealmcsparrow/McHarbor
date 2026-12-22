@@ -319,6 +319,7 @@ var byOperation = map[string][]string{
 	"deviceauthApprove":                        []string{"api_keys.manage"},
 	"deviceauthDeny":                           []string{"api_keys.manage"},
 	"deviceauthLookup":                         []string{"api_keys.manage"},
+	"dockerInfoSystemInfo":                     []string{"environments.view", "containers.view"},
 	"elevationsCreate":                         []string{"account.self.manage"},
 	"elevationsDecide":                         []string{"users.manage"},
 	"elevationsListAll":                        []string{"users.manage"},
