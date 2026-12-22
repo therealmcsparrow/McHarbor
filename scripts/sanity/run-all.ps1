@@ -46,7 +46,7 @@ $Root = Get-SanityRoot -Root $Root -ScriptDir (Join-Path $PSScriptRoot 'x')   # 
 if (-not $Stamp) { $Stamp = Get-SanityStamp }
 
 # Canonical order (matches .instructions/sanity/README.md); extra folders are appended alphabetically.
-$order = @('security', 'performance', 'code-quality', 'modularity', 'ui-consistency', 'error-visualization', 'copyright', 'code-comments', 'i18n', 'i18n-untranslated', 'go-standards', 'react-standards', 'deprecated', 'dependencies', 'app-catalog', 'orphaned-backend', 'orphaned-frontend', 'missing-api', 'permissions', 'plugin-host-coupling', 'plugin-isolation', 'duplication')
+$order = @('security', 'performance', 'code-quality', 'modularity', 'ui-consistency', 'error-visualization', 'copyright', 'code-comments', 'i18n', 'i18n-untranslated', 'go-standards', 'react-standards', 'deprecated', 'dependencies', 'app-catalog', 'orphaned-backend', 'orphaned-frontend', 'missing-api', 'permissions', 'plugin-host-coupling', 'plugin-isolation', 'duplication', 'secrets-hygiene')
 $available = @(Get-ChildItem -LiteralPath $PSScriptRoot -Directory | Where-Object { $_.Name -notmatch '^_' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'check.ps1')) } | ForEach-Object { $_.Name })
 $ordered = @($order | Where-Object { $available -contains $_ }) + @($available | Where-Object { $order -notcontains $_ } | Sort-Object)
 

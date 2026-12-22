@@ -34,6 +34,7 @@ layer core/httpx infra
 layer core/i18n prims
 layer core/inapp infra
 layer core/instancebackup platform
+layer core/keymaterial prims
 layer core/license prims
 layer core/middleware infra
 layer core/module prims

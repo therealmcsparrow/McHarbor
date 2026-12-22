@@ -10,9 +10,11 @@ master key.
 McHarbor seals tokens, vault values and credentials before it writes them to the database.
 Since this release it does so with a key ring:
 
-- The **master key** is the key you already configure: `ENCRYPTION_KEY`,
-  `ENCRYPTION_KEY_FILE`, or the generated `DATA_DIR/.encryption_key`. It no longer seals
-  your values. It wraps the data keys.
+- The **master key** is the key you already configure, read from the first of
+  `/run/secrets/mcharbor_master_key`, `MCHARBOR_MASTER_KEY_FILE`, `ENCRYPTION_KEY_FILE`,
+  `ENCRYPTION_KEY` (deprecated, warned about at every start) and the generated
+  `DATA_DIR/.encryption_key`; see [Root secrets as Docker secrets](../../../getting-started/deployment/docker-secrets/README.md).
+  It no longer seals your values. It wraps the data keys.
 - **Data keys** live in the database, wrapped by the master key. Exactly one is active. New
   values are sealed with it. Old data keys stay in the ring, so backups and secret history
   taken before a rotation still open.
@@ -120,7 +122,7 @@ The panel shows:
 
 | Part | Content |
 |---|---|
-| Status | Whether the key ring is loaded, the active data key, the master key source (environment variable `ENCRYPTION_KEY`, key file from `ENCRYPTION_KEY_FILE`, or key file in the data directory) and, when the ring is not loaded, why (`pending_switch` or `key_check_failed`). |
+| Status | Whether the key ring is loaded, the active data key, the master key source (environment variable `ENCRYPTION_KEY`; key file, which covers `/run/secrets/mcharbor_master_key`, `MCHARBOR_MASTER_KEY_FILE` and `ENCRYPTION_KEY_FILE`; or key file in the data directory) and, when the ring is not loaded, why (`pending_switch` or `key_check_failed`). |
 | Key ring | Each key's id, kind (data key or fingerprint key), state (`active`, `retiring`, `retired`) and its created, activated and retired dates. The wrapped key itself is never shown or returned. |
 | Re-encryption | The latest run: reason (rotation, started by an operator, follow-up, master key change), done of total values, start and finish time, the number of values that failed and the first failing column. |
 | Plugin values | How many plugin values could not be converted yet, and how many tables were skipped. |
@@ -134,9 +136,10 @@ When the master key is the generated file in the data directory, the panel warns
 of the data directory, or of a backup of it, is a copy of the key and of everything it
 protects. To move the key:
 
-1. Copy the key file to a place outside the data directory, such as a mounted Docker secret
-   or a root-only folder.
-2. Set `ENCRYPTION_KEY_FILE` to that path.
+1. Copy the key file to a place outside the data directory: mount it as the Docker secret
+   `/run/secrets/mcharbor_master_key`, or put it in a root-only folder.
+2. For a folder, set `MCHARBOR_MASTER_KEY_FILE` (or `ENCRYPTION_KEY_FILE`) to that path. The
+   Docker secret needs no variable.
 3. Restart McHarbor.
 4. Delete the old file in the data directory.
 

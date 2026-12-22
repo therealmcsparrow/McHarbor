@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "path": "packaging/scripts/postinstall.sh",
+      "var": "ENCRYPTION_KEY",
+      "reason": "The native-install migration reads the old ENCRYPTION_KEY line from /etc/mcharbor/encryption-key.env to move it into /etc/mcharbor/master.key; it never writes the variable."
+    },
+    {
+      "path": "packaging/tarball/install.sh",
+      "var": "ENCRYPTION_KEY",
+      "reason": "The native-install migration reads the old ENCRYPTION_KEY line from /etc/mcharbor/encryption-key.env to move it into /etc/mcharbor/master.key; it never writes the variable."
+    }
+  ]
+}

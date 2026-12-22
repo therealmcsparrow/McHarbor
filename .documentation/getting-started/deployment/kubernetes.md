@@ -153,12 +153,12 @@ Single mode uses `RollingUpdate`; `helm upgrade` replaces the pod by itself.
 | `tls.minVersion` | `1.3` | `TLS_MIN_VERSION` |
 | `secrets.existingSecret` | empty | A Secret holding the three keys below. Required in active/passive unless all three values are given |
 | `secrets.mcharborSecret` / `secrets.encryptionKey` / `secrets.backupKey` | empty | Values for a Secret the chart creates when `existingSecret` is empty. `encryptionKey` must be base64 of 32 bytes, or the render fails. They end up in your values file and the Helm release; prefer `existingSecret` |
-| `secrets.keys.mcharborSecret` | `mcharbor-secret` | Key name in the Secret for `MCHARBOR_SECRET` |
-| `secrets.keys.encryptionKey` | `encryption-key` | Key name for `ENCRYPTION_KEY` |
+| `secrets.keys.mcharborSecret` | `mcharbor-secret` | Key name in the Secret for the session secret, mounted as `/run/secrets/mcharbor_secret` |
+| `secrets.keys.encryptionKey` | `encryption-key` | Key name for the master key, mounted as `/run/secrets/mcharbor_master_key` |
 | `secrets.keys.backupKey` | `backup-key` | Key name for the backup key, mounted as `/run/secrets/mcharbor_backup_key` |
 | `externalDatabase.driver` | `postgres` | `MCHARBOR_DB_DRIVER`: `postgres`, `mysql` (MySQL and MariaDB) or `mssql` |
 | `externalDatabase.existingSecret` | empty | Secret holding the DSN. Required in active/passive; in single mode, setting it replaces SQLite |
-| `externalDatabase.dsnKey` | `dsn` | Key name of the DSN in that Secret, exposed as `MCHARBOR_DB_DSN` |
+| `externalDatabase.dsnKey` | `dsn` | Key name of the DSN in that Secret, mounted as `/run/secrets/mcharbor_db_dsn` |
 | `ha.pluginStore` | `database` | `MCHARBOR_PLUGIN_STORE`: `database`, `shared-fs:/path` or `object:<storage location id>`. For `shared-fs`, mount the shared volume with `extraVolumes` / `extraVolumeMounts` |
 | `ha.antiAffinity` | `soft` | `soft`, `hard`, or anything else for none. Ignored when `affinity` is set |
 | `ha.updateStrategy` | `OnDelete` | See [Upgrading](#upgrading) |
@@ -199,6 +199,16 @@ name), `MCHARBOR_ADVERTISE_URL` (the pod's headless-Service address), `SELF_SIGN
 (the Service and pod names), `MCHARBOR_DB_DRIVER`, `DATABASE_PATH` for SQLite, and
 `MCHARBOR_HA_MODE=active-passive` plus `MCHARBOR_PLUGIN_STORE` in active/passive.
 
+No secret reaches the container as an environment variable. The pod mounts one projected
+volume, read-only, at `/run/secrets`: `mcharbor_secret`, `mcharbor_master_key` and
+`mcharbor_backup_key` from `secrets.existingSecret` (or the Secret the chart creates), and
+`mcharbor_db_dsn` from `externalDatabase.existingSecret`. McHarbor reads those files before any
+variable; see [Root secrets as Docker secrets](./docker-secrets/README.md). In single mode a key
+missing from the Secret is simply not mounted, and McHarbor falls back as it would without it.
+Upgrading a release from an older chart moves the same values from variables to files, so the
+keys do not change. Releases that set `ENCRYPTION_KEY` or `MCHARBOR_SECRET` through `extraEnv`
+keep working and log a deprecation warning at every start.
+
 ### What the chart refuses to render
 
 | Condition | Why |
@@ -206,7 +216,7 @@ name), `MCHARBOR_ADVERTISE_URL` (the pod's headless-Service address), `SELF_SIGN
 | `mode: active-passive` without `externalDatabase.existingSecret` | SQLite cannot be shared; a node would refuse to start anyway |
 | `mode: active-passive` with a driver other than `postgres`, `mysql` or `mssql` | The active lock and failover are validated on PostgreSQL 16, MySQL 8.4, MariaDB 11 and SQL Server 2022 (MariaDB uses `mysql`) |
 | `mode: active-passive` with `replicaCount` below 2 | |
-| `mode: active-passive` without the three shared secrets | A node with its own `ENCRYPTION_KEY` refuses to start on a shared database; sessions and backups would not survive a failover |
+| `mode: active-passive` without the three shared secrets | A node with its own master key refuses to start on a shared database; sessions and backups would not survive a failover |
 | `mode: active-passive` with `docker.socket.enabled` | Each pod would manage a different node's daemon |
 | `mode: single` with `persistence.enabled: false` and no external database | The SQLite database would be lost on every restart |
 | `secrets.encryptionKey` that is not base64 of 32 bytes | McHarbor would refuse to start |

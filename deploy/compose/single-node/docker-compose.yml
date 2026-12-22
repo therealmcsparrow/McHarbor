@@ -54,8 +54,6 @@ services:
       TZ: ${TZ:-UTC}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MCHARBOR_NODE_ID: ${MCHARBOR_NODE_ID:-mcharbor-1}
-      MCHARBOR_SECRET: ${MCHARBOR_SECRET:?set MCHARBOR_SECRET}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
       BACKUP_ENCRYPTION_KEY_FILE: /run/secrets/mcharbor_backup_key
       TLS_ENABLED: ${TLS_ENABLED:-true}
       TLS_MIN_VERSION: ${TLS_MIN_VERSION:-1.3}
@@ -69,6 +67,10 @@ services:
     secrets:
       - source: mcharbor_backup_key
         target: mcharbor_backup_key
+      - source: mcharbor_secret
+        target: mcharbor_secret
+      - source: mcharbor_master_key
+        target: mcharbor_master_key
     volumes:
       - type: volume
         source: mcharbor-data
@@ -97,6 +99,10 @@ services:
 secrets:
   mcharbor_backup_key:
     file: ${MCHARBOR_BACKUP_KEY_FILE:-./secrets/mcharbor_backup_key}
+  mcharbor_secret:
+    file: ${MCHARBOR_SECRET_HOST_FILE:-./secrets/mcharbor_secret}
+  mcharbor_master_key:
+    file: ${MCHARBOR_MASTER_KEY_HOST_FILE:-./secrets/mcharbor_master_key}
 
 volumes:
   mcharbor-data:

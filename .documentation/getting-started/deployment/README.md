@@ -68,6 +68,11 @@ openssl rand -base64 32   # ENCRYPTION_KEY (must decode to exactly 32 bytes)
 openssl rand -base64 32   # backup key file content
 ```
 
+Mount them as Docker secrets (`/run/secrets/mcharbor_secret`, `/run/secrets/mcharbor_master_key`,
+`/run/secrets/mcharbor_backup_key`) rather than setting them as variables: McHarbor reads those
+files first, and logs a deprecation warning for every key it still finds in a variable. See
+[Root secrets as Docker secrets](./docker-secrets/README.md).
+
 The backup key is read from the file named by `BACKUP_ENCRYPTION_KEY_FILE`
 (default `/run/secrets/mcharbor_backup_key`). It accepts 32 raw bytes, 64 hex characters,
 or base64 of 32 bytes.
@@ -98,6 +103,7 @@ from a Kubernetes-hosted McHarbor or from more than one node. See [Agents](../..
 
 - [Compatibility matrix](./compatibility.md): supported databases, agent floors, HA modes, tested Docker and Kubernetes versions
 - [Security posture](./security-posture/README.md): the boot-time posture warnings, the settings an internet-facing host needs, and plugin signing
+- [Root secrets as Docker secrets](./docker-secrets/README.md): where the master key, session secret, database connection string and backup key are read from, and moving off environment variables
 - [Content-Security-Policy](./content-security-policy/README.md): the default policy, its two relaxations, report-only rollout and the empty-value escape hatch
 - [Configuration](../configuration/README.md): every environment variable
 - [High availability](../../settings/system/high-availability/README.md): how nodes pick a role, the controls, the probes

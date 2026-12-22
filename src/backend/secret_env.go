@@ -4,12 +4,16 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"log/slog"
 	"os"
 	"strings"
 
 	"github.com/therealmcsparrow/mcharbor/core/config"
 	"github.com/therealmcsparrow/mcharbor/core/envredact"
+	"github.com/therealmcsparrow/mcharbor/core/keymaterial"
 )
 
 // secretEnv is the variable the shared secret arrives in, pinned by the operator or filled
@@ -28,7 +32,35 @@ var rootOfTrustEnv = []string{secretEnv, "ENCRYPTION_KEY", "MCHARBOR_DB_DSN", "M
 // must not replace it, and config.Load refuses a variable set alongside its _FILE form. A
 // value of only whitespace counts as unset, as it does for the _FILE form.
 func secretFromOperator() bool {
-	return strings.TrimSpace(os.Getenv(secretEnv)) != "" || strings.TrimSpace(os.Getenv(secretFileEnv)) != ""
+	if strings.TrimSpace(os.Getenv(secretEnv)) != "" || strings.TrimSpace(os.Getenv(secretFileEnv)) != "" {
+		return true
+	}
+	// A mounted /run/secrets/mcharbor_secret is the operator's too; an unreadable one counts,
+	// so config.Load reports it instead of a generated secret silently replacing it.
+	_, err := os.Stat(config.DefaultSecretFile(config.SessionSecretName))
+	return err == nil || !errors.Is(err, fs.ErrNotExist)
+}
+
+// adoptGeneratedSecret marks cfg's secret as the one startup generated into the data directory
+// and exported for config.Load, so it is neither reported as operator-set nor warned about.
+func adoptGeneratedSecret(cfg *config.Config) {
+	cfg.SecretOrigin = keymaterial.Origin{}
+	kept := cfg.Deprecations[:0]
+	for _, d := range cfg.Deprecations {
+		if d.Var != secretEnv {
+			kept = append(kept, d)
+		}
+	}
+	cfg.Deprecations = kept
+}
+
+// logSecretDeprecations warns, once per boot, about every root secret given through an
+// environment variable, naming the Docker secret file that replaces it.
+func logSecretDeprecations(logger *slog.Logger, cfg *config.Config) {
+	for _, d := range cfg.Deprecations {
+		logger.Warn("a root secret is set through an environment variable, which is deprecated: every docker inspect and /proc/1/environ shows it; mount it as a Docker secret file instead",
+			"variable", d.Var, "secret_file", d.Use)
+	}
 }
 
 // loadConfig loads the configuration, registers its keys as the process-wide pinned set so

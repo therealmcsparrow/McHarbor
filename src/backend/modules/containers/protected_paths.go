@@ -38,6 +38,7 @@ var keyFileNames = map[string]bool{
 	"mcharbor_secret":         true,
 	"mcharbor_encryption_key": true,
 	"mcharbor_db_dsn":         true,
+	"mcharbor_master_key":     true,
 }
 
 // dockerSecretsDir is where Docker and Compose mount secrets inside a container.
@@ -80,7 +81,7 @@ func (h *Handler) configuredKeyFiles() []string {
 		return nil
 	}
 	var out []string
-	for _, p := range []string{cfg.SecretFile, cfg.EncryptionKeyFile, cfg.DBDSNFile, cfg.BackupEncryptionKeyFile} {
+	for _, p := range []string{cfg.SecretFile, cfg.EncryptionKeyFile, cfg.MasterKeyFile, cfg.DBDSNFile, cfg.BackupEncryptionKeyFile} {
 		if strings.TrimSpace(p) != "" {
 			out = append(out, cleanContainerPath(filepath.ToSlash(p)))
 		}
