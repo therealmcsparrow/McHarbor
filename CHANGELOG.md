@@ -60,6 +60,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **Opening many pages no longer blocks signing in.** Every page load counted towards the limit of ten sign-in requests a minute per address. Reading the sign-in status and the password rules now has its own, larger allowance; the sign-in limit itself is unchanged.
 - **An API key can no longer edit or rotate a key that can do more than it can.** Editing already refused permissions the calling key lacks, but not a key fenced to environments outside the caller's fence, and rotation checked neither, so a narrow key holding `api_keys.manage` could rotate a wider key of the same owner and read its new secret. Both now answer `400 err.api_key.grant_exceeds_caller`. Signed-in users are unaffected.
 - **Stack counts show only the stacks you may see.** The dashboard, its page-head total and the environments list counted every stack, so the number could differ from your Stacks page and reveal that hidden stacks exist. A role limited to single stacks now sees its own count.
 - **The agent list and the Docker daemon details now follow environment permissions.** `GET /api/agents` lists an agent environment only when the caller holds `environments.view` on it, and `GET /api/docker/info` needs `environments.view` or `containers.view` on the environment; a per-user deny closes either. Before, any signed-in user could read both.

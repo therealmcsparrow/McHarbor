@@ -38942,7 +38942,8 @@
         "summary": "Status",
         "tags": [
           "passkeys"
-        ]
+        ],
+        "x-mcharbor-exempt": "pre-auth: the web address passkeys belong to, for the login page"
       }
     },
     "/api/auth/password-policy": {
@@ -73948,7 +73949,7 @@
               "settings.view"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       },
@@ -74020,7 +74021,7 @@
               "settings.manage"
             ],
             "match": "all",
-            "scope": "environment"
+            "scope": "global"
           }
         ]
       }

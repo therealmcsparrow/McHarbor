@@ -29,8 +29,8 @@ func Mount(app *router.AppDeps, h *Handler) {
 		r.With(self).Post("/passkeys/step-up/finish", h.HandleFinishStepUp, apispec.Request(credentialInput{}), apispec.Response(Proof{}))
 		r.With(self).Patch("/passkeys/{passkeyId}", h.HandleRename, apispec.Request(nameInput{}))
 		r.With(self).Delete("/passkeys/{passkeyId}", h.HandleDelete)
-		r.With(rbac.RequirePermission(app.RBACService, rbac.PermSettingsView)).Get("/passkeys/settings", h.HandleSettings, apispec.Response(Settings{}))
-		r.With(rbac.RequirePermission(app.RBACService, rbac.PermSettingsManage)).Put("/passkeys/settings", h.HandleSaveSettings,
+		r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)).Get("/passkeys/settings", h.HandleSettings, apispec.Response(Settings{}))
+		r.With(rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsManage)).Put("/passkeys/settings", h.HandleSaveSettings,
 			apispec.Request(settingsInput{}), apispec.Response(Settings{}))
 		r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersView)).Get("/users/{id}/passkeys", h.HandleListFor, apispec.Response([]Passkey{}))
 		r.With(rbac.RequirePermission(app.RBACService, rbac.PermUsersManage)).Delete("/users/{id}/passkeys/{passkeyId}", h.HandleDeleteFor)
