@@ -14,7 +14,12 @@ type APIKeyStepUpFieldsProps = {
 };
 
 /** Re-authentication asked before an edit of a key is saved: the password or an authenticator code. */
-export function APIKeyStepUpFields({ password, totpCode, onPasswordChange, onTotpCodeChange }: APIKeyStepUpFieldsProps) {
+export function APIKeyStepUpFields({
+  password,
+  totpCode,
+  onPasswordChange,
+  onTotpCodeChange,
+}: APIKeyStepUpFieldsProps) {
   const { t } = useTranslation('security');
   return (
     <fieldset className="space-y-3 rounded-lg border border-border p-3">

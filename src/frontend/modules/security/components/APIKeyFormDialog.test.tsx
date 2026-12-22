@@ -240,13 +240,18 @@ describe('APIKeyFormDialog signed requests', () => {
     server.use(
       http.patch('*/api/api-keys/k1', async ({ request }) => {
         bodies(await request.json());
-        return HttpResponse.json({ success: true, data: { ...existing, requireSignedRequests: true, signingSecret: 'mchs_new' } });
+        return HttpResponse.json({
+          success: true,
+          data: { ...existing, requireSignedRequests: true, signingSecret: 'mchs_new' },
+        });
       }),
     );
     const onCreated = vi.fn();
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={onCreated} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={onCreated} />,
+    );
     const toggle = screen.getByRole('switch', { name: 'Require signed requests' });
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
@@ -299,7 +304,9 @@ describe('APIKeyFormDialog signed requests', () => {
     );
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />,
+    );
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await confirmAndSave(user);
 
@@ -320,7 +327,9 @@ describe('APIKeyFormDialog signed requests', () => {
     );
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    renderWithProviders(<APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />);
+    renderWithProviders(
+      <APIKeyFormDialog open onOpenChange={onOpenChange} existing={existing} onCreated={() => undefined} />,
+    );
     await confirmAndSave(user);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());

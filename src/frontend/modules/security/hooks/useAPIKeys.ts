@@ -170,8 +170,13 @@ export function useUpdateAPIKey() {
   const { t } = useTranslation('security');
 
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { name?: string; requireSignedRequests?: boolean } & APIKeyGrantInput }) =>
-      api.patch<UpdateAPIKeyResult>(`/api-keys/${id}`, body).then(assertSuccess),
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: string;
+      body: { name?: string; requireSignedRequests?: boolean } & APIKeyGrantInput;
+    }) => api.patch<UpdateAPIKeyResult>(`/api-keys/${id}`, body).then(assertSuccess),
     // May carry a new signing secret; never kept in the mutation cache.
     gcTime: 0,
     meta: { success: () => t('toast.keyUpdated') },

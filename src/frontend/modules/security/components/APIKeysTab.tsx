@@ -10,13 +10,7 @@ import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import { EmptyState } from '@resources/components/ui/EmptyState';
 import { TablePage } from '@resources/layout/TablePage';
 import type { SearchMode } from '@resources/utils/search-filter';
-import {
-  useAPIKeys,
-  useDeleteAPIKey,
-  useRevokeAPIKey,
-  type APIKey,
-  type APIKeySecrets,
-} from '../hooks/useAPIKeys';
+import { useAPIKeys, useDeleteAPIKey, useRevokeAPIKey, type APIKey, type APIKeySecrets } from '../hooks/useAPIKeys';
 import { APIKeyFormDialog } from './APIKeyFormDialog';
 import { APIKeyTokenDialog } from './APIKeyTokenDialog';
 import { CLIDownloadDialog } from './CLIDownloadDialog';

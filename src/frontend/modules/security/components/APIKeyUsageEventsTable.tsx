@@ -73,10 +73,12 @@ export function APIKeyUsageEventsTable({ apiKeyId }: APIKeyUsageEventsTableProps
   // A new one there belongs here, with an apiKeys.usage.outcome.* label that apiKeyUsageColumns also reads.
   const outcomeOptions = [
     { value: '', label: t('apiKeys.usage.allOutcomes') },
-    ...(['accepted', 'revoked', 'expired', 'owner_invalid', 'ip_denied', 'signature_invalid'] as const).map((outcome) => ({
-      value: outcome,
-      label: t(`apiKeys.usage.outcome.${outcome}`),
-    })),
+    ...(['accepted', 'revoked', 'expired', 'owner_invalid', 'ip_denied', 'signature_invalid'] as const).map(
+      (outcome) => ({
+        value: outcome,
+        label: t(`apiKeys.usage.outcome.${outcome}`),
+      }),
+    ),
   ];
 
   return (
