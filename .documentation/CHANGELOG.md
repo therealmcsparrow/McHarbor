@@ -20,6 +20,14 @@ convention carry a date only.
 - `plugins/storage/azure-blob/README.md` — five sign-in methods, how each identity method obtains and caches its token, and no longer lists managed identity as unsupported; `plugins/storage/README.md` and `plugins/catalog.md` descriptions follow.
 - `development/plugins/storage/azure-blob.md` — the two identity credentials, their cache, the 20-second bound and the identity test fakes.
 - `tenant_id` and `client_id` rows of the field table now say what each means per method.
+## 2026-12-22 03:37 — McHarbor 2026.12.03 — Encrypted plugin columns
+
+### Added
+- `development/contracts/capabilities.md` — the `encrypted-columns` capability kind: its fields, validation (own table prefix, plain identifiers, JSON path grammar and limits), how the key ring sweeps, censuses and retires with it, disabled plugins, and the older-host caveat ("Encrypted columns"); a row in the kinds table, a validation bullet, the Go accessor and its tests.
+- `how-to/plugin/backend.md` — keep sealed values as whole cells, or declare JSON-embedded ones with `encrypted-columns`.
+
+### Changed
+- `settings/system/encryption/README.md` — "Limits": a value embedded in a JSON cell is re-encrypted when the plugin declares it; undeclared or disabled-plugin values are still counted and still hold a retiring key.
 
 ## 2026-12-21 01:55 — McHarbor 2026.12.03 — CLI: log queries, top-level tls, availability list, dangling secret references
 

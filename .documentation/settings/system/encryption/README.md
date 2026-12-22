@@ -248,9 +248,13 @@ back, so the run never writes into the restored data.
 
 - **Plugins.** Plugin values are found by discovery: McHarbor re-encrypts any text cell in a
   `plugin_*` table that starts with an old-format or non-active key marker. A value embedded
-  inside a larger JSON cell is not found. The panel counts the cells it could not convert,
-  and a retiring key is not retired while a known value still uses it. New plugin writes use
-  the active key without a plugin change.
+  inside a larger JSON cell is re-encrypted only when the plugin declares where it is, with an
+  [`encrypted-columns`](../../../development/contracts/capabilities.md#encrypted-columns)
+  capability naming the column and the JSON paths; the rest of the cell is kept as written.
+  An undeclared embedded value, or a declared one in a disabled plugin, is not converted. The
+  panel counts the cells it could not convert, and a retiring key is not retired while any
+  cell, declared or not, still names it. New plugin writes use the active key without a plugin
+  change. No bundled plugin stores a sealed value inside JSON today.
 - **A user value that itself starts with `enc:v1:`** is never re-sealed.
 - **Error details.** The redaction that strips ciphertext from error details recognises the
   old format only. New-format ciphertext is not secret, and a stricter redaction waits for
