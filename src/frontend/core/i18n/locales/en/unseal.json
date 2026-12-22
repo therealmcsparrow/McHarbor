@@ -123,7 +123,7 @@
     "failedAttempts": "Failed attempts",
     "envelope": "{{kind}}: created {{created}}, used to unseal: {{used}}",
     "never": "not yet",
-    "offDescription": "The seal is off. The master key comes from ENCRYPTION_KEY, ENCRYPTION_KEY_FILE or the data directory.",
+    "offDescription": "The seal is off. The master key comes from ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key or the data directory.",
     "sharesOf": "{{threshold}} of {{count}} key shares"
   },
   "state": {

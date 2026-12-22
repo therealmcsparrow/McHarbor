@@ -123,7 +123,7 @@
     "failedAttempts": "Mislukte pogingen",
     "envelope": "{{kind}}: gemaakt {{created}}, laatst gebruikt {{used}}",
     "never": "nooit",
-    "offDescription": "De verzegeling staat uit. De hoofdsleutel komt uit ENCRYPTION_KEY, ENCRYPTION_KEY_FILE of de datamap.",
+    "offDescription": "De verzegeling staat uit. De hoofdsleutel komt uit ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key of de datamap.",
     "sharesOf": "{{threshold}} van {{count}} sleuteldelen"
   },
   "state": {

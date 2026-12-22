@@ -123,7 +123,7 @@
     "failedAttempts": "Intentos fallidos",
     "envelope": "{{kind}}: creado {{created}}, último uso {{used}}",
     "never": "nunca",
-    "offDescription": "El sellado está desactivado. La clave maestra procede de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE o del directorio de datos.",
+    "offDescription": "El sellado está desactivado. La clave maestra procede de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key o del directorio de datos.",
     "sharesOf": "{{threshold}} de {{count}} fragmentos de clave"
   },
   "state": {

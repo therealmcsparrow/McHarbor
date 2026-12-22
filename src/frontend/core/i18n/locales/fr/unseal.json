@@ -123,7 +123,7 @@
     "failedAttempts": "Tentatives échouées",
     "envelope": "{{kind}} : créé {{created}}, dernière utilisation {{used}}",
     "never": "jamais",
-    "offDescription": "Le scellement est désactivé. La clé maîtresse provient de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou du répertoire de données.",
+    "offDescription": "Le scellement est désactivé. La clé maîtresse provient de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key ou du répertoire de données.",
     "sharesOf": "{{threshold}} fragments de clé sur {{count}}"
   },
   "state": {

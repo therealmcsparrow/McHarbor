@@ -65,9 +65,17 @@ func exerciseNodes(t *testing.T, database *sql.DB) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := database.Exec(`DELETE FROM seal_config`); err != nil { // left by an earlier run on a server
+		t.Fatal(err)
+	}
 	cfg := Config{State: ConfigEnabled, Mode: ModeShamir, SealID: NewID(), MasterCheck: "mc", ShareThreshold: 2, ShareCount: 2,
 		ShareVerifiers: []string{"a", "b"}, SealGeneration: 7, PeerHandover: PeerHandoverAutomatic, ResetWithoutPassphrase: ResetAllowed}
 	must(s.Tx(ctx, func(tx *sql.Tx) error { return s.SaveConfigTx(ctx, tx, &cfg) }))
+	outdated := cfg
+	must(s.Tx(ctx, func(tx *sql.Tx) error { return s.SaveConfigTx(ctx, tx, &cfg) }))
+	if err := s.Tx(ctx, func(tx *sql.Tx) error { return s.SaveConfigTx(ctx, tx, &outdated) }); !errors.Is(err, ErrSealChanged) {
+		t.Fatalf("writing an outdated seal record = %v, want ErrSealChanged", err)
+	}
 	a, err := NewNodeKey("a-"+NewID(), "secret")
 	must(err)
 	b, err := NewNodeKey("b-"+NewID(), "secret")

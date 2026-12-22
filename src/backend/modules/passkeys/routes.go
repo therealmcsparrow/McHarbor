@@ -11,8 +11,12 @@ import (
 
 // Mount registers the passkey routes.
 func Mount(app *router.AppDeps, h *Handler) {
+	// Not in the auth group: every page with a step-up field reads it, which would use up the login budget.
+	app.RegisterPublicRoutes(func(r *apispec.Router) {
+		r.Get("/auth/passkey/status", h.HandleStatus, apispec.Response(Status{}),
+			apispec.Exempt("pre-auth: the web address passkeys belong to, for the login page"))
+	})
 	app.RegisterAuthRoutes(func(r *apispec.Router) {
-		r.Get("/auth/passkey/status", h.HandleStatus, apispec.Response(Status{}))
 		r.Post("/auth/passkey/begin", h.HandleBeginLogin, apispec.Exempt("pre-auth: no session exists yet"))
 		r.Post("/auth/passkey/finish", h.HandleFinishLogin, apispec.Exempt("pre-auth: no session exists yet"), apispec.Request(credentialInput{}))
 	})

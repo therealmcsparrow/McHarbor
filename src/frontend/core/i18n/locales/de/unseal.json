@@ -123,7 +123,7 @@
     "failedAttempts": "Fehlgeschlagene Versuche",
     "envelope": "{{kind}}: erstellt {{created}}, zuletzt verwendet {{used}}",
     "never": "nie",
-    "offDescription": "Die Versiegelung ist aus. Der Hauptschlüssel kommt aus ENCRYPTION_KEY, ENCRYPTION_KEY_FILE oder dem Datenverzeichnis.",
+    "offDescription": "Die Versiegelung ist aus. Der Hauptschlüssel kommt aus ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key oder dem Datenverzeichnis.",
     "sharesOf": "{{threshold}} von {{count}} Schlüsselanteilen"
   },
   "state": {

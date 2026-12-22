@@ -123,7 +123,7 @@
     "failedAttempts": "Tentativas falhadas",
     "envelope": "{{kind}}: criado {{created}}, última utilização {{used}}",
     "never": "nunca",
-    "offDescription": "A selagem está desativada. A chave mestra vem de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE ou do diretório de dados.",
+    "offDescription": "A selagem está desativada. A chave mestra vem de ENCRYPTION_KEY, ENCRYPTION_KEY_FILE, /run/secrets/mcharbor_master_key ou do diretório de dados.",
     "sharesOf": "{{threshold}} de {{count}} partes da chave"
   },
   "state": {
