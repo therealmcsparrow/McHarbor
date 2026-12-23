@@ -80,7 +80,7 @@ describe('Plugin Store header switch', () => {
     await waitFor(() => expect(toggle).not.toHaveAttribute('aria-busy', 'true'));
     const info = screen.getByRole('button', { name: 'About plugin prereleases' });
     await user.hover(info);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(/test builds that are not final/);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('test builds that are not final');
     await user.click(info);
     expect(puts).not.toHaveBeenCalled();
     expect(toggle).toHaveAttribute('aria-checked', 'false');

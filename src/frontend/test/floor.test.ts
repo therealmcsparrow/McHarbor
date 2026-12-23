@@ -289,6 +289,7 @@ const FLOOR: Record<string, number> = {
   'modules/settings/components/AlertTemplateField.test.tsx': 4,
   'modules/settings/components/AlertConditionTuning.test.tsx': 3,
   'resources/layout/PageActionsSlot.test.tsx': 2,
+  'resources/components/TakeOverDialog.test.tsx': 1,
   'modules/incidents/components/PluginIncidents.test.tsx': 1,
   'modules/incidents/components/NarrationRefusalLink.test.tsx': 5,
   'modules/incidents/components/NarrationSettingsDialog.test.tsx': 2,

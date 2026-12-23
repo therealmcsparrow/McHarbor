@@ -44,7 +44,7 @@ describe('ImageCleanupScheduleDialog', () => {
     const runs = (await within(dialog).findByText('Runs')).nextElementSibling;
     expect(runs).toHaveTextContent('Every Sunday at 03:00');
     const next = within(dialog).getByText('Next run').nextElementSibling;
-    expect(next).not.toHaveTextContent(/^-$/);
+    expect(next?.textContent?.trim()).not.toBe('-');
     expect(next).toHaveTextContent('2026');
     expect(within(dialog).getByText(/removed 2 images, freed 2 MB/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /View/i })).toBeInTheDocument();

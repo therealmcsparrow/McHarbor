@@ -80,14 +80,16 @@ export function useAIAssistantChat({
 
   // Apply the seed prompt once on open. Subsequent opens start blank
   // because the parent clears `seedPrompt` after the first consume.
+  const seed = isOpen && seedPrompt?.trim() ? seedPrompt : null;
+  const [appliedSeed, setAppliedSeed] = useState<string | null>(null);
+  if (seed !== appliedSeed) {
+    setAppliedSeed(seed);
+    if (seed) setInput(seed);
+  }
   useEffect(() => {
-    if (!isOpen) return;
-    if (seedPrompt && seedPrompt.trim().length > 0) {
-      setInput(seedPrompt);
-      onSeedConsumed?.();
-    }
-    // oxlint-disable-next-line react/exhaustive-deps -- reacts to open and seedPrompt only; a new onSeedConsumed identity must not re-consume the seed
-  }, [isOpen, seedPrompt]);
+    if (seed) onSeedConsumed?.();
+    // oxlint-disable-next-line react/exhaustive-deps -- reacts to the seed only; a new onSeedConsumed identity must not re-consume it
+  }, [seed]);
 
   useEffect(() => {
     const el = scrollRef.current;

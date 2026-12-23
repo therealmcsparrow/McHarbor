@@ -119,6 +119,8 @@ export const lint: LintConfig = {
   rules: {
     'react/rules-of-hooks': 'error',
     'react/exhaustive-deps': 'error',
+    // `void value` marks a value read only to re-run a memo or effect, or a parameter kept for its signature.
+    'typescript/no-meaningless-void-operator': 'off',
     'react/no-danger': 'error',
     'react/no-array-index-key': 'error',
     'typescript/no-misused-promises': 'error',

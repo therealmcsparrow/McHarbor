@@ -129,7 +129,10 @@ function PluginTabMount({
   const ref = useRef<HTMLDivElement>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const latest = useRef(context);
-  latest.current = context;
+  // Declared before the mount effect, so mount and update always read the newest context.
+  useEffect(() => {
+    latest.current = context;
+  });
 
   useEffect(() => {
     const el = ref.current;
@@ -139,6 +142,7 @@ function PluginTabMount({
       cleanup = entry.mount(el, latest.current);
     } catch (err) {
       console.error(`plugin tab ${slug}:${tabKey} mount threw`, err);
+      // oxlint-disable-next-line react/set-state-in-effect -- the plugin's own code runs here, so its failure is only known inside the effect
       setFailure(err instanceof Error ? err : new Error(String(err)));
     }
     return () => {
@@ -159,6 +163,7 @@ function PluginTabMount({
       entry.update(el, latest.current);
     } catch (err) {
       console.error(`plugin tab ${slug}:${tabKey} update threw`, err);
+      // oxlint-disable-next-line react/set-state-in-effect -- the plugin's own code runs here, so its failure is only known inside the effect
       setFailure(err instanceof Error ? err : new Error(String(err)));
     }
   }, [entry, slug, tabKey, context.entityId]);

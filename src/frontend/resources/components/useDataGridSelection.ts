@@ -36,6 +36,7 @@ export function useDataGridSelection<T>({
     // the index and moves the selection onto different rows.
     const currentRowIds = new Set(data.map((row, index) => (getRowId ? getRowId(row) : String(index))));
 
+    // oxlint-disable-next-line react/set-state-in-effect -- callers may build data or getRowId inline, so adjusting state during render could loop; the updater returns prev when no row left
     setRowSelection((prev) => {
       let changed = false;
       const next: RowSelectionState = {};

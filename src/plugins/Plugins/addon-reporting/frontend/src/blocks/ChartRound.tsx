@@ -14,7 +14,8 @@ export function Donut({ chart, height }: { chart: Chart; height: number }) {
   const cy = height / 2;
   const inner = r * 0.62;
 
-  let angle = 0;
+  // Where each slice starts: the sweep of every slice before it.
+  const starts = pts.map((_, i) => pts.slice(0, i).reduce((sum, p) => sum + (360 * p.value) / total, 0));
   return (
     <g>
       {total <= 0 ? (
@@ -31,8 +32,7 @@ export function Donut({ chart, height }: { chart: Chart; height: number }) {
       ) : (
         keyed(pts, (point) => point.label).map(({ key: pointKey, item: p }, i) => {
           const sweep = (360 * p.value) / total;
-          const d = arcPath(cx, cy, r, inner, angle, sweep);
-          angle += sweep;
+          const d = arcPath(cx, cy, r, inner, starts[i] ?? 0, sweep);
           return <path key={pointKey} d={d} fill={seriesColor(i, p.status)} />;
         })
       )}

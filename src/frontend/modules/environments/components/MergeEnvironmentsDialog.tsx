@@ -42,12 +42,11 @@ export function MergeEnvironmentsDialog({
   const [sourceId, setSourceId] = useState(defaultSourceId ?? selectable[0]?.id ?? '');
   const [plan, setPlan] = useState<MergeResult | null>(null);
 
+  // A closed dialog forgets its plan, so the next opening never shows the previous one.
+  if (!isOpen && plan) setPlan(null);
+
   useEffect(() => {
-    if (!isOpen) {
-      setPlan(null);
-      return;
-    }
-    if (!sourceId) return;
+    if (!isOpen || !sourceId) return;
     merge.mutate({ targetId: target.id, sourceId, dryRun: true }, { onSuccess: (result) => setPlan(result) });
     // oxlint-disable-next-line react/exhaustive-deps -- merge is a mutation object; the dry run must fire only when the dialog, source or target changes
   }, [isOpen, sourceId, target.id]);
