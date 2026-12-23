@@ -5,7 +5,7 @@ password keeps working: a user picks either one on the login page.
 
 ## Turn it on
 
-**Settings → Security → Passkeys**: enter the web address people open McHarbor at, such as
+**Security → Authentication → Passkeys**: enter the web address people open McHarbor at, such as
 `https://harbor.example.com`. It needs `settings.manage`. Empty turns passkeys off, which is the default.
 
 - The address must be `https` with a host name. Browsers refuse passkeys on an IP address and, except for

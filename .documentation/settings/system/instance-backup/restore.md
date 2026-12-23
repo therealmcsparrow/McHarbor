@@ -102,7 +102,7 @@ the master key:
   opens. The restored values keep the old format and stay readable; **Start re-encryption** on
   the Encryption panel moves them to the ring.
 - **A different master key**: this instance's ring could never be opened again, so it is
-  removed, and the instance waits for the switch under Settings → System → Security like an
+  removed, and the instance waits for the switch under Security → Management → Encryption like an
   upgraded install.
 
 In a cluster, stop the other nodes before a full or migration restore: both replace the whole

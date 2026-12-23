@@ -17,7 +17,7 @@ schedule written before it silently means something else.
 | Every API call 401s | Cookies are being dropped | A proxy stripping them, or `Secure` cookies over plain HTTP. Set `FORCE_SECURE_COOKIES` to match reality |
 | The browser will not open the page at all | The certificate is signed by a root the browser does not know | Install the root (see [Installing the root CA](../../screens/security/install-root-ca.md)), or use the plain-HTTP listener, or upload a publicly-trusted certificate |
 | Schedules created on day one run at the wrong hour | The time zone was set after they were written | Set the time zone first; cron is read in it |
-| Password reset produces no email | No email channel is selected under Security → Password | Links are issued but never sent until one is picked |
+| Password reset produces no email | No email channel is selected under Security → Authentication | Links are issued but never sent until one is picked |
 | An agent environment stays "Waiting for agent…" | The install command was never run, or the one-time URL expired | The install URL is single-use and expires after 24 hours |
 
 ## The order that avoids most of this

@@ -3,9 +3,9 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Navigate, useSearchParams } from 'react-router';
 import { PageHeader } from '@resources/layout/PageHeader';
 import { PluginTabPanel } from '@core/plugins/PluginTabPanel';
-import { Slot } from '@core/module/Slot';
 import { isPluginTabId, parsePluginTabId, usePluginPageTabs, type PluginTabId } from '@core/plugins/usePluginPageTabs';
 import { Card } from '@resources/components/ui/Card';
 import { useTabCommands } from '@resources/hooks/useTabCommands';
@@ -18,7 +18,6 @@ import { GeneralTab } from '../components/GeneralTab';
 import { NotificationsTab } from '../components/NotificationsTab';
 import { AgentTab } from '../components/AgentTab';
 import { DatabaseSettingsPanel } from '../database/components/DatabaseSettingsPanel';
-import { EncryptionPanel } from '../encryption/components/EncryptionPanel';
 import { InstanceBackupPanel } from '../instance-backup/components/InstanceBackupPanel';
 import { ConfigSyncTab } from '../components/ConfigSyncTab';
 import { DemoModePanel } from '../demo/components/DemoModePanel';
@@ -42,7 +41,14 @@ import { ThemeTab } from '../components/ThemeTab';
 import { AIProvidersTab } from '../components/AIProvidersTab';
 import { LoggingTab } from '../components/LoggingTab';
 
+/** Forwards links to the old Security section, which lives on the Security page now. */
 export default function SettingsPage() {
+  const [params] = useSearchParams();
+  if (params.get('tab') === 'security') return <Navigate to="/security?tab=encryption" replace />;
+  return <SettingsSections />;
+}
+
+function SettingsSections() {
   const { t } = useTranslation('settings');
   const [urlTab, setUrlTab] = useTabFromUrl<SettingsTabId | PluginTabId>(settingsTabIDs, 'general', {
     // `?tab=updates` predates the Updates group; it lands on McHarbor,
@@ -157,12 +163,6 @@ export default function SettingsPage() {
         {showBuiltIn && activeTab === 'database' && <DatabaseSettingsPanel />}
         {showBuiltIn && activeTab === 'instance-backup' && <InstanceBackupPanel />}
         {showBuiltIn && activeTab === 'config-sync' && <ConfigSyncTab />}
-        {showBuiltIn && activeTab === 'security' && (
-          <>
-            <EncryptionPanel />
-            <Slot name="settings.security" />
-          </>
-        )}
         {showBuiltIn && activeTab === 'demo' && <DemoModePanel />}
         {showBuiltIn && activeTab === 'agent' && <AgentTab />}
         {showBuiltIn && activeTab === 'license' && <LicenseTab />}

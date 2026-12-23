@@ -2,7 +2,7 @@
 
 `/security` · `/security/users/:id` · `/security/groups/:id` · `/security/api-keys/:id` · `/security/scans` · `/security/leaks` · `/security/policies`
 
-Eighteen sections in seven groups, covering how McHarbor is served, who can get in and as what,
+Twenty-two sections in seven groups, covering how McHarbor is served, who can get in and as what,
 where identities come from, what gets scanned, how strong secrets have to be, and what
 credentials the application itself holds.
 
@@ -22,7 +22,8 @@ credentials the application itself holds.
 | `scans.view` / `scans.manage` | Image scanning |
 | `secrets.view` / `.manage` / `.reveal` / `.delete` / `.apply` | The credential vault |
 | `leakscan.view` / `leakscan.manage` | The leak scan: findings, runs, sources and schedule |
-| `settings.manage` | HTTPS, and the password and session policy |
+| `settings.manage` | HTTPS, the password and session policy, and the web address for passkeys |
+| `settings.view` / `encryption.rotate` / `seal.manage` | Encryption: seeing the key ring and the vault seal, rotating keys, changing the seal |
 
 Everywhere except navigation, a control you lack the key for renders **disabled with a
 tooltip naming it**, rather than disappearing. Navigation is the exception: a sidebar
@@ -33,19 +34,20 @@ entry you cannot use is hidden, because a dead-end page is not informative.
 - HTTPS: the certificate McHarbor is serving with and its fingerprint, the local root CA
   and its download, or "No certificate uploaded."
 - Users, groups, roles, policies, SCIM and API keys.
-- Identity providers, image scanners, and the password and session policy.
+- The encryption keys and the vault seal.
+- Identity providers, image scanners, and how people sign in: passwords, passkeys, two-factor and sessions.
 
 ## The sections
 
 | Group | Sections |
 |---|---|
 | **HTTPS** | `https` |
-| **Management** | `users`, `groups`, `roles`, `policies`, `scim`, `api-keys`, `elevations`, `access` |
+| **Management** | `users`, `groups`, `roles`, `policies`, `scim`, `api-keys`, `elevations`, `access`, `encryption` |
 | **Governance** | `approvals`, `approval-rules`, `simulator`, `lifecycle`, `break-glass` |
 | **Identity** | `identity` |
 | **Scanning** | `scanning` |
-| **Password** | `password` |
-| **Secrets** | `secrets` |
+| **Authentication** | `password` |
+| **Secrets** | `secrets`, `secret-sources`, `secret-settings` |
 
 `https`, `scanning` and `password` have no dedicated permission key today; they are
 covered by `settings.manage` on the backend.
@@ -68,7 +70,7 @@ their 24-hour limit.
 
 ## Password reset needs an email channel
 
-Until an email channel is picked under **Password → Email delivery**, "reset links are
+Until an email channel is picked under **Authentication → Email delivery**, "reset links are
 issued but never sent". The body must contain the link placeholder, and the form refuses to
 save without it.
 

@@ -34,7 +34,7 @@ type Action =
 
 type Secret = { value: string; title: string; description: string };
 
-/** Settings → Security panel of the vault seal: state, credentials, warnings and every change. */
+/** Security → Management → Encryption panel of the vault seal: state, credentials, warnings and every change. */
 export function SealPanel() {
   const { t } = useTranslation('unseal');
   const { data: config, isPending, isError, error, refetch, isFetching } = useSealConfig();

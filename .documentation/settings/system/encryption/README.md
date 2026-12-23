@@ -1,6 +1,6 @@
 # Encryption
 
-**Settings → System → Security** · `?tab=security`
+**Security → Management → Encryption** · `/security?tab=encryption`
 
 How McHarbor seals the secrets it stores, how to rotate the keys, and how to change the
 master key.
@@ -51,7 +51,7 @@ What happens at the first start of this release depends on the install.
 | Install | What McHarbor does |
 |---|---|
 | **Fresh install** (no users, environments or secrets yet) | Creates the key ring at first start. Nothing to decide. |
-| **Existing install** | Keeps running in the old format. Nothing is written in the new one until an admin switches. Settings → System → Security shows **Switch to the new key format**. Rotation and re-encryption stay unavailable until then. |
+| **Existing install** | Keeps running in the old format. Nothing is written in the new one until an admin switches. Security → Management → Encryption shows **Switch to the new key format**. Rotation and re-encryption stay unavailable until then. |
 
 An existing install offers two choices. Both need `encryption.rotate`.
 

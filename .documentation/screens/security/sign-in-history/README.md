@@ -53,7 +53,7 @@ user can hide it where the policy allows. It needs `in_app_notifications.view`, 
 
 ## Retention
 
-**Security → Password → Sign-in history → Keep sign-in history (days)** sets
+**Security → Authentication → Sign-in history → Keep sign-in history (days)** sets
 `security.signin_history_days`: between 7 and 365 days, 90 when unset. The elected node deletes
 older attempts in batches of 500 within minutes of gaining that role, then once a day. A value outside the bounds is refused with
 "Sign-in history must be kept between 7 and 365 days"; a stored value outside them is clamped.

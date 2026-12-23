@@ -17,6 +17,6 @@ export default defineModule({
   routes: [{ mount: 'auth', path: '/unseal', page: UnsealPage, handle: { scroll: 'data' } }],
   slots: {
     'app.banner': [{ id: 'seal', order: 5, component: SealBanner }],
-    'settings.security': [{ id: 'seal', order: 10, component: SealPanel, permission: PERM.SETTINGS_VIEW }],
+    'security.encryption': [{ id: 'seal', order: 10, component: SealPanel, permission: PERM.SETTINGS_VIEW }],
   },
 });

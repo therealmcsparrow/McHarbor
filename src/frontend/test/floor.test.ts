@@ -515,6 +515,8 @@ const FLOOR: Record<string, number> = {
   'modules/security/components/ScanDigestDialog.test.tsx': 4,
   'modules/security/components/DeleteScanDigestDialog.test.tsx': 5,
   'modules/security/pages/ScanDigestsPage.test.tsx': 3,
+  'modules/security/pages/SecurityPage.test.tsx': 2,
+  'modules/settings/pages/SettingsPage.test.tsx': 1,
   'modules/containers/components/tabs/VulnerabilityList.test.tsx': 2,
   'modules/containers/components/tabs/ScanRow.test.tsx': 3,
   '../plugins/Plugins/storage-azure-blob/frontend/src/ConfigForm.test.tsx': 4,

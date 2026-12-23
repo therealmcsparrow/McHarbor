@@ -12,7 +12,7 @@ import (
 )
 
 // Mount registers the encryption routes. Reading the status takes settings.view, the key that
-// gates Settings -> Security; every change to the ring takes the global encryption.rotate.
+// gates Security -> Management -> Encryption; every change to the ring takes the global encryption.rotate.
 func Mount(app *router.AppDeps, h *Handler) {
 	view := rbac.RequireGlobalPermission(app.RBACService, rbac.PermSettingsView)
 	rotate := rbac.RequireGlobalPermission(app.RBACService, PermEncryptionRotate)

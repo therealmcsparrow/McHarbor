@@ -27,8 +27,7 @@
     "contact": "Neem contact op",
     "updates-host": "Host-OS",
     "host-services": "Services",
-    "config-sync": "Configuratie als code",
-    "security": "Beveiliging"
+    "config-sync": "Configuratie als code"
   },
   "groups": {
     "general": "Algemeen",
@@ -1431,8 +1430,7 @@
     "contact": "Hoe je de makers van McHarbor bereikt.",
     "updates-host": "Pakketupdates voor het besturingssysteem waarop de Docker-host draait.",
     "host-services": "systemd-services van de machine waarop McHarbor zelf is geïnstalleerd.",
-    "config-sync": "Exporteer instellingen als YAML-bestanden en importeer ze terug via een gecontroleerd plan.",
-    "security": "Hoofdsleutel, datasleutels en opnieuw versleutelen van de geheimen die McHarbor bewaart."
+    "config-sync": "Exporteer instellingen als YAML-bestanden en importeer ze terug via een gecontroleerd plan."
   },
   "theme": {
     "oklch": {

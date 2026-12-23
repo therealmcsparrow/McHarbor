@@ -5,7 +5,7 @@ Show whether this node is sealed and how many shares were entered
 ### Synopsis
 
 status needs no API key. Turning the seal on or off, new shares, a rekey and auto-unseal keys are in the web
-interface under Settings, Security: they need a fresh password or one-time code, which an API key cannot give.
+interface under Security, Management, Encryption: they need a fresh password or one-time code, which an API key cannot give.
 
 ```
 mcharbor seal status [flags]
