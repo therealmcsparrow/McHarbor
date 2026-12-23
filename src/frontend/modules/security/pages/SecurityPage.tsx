@@ -1,13 +1,15 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@resources/layout/PageHeader';
 import { PageActionsSlotProvider } from '@resources/layout/PageActionsSlot';
+import { Slot } from '@core/module/Slot';
 import { PluginTabPanel } from '@core/plugins/PluginTabPanel';
 import { isPluginTabId, parsePluginTabId, usePluginPageTabs, type PluginTabId } from '@core/plugins/usePluginPageTabs';
 import { Card } from '@resources/components/ui/Card';
+import { CardSkeleton } from '@resources/components/ui/Skeleton';
 import { useTabCommands } from '@resources/hooks/useTabCommands';
 import { useTabFromUrl } from '@resources/hooks/useTabFromUrl';
 import {
@@ -155,6 +157,11 @@ export default function SecurityPage() {
           {showBuiltIn && activeTab === 'api-keys' && <APIKeysTab />}
           {showBuiltIn && activeTab === 'elevations' && <ElevationsTab />}
           {showBuiltIn && activeTab === 'access' && <EffectiveAccessTab />}
+          {showBuiltIn && activeTab === 'encryption' && (
+            <Suspense fallback={<CardSkeleton lines={5} />}>
+              <Slot name="security.encryption" />
+            </Suspense>
+          )}
           {showBuiltIn && activeTab === 'approvals' && <ApprovalsTab />}
           {showBuiltIn && activeTab === 'approval-rules' && (
             <div className="space-y-6">
@@ -168,6 +175,7 @@ export default function SecurityPage() {
           {showBuiltIn && activeTab === 'identity' && <IdentityTab />}
           {showBuiltIn && activeTab === 'scanning' && <ScannersTab />}
           {showBuiltIn && activeTab === 'password' && <PasswordSettingsSection />}
+          {showBuiltIn && activeTab === 'password' && <Slot name="security.password" />}
           {showBuiltIn && activeTab === 'secrets' && <SecretsTab />}
           {showBuiltIn && activeTab === 'secret-sources' && <SecretSourcesTab />}
           {showBuiltIn && activeTab === 'secret-settings' && <SecretSettingsTab />}

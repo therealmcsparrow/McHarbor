@@ -1,6 +1,6 @@
 # Encryption
 
-**Settings → System → Security** · `?tab=security`
+**Security → Management → Encryption** · `/security?tab=encryption`
 
 How McHarbor seals the secrets it stores, how to rotate the keys, and how to change the
 master key.
@@ -40,8 +40,9 @@ To keep the master key off the disk altogether, see [Vault seal](../vault-seal/R
 | `settings.view` | Read the encryption status (`GET /api/encryption/status`) |
 | `encryption.rotate` | Rotate the data key, start a re-encryption, switch to the key ring |
 
-`encryption.rotate` is global scope. Administrators hold it through the wildcard grant. No
-role preset includes it, so grant it to a custom role where you want it. A control you lack
+`encryption.rotate` is global scope. Administrators hold it through the wildcard grant, and the
+built-in role **Security** holds it together with `settings.view`. No role preset includes it, so
+grant it to a custom role where you want it. A control you lack
 the key for renders disabled with a tooltip naming it.
 
 ## Upgrading to the key ring
@@ -51,7 +52,7 @@ What happens at the first start of this release depends on the install.
 | Install | What McHarbor does |
 |---|---|
 | **Fresh install** (no users, environments or secrets yet) | Creates the key ring at first start. Nothing to decide. |
-| **Existing install** | Keeps running in the old format. Nothing is written in the new one until an admin switches. Settings → System → Security shows **Switch to the new key format**. Rotation and re-encryption stay unavailable until then. |
+| **Existing install** | Keeps running in the old format. Nothing is written in the new one until an admin switches. Security → Management → Encryption shows **Switch to the new key format**. Rotation and re-encryption stay unavailable until then. |
 
 An existing install offers two choices. Both need `encryption.rotate`.
 
@@ -93,9 +94,11 @@ out and every URL query string replaced by `?[REDACTED]` (a presigned URL signs 
 for scheduled backups alike; the host, path and status stay readable. A backup that stayed local, or whose copies failed, should be copied off the host
 by hand before you rely on it for a downgrade.
 
-The switch runs as a job on the node you used. If you restart McHarbor in the middle, the
-job's state is lost, but the ring either exists or it does not, so you can run the switch
-again.
+The switch runs as a job on the node you used, and its progress is stored, so every node shows it
+and it survives a restart. The result stays on the page for a week. If McHarbor stops in the
+middle, the page says **The switch was cut off** about two minutes later, with what that means: nothing
+was switched and you start again, or the key ring is active and you copy the backup off the
+host yourself. `mcharbor encryption status` shows it as `interrupted`.
 
 In a cluster any node can do the switch. If two nodes race, one ring wins, and the other node
 reports **Another node created the key ring first**. When the backup was written while the

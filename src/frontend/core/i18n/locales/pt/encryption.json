@@ -151,6 +151,12 @@
       "failed": "A cópia para {{name}} falhou",
       "errorTitle": "Por que a cópia para {{name}} falhou"
     },
+    "interrupted": {
+      "title": "A mudança foi interrompida",
+      "notSwitched": "O McHarbor parou durante a mudança. Nada foi alterado: inicie-a de novo.",
+      "switched": "O McHarbor parou antes de indicar o resultado. O anel de chaves está ativo. Verifique em Configurações, Backup da instância, se o backup está lá.",
+      "copying": "O anel de chaves está ativo, mas o McHarbor parou enquanto copiava o backup {{id}}. Copie-o para fora deste host."
+    },
     "failed": "A mudança falhou. Nada foi mudado.",
     "failure": {
       "generic": "Não foi possível concluir a mudança.",

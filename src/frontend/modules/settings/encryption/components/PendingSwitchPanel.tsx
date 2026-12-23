@@ -42,7 +42,7 @@ export function PendingSwitchPanel({ enc }: { enc: EncryptionStatus }) {
           </div>
         </>
       )}
-      {job && <SwitchJobCard job={job} />}
+      {job && <SwitchJobCard job={job} pendingSwitch={enc.pendingSwitch} />}
       <SwitchBackupDialog open={dialog === 'backup'} onOpenChange={(next) => setDialog(next ? 'backup' : null)} />
       <SwitchWithoutBackupDialog
         open={dialog === 'noBackup'}

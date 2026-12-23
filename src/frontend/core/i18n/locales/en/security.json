@@ -11,7 +11,8 @@
     "scim": "SCIM",
     "apiKeys": "API Keys",
     "elevations": "Elevations",
-    "access": "Effective access"
+    "access": "Effective access",
+    "encryption": "Encryption"
   },
   "columns": {
     "id": "ID",
@@ -625,7 +626,7 @@
     "management": "Management",
     "identity": "Identity",
     "scanning": "Scanning",
-    "password": "Password",
+    "password": "Authentication",
     "secrets": "Secrets",
     "governance": "Governance"
   },
@@ -1208,9 +1209,10 @@
     "secretSources": "Read secrets from Vault, OpenBao, Infisical, Bitwarden, 1Password or Keeper and reference them as ${secret:ext://source/path#field}.",
     "secretSettings": "Installation-wide vault settings, such as whether administrators may reveal without a second person.",
     "scim":"SCIM 2.0 endpoints for identity provider provisioning and sync history",
-    "password": "Password policy rules and reset link lifetime",
+    "password": "Passwords, passkeys, two-factor sign-in, reset links and automatic sign-out",
     "secrets": "Store a credential once, reference it as ${secret:NAME}, and let McHarbor substitute it at deploy time.",
-    "access": "See what any user can do, by environment and stack, and where each permission comes from. Export the permission catalog for a security review."
+    "access": "See what any user can do, by environment and stack, and where each permission comes from. Export the permission catalog for a security review.",
+    "encryption": "Master key, data keys and re-encryption for the secrets McHarbor stores."
   },
   "elevations": {
     "requestTitle": "Request elevated access",

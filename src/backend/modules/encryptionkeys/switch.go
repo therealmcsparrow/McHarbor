@@ -208,6 +208,8 @@ func (s *Switcher) StartSwitch(ctx context.Context, actorUserID string, in Switc
 	go func() {
 		defer s.wg.Done()
 		defer cancel()
+		s.persist(jobCtx)
+		stopBeat := s.beat(jobCtx, job.ID)
 		backup, err := s.SwitchToKeyRing(jobCtx, actorUserID, in.WithBackup, in.Passphrase)
 		if err != nil && !errors.Is(err, ErrAlreadySwitched) {
 			// Audited before the job reads as finished, so the status page never shows a failure
@@ -217,9 +219,12 @@ func (s *Switcher) StartSwitch(ctx context.Context, actorUserID string, in Switc
 			// The ring exists (here or on the node that won); Switcher.mu is released, so a slow upload
 			// holds up neither the ring nor another caller.
 			s.markCopying(job.ID, backup.ExportID)
+			s.persist(jobCtx)
 			backup = s.CopyBackupOffsite(jobCtx, actorUserID, backup)
 		}
+		stopBeat()
 		s.finish(job.ID, backup, err)
+		s.persist(jobCtx)
 	}()
 	snapshot := *job
 	return &snapshot, nil

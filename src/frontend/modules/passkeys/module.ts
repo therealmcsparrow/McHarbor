@@ -14,6 +14,6 @@ export default defineModule({
   slots: {
     'profile.security': [{ id: 'passkeys', order: 10, component: MyPasskeysSection }],
     'user.account': [{ id: 'passkeys', order: 10, component: UserPasskeysCard, permission: PERM.USERS_VIEW }],
-    'settings.security': [{ id: 'passkeys', order: 20, component: PasskeyAddressCard, permission: PERM.SETTINGS_VIEW }],
+    'security.password': [{ id: 'passkeys', order: 20, component: PasskeyAddressCard, permission: PERM.SETTINGS_VIEW }],
   },
 });

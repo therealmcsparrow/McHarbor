@@ -151,6 +151,12 @@
       "failed": "Kopieren nach {{name}} fehlgeschlagen",
       "errorTitle": "Warum das Kopieren nach {{name}} fehlschlug"
     },
+    "interrupted": {
+      "title": "Die Umstellung wurde unterbrochen",
+      "notSwitched": "McHarbor wurde während der Umstellung beendet. Es wurde nichts umgestellt: Starten Sie sie erneut.",
+      "switched": "McHarbor wurde beendet, bevor das Ergebnis feststand. Der Schlüsselring ist aktiv. Prüfen Sie unter Einstellungen, Instanz-Backup, ob das Backup vorhanden ist.",
+      "copying": "Der Schlüsselring ist aktiv, aber McHarbor wurde beim Kopieren des Backups {{id}} beendet. Kopieren Sie es selbst auf einen anderen Host."
+    },
     "failed": "Der Wechsel ist fehlgeschlagen. Es wurde nichts umgestellt.",
     "failure": {
       "generic": "Der Wechsel konnte nicht abgeschlossen werden.",

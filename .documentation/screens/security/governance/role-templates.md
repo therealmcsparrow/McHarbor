@@ -19,6 +19,9 @@ Every template includes `account.self.manage`, `dashboard.view`, `widgets.view` 
 | **Security Admin** | Run identity and access | users, groups, roles, `permissions.assign`, `rbac.policies.manage`, identity providers, SCIM, sessions, API keys, `approvals.view/manage/decide`, scanning, audit | workload control |
 | **Platform Admin** | Run the platform and its workloads | every catalog key except the governance set | `users.manage`, `account.manage`, `account.password.reset`, `groups.manage`, `roles.manage`, `permissions.assign`, `rbac.policies.manage`, `scim.manage`, `identity_providers.manage`, `sessions.manage`, `approvals.manage`, `approvals.decide`, `secrets.reveal`, `audit.export`, `instance_backup.restore_audit`, `license.manage` |
 
+A template is a starting point for a role of your own. The built-in role **Security** is something else: it holds only
+`settings.view` and `encryption.rotate`, for someone who looks after the encryption keys and nothing more.
+
 Platform Admin and Security Admin are meant to be held by different people: one runs the
 install, the other decides who may, and approves the other's destructive actions.
 

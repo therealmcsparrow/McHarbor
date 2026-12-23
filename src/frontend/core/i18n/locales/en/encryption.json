@@ -151,6 +151,12 @@
       "failed": "Copy to {{name}} failed",
       "errorTitle": "Why the copy to {{name}} failed"
     },
+    "interrupted": {
+      "title": "The switch was cut off",
+      "notSwitched": "McHarbor stopped during the switch. Nothing was switched: start it again.",
+      "switched": "McHarbor stopped before it reported the result. The key ring is active. Check under Settings, Instance backup, whether the backup is there.",
+      "copying": "The key ring is active, but McHarbor stopped while it copied the backup {{id}}. Copy it off this host yourself."
+    },
     "failed": "The switch failed. Nothing was switched.",
     "failure": {
       "generic": "The switch could not be completed.",

@@ -10,6 +10,21 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 18:00 — McHarbor 2026.12.03 — The encryption switch after a restart
+
+### Changed
+- `settings/system/encryption/README.md` — the status page keeps the switch's result for a week and says when a restart cut it off.
+
+## 2026-12-23 17:00 — McHarbor 2026.12.03 — Security role
+
+### Changed
+- `settings/system/encryption/README.md`, `screens/security/governance/role-templates.md` — the new built-in role Security may rotate the encryption keys, and old keys are kept for good.
+
+## 2026-12-23 13:00 — McHarbor 2026.12.03 — Encryption and passkeys on the Security page
+
+### Changed
+- `screens/security/README.md`, `settings/system/README.md`, `settings/system/encryption/README.md`, `settings/system/vault-seal/README.md`, `screens/security/passkeys/README.md` and the pages that link there — Settings → Security is now Security → Management → Encryption, passkeys are under Security → Authentication, and Authentication is the new name of the Password tab.
+
 ## 2026-12-23 11:30 — McHarbor 2026.12.03 — Features marked as beta
 
 ### Changed

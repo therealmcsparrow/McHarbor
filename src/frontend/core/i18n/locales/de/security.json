@@ -11,7 +11,8 @@
     "scim": "SCIM",
     "apiKeys": "API-Schlüssel",
     "elevations": "Rechteerhöhungen",
-    "access": "Effektiver Zugriff"
+    "access": "Effektiver Zugriff",
+    "encryption": "Verschlüsselung"
   },
   "columns": {
     "id": "ID",
@@ -625,7 +626,7 @@
     "management": "Verwaltung",
     "identity": "Identität",
     "scanning": "Scannen",
-    "password": "Passwort",
+    "password": "Authentifizierung",
     "secrets": "Secrets",
     "governance": "Governance"
   },
@@ -1208,9 +1209,10 @@
     "secretSources": "Geheimnisse aus Vault, OpenBao, Infisical, Bitwarden, 1Password oder Keeper lesen und als ${secret:ext://quelle/pfad#feld} referenzieren.",
     "secretSettings": "Tresoreinstellungen für die ganze Installation, etwa ob Administratoren ohne zweite Person anzeigen dürfen.",
     "scim":"SCIM-2.0-Endpunkte für die Bereitstellung durch Identitätsanbieter und Synchronisierungsverlauf",
-    "password": "Passwortrichtlinien und Gültigkeitsdauer von Zurücksetzungslinks",
+    "password": "Passwörter, Passkeys, Zwei-Faktor-Anmeldung, Zurücksetzungslinks und automatische Abmeldung",
     "secrets": "Zugangsdaten einmal speichern, als ${secret:NAME} referenzieren und von McHarbor beim Deployment einsetzen lassen.",
-    "access": "Sehen Sie, was jeder Benutzer tun kann, nach Umgebung und Stack, und woher jede Berechtigung stammt. Exportieren Sie den Berechtigungskatalog für eine Sicherheitsprüfung."
+    "access": "Sehen Sie, was jeder Benutzer tun kann, nach Umgebung und Stack, und woher jede Berechtigung stammt. Exportieren Sie den Berechtigungskatalog für eine Sicherheitsprüfung.",
+    "encryption": "Hauptschlüssel, Datenschlüssel und Neuverschlüsselung der von McHarbor gespeicherten Geheimnisse."
   },
   "elevations": {
     "requestTitle": "Erhöhten Zugriff anfordern",

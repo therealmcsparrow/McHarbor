@@ -36,8 +36,10 @@ export interface SlotMap {
   'profile.security': Record<string, never>;
   /** Cards on a user's Account tab, for an administrator. */
   'user.account': { userId: string };
-  /** Panels on Settings → Security, under the encryption keys panel. */
-  'settings.security': Record<string, never>;
+  /** Panels on Security → Management → Encryption: the key ring and the vault seal. */
+  'security.encryption': Record<string, never>;
+  /** Cards on Security → Authentication, under the password rules. */
+  'security.password': Record<string, never>;
 }
 
 /** What a slot's contribution must say about itself beyond its component; the dashboard's catalogue reads it. */

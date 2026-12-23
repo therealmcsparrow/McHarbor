@@ -11,7 +11,8 @@
     "scim": "SCIM",
     "apiKeys": "Teclas API",
     "elevations": "Elevaciones",
-    "access": "Acceso efectivo"
+    "access": "Acceso efectivo",
+    "encryption": "Cifrado"
   },
   "columns": {
     "id": "ID",
@@ -625,7 +626,7 @@
     "management": "Gestión",
     "identity": "Identidad",
     "scanning": "Exploración",
-    "password": "Contraseña",
+    "password": "Autenticación",
     "secrets": "Secretos",
     "governance": "Gobernanza"
   },
@@ -1208,9 +1209,10 @@
     "secretSources": "Lea secretos de Vault, OpenBao, Infisical, Bitwarden, 1Password o Keeper y refiérase a ellos como ${secret:ext://fuente/ruta#campo}.",
     "secretSettings": "Ajustes del almacén para toda la instalación, como si los administradores pueden revelar sin una segunda persona.",
     "scim":"Endpoints SCIM 2.0 para el aprovisionamiento del proveedor de identidad e historial de sincronización",
-    "password": "Reglas de la política de contraseñas y duración de los enlaces de restablecimiento",
+    "password": "Contraseñas, passkeys, verificación en dos pasos, enlaces de restablecimiento y cierre de sesión automático",
     "secrets": "Guarde una credencial una vez, refiérase a ella como ${secret:NAME} y deje que McHarbor la sustituya al desplegar.",
-    "access": "Vea qué puede hacer cualquier usuario, por entorno y stack, y de dónde procede cada permiso. Exporte el catálogo de permisos para una revisión de seguridad."
+    "access": "Vea qué puede hacer cualquier usuario, por entorno y stack, y de dónde procede cada permiso. Exporte el catálogo de permisos para una revisión de seguridad.",
+    "encryption": "Clave maestra, claves de datos y recifrado de los secretos que guarda McHarbor."
   },
   "elevations": {
     "requestTitle": "Solicitar acceso elevado",

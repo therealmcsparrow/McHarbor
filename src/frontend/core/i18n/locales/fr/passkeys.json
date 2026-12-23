@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Connectez-vous avec votre empreinte, votre visage, un code PIN ou une clé de sécurité au lieu de votre mot de passe. Votre mot de passe continue de fonctionner.",
     "empty": "Vous n'avez pas encore de passkey.",
-    "unavailable": "Les passkeys ne fonctionnent pas à cette adresse. Elles exigent https et l'adresse web définie par un administrateur dans Paramètres → Sécurité."
+    "unavailable": "Les passkeys ne fonctionnent pas à cette adresse. Elles exigent https et l'adresse web définie par un administrateur dans Sécurité → Authentification."
   },
   "add": {
     "action": "Ajouter une passkey",

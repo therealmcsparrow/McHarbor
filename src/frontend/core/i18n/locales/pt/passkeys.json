@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Inicie sessão com a impressão digital, o rosto, um PIN ou uma chave de segurança em vez da palavra-passe. A palavra-passe continua a funcionar.",
     "empty": "Ainda não tem passkeys.",
-    "unavailable": "As passkeys não funcionam neste endereço. Precisam de https e do endereço web que um administrador definiu em Definições → Segurança."
+    "unavailable": "As passkeys não funcionam neste endereço. Precisam de https e do endereço web que um administrador definiu em Segurança → Autenticação."
   },
   "add": {
     "action": "Adicionar passkey",

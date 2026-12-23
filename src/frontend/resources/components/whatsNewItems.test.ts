@@ -12,7 +12,7 @@ describe('getReleaseItems', () => {
     expect(getReleaseItems('2026.12.03-rc.4')).toEqual(getReleaseItems('2026.12.03'));
   });
 
-  it('gives 2026.12.03 its own eight highlights and keeps them out of 2026.12.02', () => {
+  it('gives 2026.12.03 its own highlights and keeps them out of 2026.12.02', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([
       'whatsNew.2026_12_03.vaultSeal.title',
@@ -26,12 +26,13 @@ describe('getReleaseItems', () => {
       'whatsNew.2026_12_03.signedRequests.title',
       'whatsNew.2026_12_03.sealedMounts.title',
       'whatsNew.2026_12_03.workloadIdentity.title',
+      'whatsNew.2026_12_03.pluginCommands.title',
     ]);
     const previous = getReleaseItems('2026.12.02').map((item) => item.titleKey);
     expect(previous.length).toBeGreaterThan(0);
     expect(
       previous.some((key) =>
-        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy|signedRequests|sealedMounts|workloadIdentity/.test(
+        /alertsAcknowledge|principalApiKeys|approveOnBehalf|secretPolicy|leakScan|statusSources|templateDeploy|signedRequests|sealedMounts|workloadIdentity|pluginCommands/.test(
           key,
         ),
       ),

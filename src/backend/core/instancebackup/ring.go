@@ -30,7 +30,7 @@ var sealTables = map[string]bool{"seal_config": true, "seal_envelopes": true}
 // together with the export's master key; when the export has none (a pre-release backup) the
 // target's are cleared, since they are wrapped with a master key the restore replaces.
 var ringTables = map[string]bool{
-	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true,
+	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "encryption_switch_jobs": true,
 }
 
 // selectiveExcluded are never copied by a selective restore: the ring tables, which only open
@@ -38,7 +38,7 @@ var ringTables = map[string]bool{
 // key, so replacing them would lose it; and cluster_state, whose key-check digest is keyed by the ring's
 // HMAC key and would stop the target from starting.
 var selectiveExcluded = map[string]bool{
-	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "cluster_state": true,
+	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "encryption_switch_jobs": true, "cluster_state": true,
 	"seal_config": true, "seal_envelopes": true,
 }
 

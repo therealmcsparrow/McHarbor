@@ -110,7 +110,7 @@ Do this on every node of a cluster, with the same files.
    McHarbor starts and the log still shows the deprecation warning for the variable.
 4. Remove `ENCRYPTION_KEY`, `MCHARBOR_SECRET` and `MCHARBOR_DB_DSN` from the service's
    `environment:` and from any `.env` file, and restart again. The warnings are gone.
-   The Encryption panel under **Settings → System → Security** now shows the master key source as a key file.
+   The Encryption panel under **Security → Management → Encryption** now shows the master key source as a key file.
 5. Keep a copy of `secrets/mcharbor_master_key` wherever you keep other production secrets. A
    data volume restored without it is a database of values nothing can read.
 

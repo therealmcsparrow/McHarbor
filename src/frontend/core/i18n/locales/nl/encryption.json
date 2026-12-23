@@ -151,6 +151,12 @@
       "failed": "Kopiëren naar {{name}} mislukt",
       "errorTitle": "Waarom kopiëren naar {{name}} mislukte"
     },
+    "interrupted": {
+      "title": "Het overschakelen is afgebroken",
+      "notSwitched": "McHarbor stopte tijdens het overschakelen. Er is niets overgeschakeld: start het opnieuw.",
+      "switched": "McHarbor stopte voordat het resultaat bekend was. De sleutelring is actief. Controleer onder Instellingen, Instantieback-up of de back-up er staat.",
+      "copying": "De sleutelring is actief, maar McHarbor stopte tijdens het kopiëren van back-up {{id}}. Kopieer die zelf naar een andere plek."
+    },
     "failed": "Het overschakelen is mislukt. Er is niets omgeschakeld.",
     "failure": {
       "generic": "Het overschakelen kon niet worden voltooid.",

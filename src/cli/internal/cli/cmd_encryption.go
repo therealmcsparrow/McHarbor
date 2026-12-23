@@ -75,7 +75,7 @@ func sumCounts(v any) string {
 }
 
 // addEncryptionCommands registers `encryption status|rotate|reencrypt|switch`, the key-ring
-// operations of Settings -> Security.
+// operations of Security -> Management -> Encryption.
 func addEncryptionCommands(root *cobra.Command, g *globals) {
 	ex := &cobra.Command{Use: "encryption", Short: "Encryption key ring: status, rotation, re-encryption, switch"}
 	root.AddCommand(ex)

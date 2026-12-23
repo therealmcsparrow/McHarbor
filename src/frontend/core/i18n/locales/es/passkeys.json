@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Inicie sesión con su huella, rostro, PIN o una llave de seguridad en lugar de la contraseña. Su contraseña sigue funcionando.",
     "empty": "Aún no tiene passkeys.",
-    "unavailable": "Las passkeys no funcionan en esta dirección. Necesitan https y la dirección web que un administrador configuró en Ajustes → Seguridad."
+    "unavailable": "Las passkeys no funcionan en esta dirección. Necesitan https y la dirección web que un administrador configuró en Seguridad → Autenticación."
   },
   "add": {
     "action": "Añadir passkey",
