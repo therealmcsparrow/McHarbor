@@ -121,7 +121,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     apt-get update && apt-get install -y --no-install-recommends zip && rm -rf /var/lib/apt/lists/* && \
     bash /repo/scripts/development/build-cli.sh --out /cli-archives
 
-FROM node:26-bookworm-slim AS frontend
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS frontend
 WORKDIR /app
 COPY src/frontend/package.json src/frontend/package-lock.json* ./
 # --legacy-peer-deps lets the ESLint plugins Oxlint loads as jsPlugins
