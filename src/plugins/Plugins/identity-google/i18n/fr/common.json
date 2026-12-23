@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Fédérez la connexion McHarbor vers des comptes Google. Prend en charge les comptes Google personnels et Google Workspace (définissez le champ Domaine Workspace pour restreindre à un seul tenant via l'indice OIDC hd=). La récupération des groupes d'administration est disponible pour les tenants Workspace via un compte de service avec délégation à l'échelle du domaine.",
-    "registerHint": "Ajoutez un fournisseur depuis la page Paramètres > Sécurité > Fournisseurs d'identité de l'hôte et choisissez « Google » comme provider_type."
+    "registerHint": "Ajoutez un fournisseur depuis la page Sécurité > Fournisseurs d'identité de l'hôte et choisissez « Google » comme provider_type."
   },
   "fields": {
     "client_id":                     "ID client",

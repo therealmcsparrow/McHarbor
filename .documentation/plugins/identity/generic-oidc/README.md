@@ -2,8 +2,8 @@
 
 Signs users in against any compliant OpenID Connect provider (Auth0, Okta, Keycloak, Cognito, Ping, ForgeRock) by discovering the endpoints from `<issuer>/.well-known/openid-configuration`.
 
-- **Slug** `identity-generic-oidc`, **version** 2026.09.01, **provider type** `generic_oidc`
-- **Host range** `>=2026.09.01`
+- **Slug** `identity-generic-oidc`, **version** 2026.12.01, **provider type** `generic_oidc`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Identity Providers, as a provider type
 - **Gated by** `identity_providers.view` to read, `identity_providers.manage` to add or change one
 

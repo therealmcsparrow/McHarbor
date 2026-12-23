@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Federeer de McHarbor-login naar Google-accounts. Ondersteunt zowel persoonlijke Google-accounts als Google Workspace (stel het veld Workspace-domein in om te beperken tot één tenant via de OIDC-hint hd=). Het ophalen van beheerdersgroepen is beschikbaar voor Workspace-tenants via een serviceaccount met domeinbrede delegatie.",
-    "registerHint": "Voeg een provider toe via de pagina Instellingen > Beveiliging > Identiteitsproviders van de host en kies \"Google\" als provider_type."
+    "registerHint": "Voeg een provider toe via de pagina Beveiliging > Identiteitsproviders van de host en kies \"Google\" als provider_type."
   },
   "fields": {
     "client_id":                     "Client-ID",

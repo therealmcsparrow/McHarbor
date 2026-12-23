@@ -2,8 +2,8 @@
 
 Routes McHarbor chat completions to Google Gemini through its OpenAI-compatible endpoint. This is the AI Studio key path, not a Vertex AI service account.
 
-- **Slug** `ai-provider-gemini`, **version** 2026.09.01
-- **Host range** `>=2026.09.01`
+- **Slug** `ai-provider-gemini`, **version** 2026.12.01
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → AI, as a provider type
 - **Gated by** `settings.view` or `ai_assistant.manage` to read a connection, `settings.manage` or `ai_assistant.manage` to change one
 

@@ -58,7 +58,8 @@ stricter arrangement than container backups, where the key is handed to the
 agent so it can seal the archive itself.
 
 A host with no backup encryption key installed refuses to back up rather than
-writing in the clear. Install one under **Settings → Security**.
+writing in the clear. Generate or install one under
+**Operate → Backups → Settings**, or give McHarbor one as the Docker secret `mcharbor_backup_key`.
 
 ## Full and incremental
 

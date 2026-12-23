@@ -2,8 +2,8 @@
 
 Stores backup archives on a Nextcloud instance over WebDAV (RFC 4918). Two authentication modes are supported: an OAuth 2.0 client created in **Settings → Administration → Security**, or an app password generated under **Personal → Security**. Both end up on the same WebDAV path.
 
-- **Slug** `storage-nextcloud`, **version** 2026.09.01, **destination type** `nextcloud`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-nextcloud`, **version** 2026.12.01, **destination type** `nextcloud`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

@@ -28,7 +28,7 @@ hot-swapped by the certificate reload watcher within 30 seconds, with no restart
 A certificate you cannot verify is a certificate you are trusting blindly, so the
 fingerprint is published in two places that do not share a channel:
 
-- **Settings → Security → HTTPS** shows the SHA-256 of the served certificate, with a copy
+- **Security → HTTPS** shows the SHA-256 of the served certificate, with a copy
   button, and the root's fingerprint beneath it.
 - The server log prints both at startup:
 

@@ -2,8 +2,8 @@
 
 Makes McHarbor look like a Prometheus Alertmanager to any on-call tool that ingests Alertmanager webhooks. Every McHarbor alert condition becomes one Alertmanager alert in its own group, so a receiver that auto-resolves Alertmanager alerts opens exactly one incident per condition and closes it when McHarbor recovers.
 
-- **Slug** `comm-alertmanager-webhook`, **version** 2026.09.01, **channel type** `alertmanager_webhook`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-alertmanager-webhook`, **version** 2026.12.01, **channel type** `alertmanager_webhook`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels.use_comm_alertmanager_webhook` (global) to route events through this channel
 

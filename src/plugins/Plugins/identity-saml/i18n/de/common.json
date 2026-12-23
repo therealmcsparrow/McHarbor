@@ -2,7 +2,7 @@
   "page": {
     "title": "SAML 2.0",
     "subtitle": "Verbindet die McHarbor-Anmeldung mit jedem SAML-2.0-Identitätsanbieter (Okta, Auth0, Keycloak, ADFS, Google Workspace, Azure AD usw.). Das Plugin übernimmt die SP-Seite: den ServiceProvider aufbauen, signierte AuthnRequests erzeugen und signierte Assertions am ACS-Endpunkt auswerten.",
-    "registerHint": "Fügen Sie auf der Seite Einstellungen > Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „SAML 2.0“ als provider_type."
+    "registerHint": "Fügen Sie auf der Seite Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „SAML 2.0“ als provider_type."
   },
   "fields": {
     "metadata_url":   "IdP-Metadaten-URL",

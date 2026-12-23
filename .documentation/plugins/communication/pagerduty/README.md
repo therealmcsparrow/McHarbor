@@ -4,8 +4,8 @@ Opens, re-notifies and resolves PagerDuty incidents for McHarbor alerts, and rea
 acknowledge and resolve back. Writes go through PagerDuty's **Events API v2**; status comes
 back through signed **Webhooks v3**, or through the REST API when a read-only key is given.
 
-- **Slug** `comm-pagerduty`, **version** 2026.09.01, **channel type** `pagerduty`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-pagerduty`, **version** 2026.12.01, **channel type** `pagerduty`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its
   incidents are listed under Settings → Monitoring → Alerts → Tickets
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or

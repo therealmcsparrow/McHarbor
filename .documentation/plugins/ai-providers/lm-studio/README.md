@@ -2,8 +2,8 @@
 
 Routes McHarbor chat completions to an LM Studio server on your own hardware over its OpenAI-compatible `/v1` endpoint.
 
-- **Slug** `ai-provider-lmstudio`, **version** 2026.09.01
-- **Host range** `>=2026.09.01`
+- **Slug** `ai-provider-lmstudio`, **version** 2026.12.01
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → AI, as a provider type
 - **Gated by** `settings.view` or `ai_assistant.manage` to read a connection, `settings.manage` or `ai_assistant.manage` to change one
 

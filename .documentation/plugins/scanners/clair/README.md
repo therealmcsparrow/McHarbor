@@ -2,8 +2,8 @@
 
 Scans images against a Clair v4 server you run yourself: the image is indexed through Clair's indexer API, and matched CVEs come back from its matcher API.
 
-- **Slug** `scanner-clair`, **version** 2026.09.01, **scanner type** `clair`
-- **Host range** `>=2026.09.01`
+- **Slug** `scanner-clair`, **version** 2026.12.01, **scanner type** `clair`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Scanners, as a scanner type
 - **Gated by** `scans.view` to read results, `scans.manage` (or `settings.manage`) to configure a scanner
 

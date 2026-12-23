@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Verbindet die McHarbor-Anmeldung mit Google-Konten. Unterstützt sowohl persönliche Google-Konten als auch Google Workspace (setzen Sie das Feld Workspace-Domain, um über den OIDC-Hinweis hd= auf einen Tenant zu beschränken). Der Abruf von Admin-Gruppen ist für Workspace-Tenants über ein Dienstkonto mit domainweiter Delegierung verfügbar.",
-    "registerHint": "Fügen Sie auf der Seite Einstellungen > Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „Google“ als provider_type."
+    "registerHint": "Fügen Sie auf der Seite Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „Google“ als provider_type."
   },
   "fields": {
     "client_id":                     "Client-ID",

@@ -2,8 +2,8 @@
 
 Stores backup archives in Google Drive using Drive API v3. Uploads go through a resumable session, so archive size is not bounded by a single request, and listing and deletion use the same API surface, so selective restore and retention both work against this destination.
 
-- **Slug** `storage-google-drive`, **version** 2026.09.01, **destination type** `google_drive`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-google-drive`, **version** 2026.12.01, **destination type** `google_drive`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

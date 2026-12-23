@@ -4,8 +4,8 @@ Takes filesystem snapshots on a Synology NAS through the DSM 7.x REST API, cover
 
 **Beta:** not yet tested on a real Synology NAS. Test the connection and a restore before you rely on it.
 
-- **Slug** `snapshot-synology`, **version** 2026.09.01, **driver type** `synology`
-- **Host range** `>=2026.09.01`
+- **Slug** `snapshot-synology`, **version** 2026.12.01, **driver type** `synology`
+- **Host range** `>=2026.12.03`
 - **Where it appears** the consistency mode on an environment, and on a backup plan
 - **Gated by** `settings.manage` on the environment configuration that selects a snapshot repository
 

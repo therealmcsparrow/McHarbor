@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Federe o login do McHarbor a contas Google. Suporta contas Google pessoais e Google Workspace (defina o campo Domínio do Workspace para restringir a um tenant pela dica OIDC hd=). A busca de grupos de administrador está disponível para tenants do Workspace por meio de uma conta de serviço com delegação em todo o domínio.",
-    "registerHint": "Adicione um provedor na página Configurações > Segurança > Provedores de identidade do host e escolha \"Google\" como provider_type."
+    "registerHint": "Adicione um provedor na página Segurança > Provedores de identidade do host e escolha \"Google\" como provider_type."
   },
   "fields": {
     "client_id":                     "ID do cliente",

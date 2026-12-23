@@ -2,8 +2,8 @@
 
 Stores backup archives over SFTP, using `github.com/pkg/sftp` on top of `golang.org/x/crypto/ssh`. Four authentication methods are supported: password, public key, keyboard-interactive, and a local SSH agent.
 
-- **Slug** `storage-sftp`, **version** 2026.09.01, **destination type** `sftp`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-sftp`, **version** 2026.12.01, **destination type** `sftp`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

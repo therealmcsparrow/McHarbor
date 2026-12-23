@@ -2,8 +2,8 @@
 
 Signs users in as a SAML 2.0 Service Provider against any SAML IdP: Okta, Auth0, Keycloak, ADFS, Google Workspace, Entra ID. SP metadata is generated for you; signing your own AuthnRequests is optional.
 
-- **Slug** `identity-saml`, **version** 2026.09.01, **provider type** `saml_2_0`
-- **Host range** `>=2026.09.01`
+- **Slug** `identity-saml`, **version** 2026.12.01, **provider type** `saml_2_0`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Identity Providers, as a provider type
 - **Gated by** `identity_providers.view` to read, `identity_providers.manage` to add or change one
 

@@ -2,8 +2,8 @@
 
 Delivers notifications to a WhatsApp number through one of four surfaces: the official Meta Cloud API, a self-hosted gateway, a WhatsApp Business API platform, or a third-party SaaS provider.
 
-- **Slug** `comm-whatsapp`, **version** 2026.09.01, **channel type** `whatsapp`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-whatsapp`, **version** 2026.12.01, **channel type** `whatsapp`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-whatsapp` (global) to route events through this channel
 

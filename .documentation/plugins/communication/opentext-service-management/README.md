@@ -5,8 +5,8 @@ Opens, comments on and resolves OpenText Service Management (formerly Micro Focu
 **Case Exchange REST API** (`/rest/<tenant>/ces`) as an integration user; the plugin never uses
 the EMS bulk API, so the integration user needs no agent rights.
 
-- **Slug** `comm-opentext-sm`, **version** 2026.12.01, **channel type** `opentext_sm`
-- **Host range** `>=2026.12.01`
+- **Slug** `comm-opentext-sm`, **version** 2026.12.02, **channel type** `opentext_sm`
+- **Host range** `>=2026.12.03`
 - **Covers** OpenText Core Service Management (SaaS) and customer-managed OpenText Service
   Management / SMAX installations: the REST paths are the same, only the host differs
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its

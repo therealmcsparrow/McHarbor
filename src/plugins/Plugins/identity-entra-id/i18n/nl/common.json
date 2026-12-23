@@ -2,7 +2,7 @@
   "page": {
     "title": "Microsoft Entra ID",
     "subtitle": "Federeer de McHarbor-login naar een Azure AD-tenant. De plugin verzorgt de OIDC-autorisatiecodeflow tegen de v2.0-endpoints op login.microsoftonline.com plus de Microsoft Graph API voor het ophalen van beheerdersgroepen.",
-    "registerHint": "Voeg een provider toe via de pagina Instellingen > Beveiliging > Identiteitsproviders van de host en kies \"Microsoft Entra ID\" als provider_type."
+    "registerHint": "Voeg een provider toe via de pagina Beveiliging > Identiteitsproviders van de host en kies \"Microsoft Entra ID\" als provider_type."
   },
   "fields": {
     "tenant_id":     "Tenant-ID",

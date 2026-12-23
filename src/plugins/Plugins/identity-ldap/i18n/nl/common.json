@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Federeer de McHarbor-login naar elke LDAP v3-directory of Active Directory. De plugin verzorgt de zoek-en-dan-opnieuw-binden-authenticatieflow tegen de geconfigureerde directory en richt gebruikers in bij de eerste geslaagde bind.",
-    "registerHint": "Voeg een provider toe via de pagina Instellingen > Beveiliging > Identiteitsproviders van de host en kies \"LDAP\" als provider_type."
+    "registerHint": "Voeg een provider toe via de pagina Beveiliging > Identiteitsproviders van de host en kies \"LDAP\" als provider_type."
   },
   "fields": {
     "url":              "LDAP-server-URL",

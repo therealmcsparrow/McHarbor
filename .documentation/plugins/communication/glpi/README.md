@@ -6,8 +6,8 @@ One channel type covers GLPI 9.5, 10 and 11: it talks either to the legacy **RES
 (`api.php/v2.x`). Status comes back through signed **GLPI 11 webhooks**, or by polling on
 9.5 and 10.
 
-- **Slug** `comm-glpi`, **version** 2026.09.01, **channel type** `glpi`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-glpi`, **version** 2026.12.01, **channel type** `glpi`
+- **Host range** `>=2026.12.03`
 - **Covers** GLPI 9.5 and 10 (API v1), GLPI 11 (API v1 or v2). GLPI 12 is unverified
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its
   tickets are listed under Settings → Monitoring → Alerts → Tickets

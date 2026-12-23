@@ -2,8 +2,8 @@
 
 Publishes notifications to an ntfy topic, either on `ntfy.sh` or on your own server. The message is a POST to `<server_url>/<topic>` with the title, priority and tags as headers.
 
-- **Slug** `comm-ntfy`, **version** 2026.09.01, **channel type** `ntfy`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-ntfy`, **version** 2026.12.01, **channel type** `ntfy`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-ntfy` (global) to route events through this channel
 

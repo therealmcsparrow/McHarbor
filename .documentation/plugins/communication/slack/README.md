@@ -2,8 +2,8 @@
 
 Delivers workflow, alert and backup notifications into a Slack channel through an incoming webhook. One webhook is one channel; the channel is chosen in Slack when the webhook is created, not here.
 
-- **Slug** `comm-slack`, **version** 2026.09.01, **channel type** `slack`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-slack`, **version** 2026.12.01, **channel type** `slack`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-slack` (global) to route events through this channel
 

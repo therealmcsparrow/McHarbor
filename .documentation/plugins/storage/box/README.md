@@ -2,8 +2,8 @@
 
 Stores backup archives in Box. The plugin talks to `api.box.com` for metadata and `upload.box.com` for content, and uploads larger archives through a Box chunked upload session so archive size is not bounded by a single request.
 
-- **Slug** `storage-box`, **version** 2026.09.01, **destination type** `box`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-box`, **version** 2026.12.01, **destination type** `box`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

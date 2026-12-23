@@ -4,8 +4,8 @@ Opens, comments on and resolves tickets in Best Practical Request Tracker (RT) f
 alerts, through RT's REST2 API. Status changes come back either through a signed Scrip callout
 that the RT administrator installs, or through polling.
 
-- **Slug** `comm-request-tracker`, **version** 2026.09.01, **channel type** `request_tracker`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-request-tracker`, **version** 2026.12.01, **channel type** `request_tracker`
+- **Host range** `>=2026.12.03`
 - **RT versions** 5.0 and 6.0, where REST2 (`/REST/2.0/`) and auth tokens are built in. RT 4.4 needs
   `RT::Extension::REST2` and `RT::Authen::Token` and is not tested.
 - **Where it appears** Settings → Integrations → Communications, as a channel type

@@ -6,8 +6,8 @@ channel type covers them: McHarbor talks to a REST web service the admin imports
 YAML file that ships with the plugin, and status comes back through a GenericInterface
 **invoker** calling McHarbor, or by polling.
 
-- **Slug** `comm-otrs`, **version** 2026.09.01, **channel type** `otrs`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-otrs`, **version** 2026.12.01, **channel type** `otrs`
+- **Host range** `>=2026.12.03`
 - **Covers** Znuny 6.5 and 7.x, OTOBO 10.1 and 11.x, OTRS 6 and 7. OTRS 8 and later are
   best effort (see *OTRS 8 and later* below)
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its

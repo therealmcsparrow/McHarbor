@@ -2,8 +2,8 @@
 
 Stores backup archives on a TrueNAS WebDAV share. Authentication is a local TrueNAS user over HTTP Basic; this is the file-transfer destination, not the ZFS snapshot driver; that one is [TrueNAS snapshots](../../snapshots/truenas/README.md).
 
-- **Slug** `storage-truenas`, **version** 2026.09.01, **destination type** `truenas`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-truenas`, **version** 2026.12.01, **destination type** `truenas`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

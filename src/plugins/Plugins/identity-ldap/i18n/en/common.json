@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Federate McHarbor login to any LDAP v3 directory or Active Directory. The plugin handles the search-then-rebind authentication flow against the configured directory and provisions users on first successful bind.",
-    "registerHint": "Add a provider from the host's Settings > Security > Identity Providers page and pick \"LDAP\" as the provider_type."
+    "registerHint": "Add a provider from the host's Security > Identity Providers page and pick \"LDAP\" as the provider_type."
   },
   "fields": {
     "url":              "LDAP Server URL",

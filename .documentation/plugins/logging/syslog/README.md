@@ -2,8 +2,8 @@
 
 Forwards audit events to a syslog collector (rsyslog, syslog-ng, QRadar, ArcSight) as RFC5424 messages over UDP, TCP, or TCP with TLS.
 
-- **Slug** `logging-syslog`, **version** 2026.09.01, **forwarder type** `syslog`
-- **Host range** `>=2026.09.01`
+- **Slug** `logging-syslog`, **version** 2026.12.01, **forwarder type** `syslog`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Logging, as a forwarder type
 - **Gated by** `audit.view` **and** `settings.manage` to list forwarders; `settings.manage` alone to create, test, or delete one
 

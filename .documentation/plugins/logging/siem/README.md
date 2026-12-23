@@ -2,8 +2,8 @@
 
 Forwards audit events to an HTTP collector: Splunk HEC, Microsoft Sentinel, Elastic, Datadog, or anything that answers 2xx to a JSON POST. Each event carries an HMAC-SHA256 signature and a SHA-256 body checksum so the collector can verify origin and integrity.
 
-- **Slug** `logging-siem`, **version** 2026.09.01, **forwarder type** `siem`
-- **Host range** `>=2026.09.01`
+- **Slug** `logging-siem`, **version** 2026.12.01, **forwarder type** `siem`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Logging, as a forwarder type
 - **Gated by** `audit.view` **and** `settings.manage` to list forwarders; `settings.manage` alone to create, test, or delete one
 

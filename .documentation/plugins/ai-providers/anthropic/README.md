@@ -2,8 +2,8 @@
 
 Routes McHarbor chat completions to Anthropic. This is the one hosted provider that does not use an OpenAI-compatible shape: it posts to `/v1/messages` and pins the `anthropic-version: 2023-06-01` header.
 
-- **Slug** `ai-provider-anthropic`, **version** 2026.09.01
-- **Host range** `>=2026.09.01`
+- **Slug** `ai-provider-anthropic`, **version** 2026.12.01
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → AI, as a provider type
 - **Gated by** `settings.view` or `ai_assistant.manage` to read a connection, `settings.manage` or `ai_assistant.manage` to change one
 

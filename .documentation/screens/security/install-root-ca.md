@@ -10,7 +10,7 @@ on disk, how long each certificate lives, and how rotation works.
 
 ## Get the file
 
-**Settings → Security → HTTPS → Download root CA** saves `mcharbor-root-ca.pem`. It needs
+**Security → HTTPS → Download root CA** saves `mcharbor-root-ca.pem`. It needs
 `settings.view`, so you have to be signed in, which is the awkward part on a device that
 cannot open McHarbor yet. Two ways around it:
 
@@ -42,7 +42,7 @@ Print the fingerprint of the file you are holding:
 openssl x509 -in mcharbor-root-ca.pem -noout -fingerprint -sha256 -subject -dates
 ```
 
-It must match the **Root CA fingerprint** shown under Settings → Security → HTTPS, which is
+It must match the **Root CA fingerprint** shown under Security → HTTPS, which is
 also printed in the server log at every start:
 
 ```bash
@@ -246,7 +246,7 @@ environment:
   - SELF_SIGNED_SAN_EXTRA=mcharbor.lan,10.0.0.10
 ```
 
-Then **Settings → Security → HTTPS → Regenerate**. Entries that parse as an IP address become IP
+Then **Security → HTTPS → Regenerate**. Entries that parse as an IP address become IP
 SANs, the rest become DNS names. The root is untouched, so nothing you installed has to be
 installed again.
 

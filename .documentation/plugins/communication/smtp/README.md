@@ -2,8 +2,8 @@
 
 Sends notifications as email through an SMTP relay. This is the channel to use when the target is a mailbox, a distribution list or a ticketing address rather than a chat product.
 
-- **Slug** `comm-smtp`, **version** 2026.09.01, **channel type** `smtp`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-smtp`, **version** 2026.12.01, **channel type** `smtp`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-smtp` (global) to route events through this channel
 

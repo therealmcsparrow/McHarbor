@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 20:00 — McHarbor 2026.12.03 — Checked against the release
+
+### Changed
+- `plugins/**` — every plugin page names the version and host range of its released manifest; a test keeps them equal.
+- `screens/security/https.md`, `screens/security/install-root-ca.md`, `getting-started/first-run/README.md`, `getting-started/deployment/security-posture/README.md`, `agents/configuration/README.md`, `oncall/install.md` — HTTPS is under Security → HTTPS, not under Settings.
+- `virtual-machines/backups.md` — where the backup encryption key is set.
+
 ## 2026-12-23 19:00 — McHarbor 2026.12.03 — Where an imported disk waits
 
 ### Changed

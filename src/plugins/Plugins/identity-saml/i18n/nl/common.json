@@ -2,7 +2,7 @@
   "page": {
     "title": "SAML 2.0",
     "subtitle": "Federeer de McHarbor-login naar elke SAML 2.0-identiteitsprovider (Okta, Auth0, Keycloak, ADFS, Google Workspace, Azure AD, enz.). De plugin verzorgt de SP-kant: het bouwen van de ServiceProvider, het genereren van ondertekende AuthnRequests en het parseren van ondertekende assertions op het ACS-endpoint.",
-    "registerHint": "Voeg een provider toe via de pagina Instellingen > Beveiliging > Identiteitsproviders van de host en kies \"SAML 2.0\" als provider_type."
+    "registerHint": "Voeg een provider toe via de pagina Beveiliging > Identiteitsproviders van de host en kies \"SAML 2.0\" als provider_type."
   },
   "fields": {
     "metadata_url":   "IdP-metadata-URL",

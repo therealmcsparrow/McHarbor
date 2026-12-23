@@ -5,8 +5,8 @@ status back. Writes go through the **Freshservice REST API v2** (`/api/v2/ticket
 agent's API key; status comes back through a **Workflow Automator** *Trigger Webhook* action,
 or by polling the ticket.
 
-- **Slug** `comm-freshservice`, **version** 2026.12.01, **channel type** `freshservice`
-- **Host range** `>=2026.12.01`
+- **Slug** `comm-freshservice`, **version** 2026.12.02, **channel type** `freshservice`
+- **Host range** `>=2026.12.03`
 - **Covers** Freshservice SaaS accounts on any regional data centre, at
   `https://<domain>.freshservice.com` or a custom domain
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its

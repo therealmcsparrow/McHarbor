@@ -2,8 +2,8 @@
 
 Stores backup archives on an SMB/CIFS share, over `go-smb2` rather than a kernel mount. Anonymous, basic user-and-password and NTLMv2 domain authentication are all supported, and nothing has to be mounted inside the container.
 
-- **Slug** `storage-samba`, **version** 2026.09.01, **destination type** `samba`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-samba`, **version** 2026.12.01, **destination type** `samba`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

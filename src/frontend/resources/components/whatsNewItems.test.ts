@@ -17,6 +17,8 @@ describe('getReleaseItems', () => {
     expect(keys).toEqual([
       'whatsNew.2026_12_03.vaultSeal.title',
       'whatsNew.2026_12_03.passkeys.title',
+      'whatsNew.2026_12_03.virtualMachines.title',
+      'whatsNew.2026_12_03.securityPage.title',
       'whatsNew.2026_12_03.alertsAcknowledge.title',
       'whatsNew.2026_12_03.approveOnBehalf.title',
       'whatsNew.2026_12_03.secretPolicy.title',

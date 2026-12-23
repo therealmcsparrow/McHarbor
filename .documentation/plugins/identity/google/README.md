@@ -2,8 +2,8 @@
 
 Signs users in with Google, for personal accounts or a Workspace tenant, and can optionally read group membership from the Admin SDK Directory API.
 
-- **Slug** `identity-google`, **version** 2026.09.01, **provider type** `google`
-- **Host range** `>=2026.09.01`
+- **Slug** `identity-google`, **version** 2026.12.01, **provider type** `google`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Identity Providers, as a provider type
 - **Gated by** `identity_providers.view` to read, `identity_providers.manage` to add or change one
 

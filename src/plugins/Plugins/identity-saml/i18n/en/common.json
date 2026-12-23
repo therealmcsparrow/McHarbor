@@ -2,7 +2,7 @@
   "page": {
     "title": "SAML 2.0",
     "subtitle": "Federate McHarbor login to any SAML 2.0 identity provider (Okta, Auth0, Keycloak, ADFS, Google Workspace, Azure AD, etc.). The plugin handles the SP side: building the ServiceProvider, generating signed AuthnRequests, and parsing signed assertions at the ACS endpoint.",
-    "registerHint": "Add a provider from the host's Settings > Security > Identity Providers page and pick \"SAML 2.0\" as the provider_type."
+    "registerHint": "Add a provider from the host's Security > Identity Providers page and pick \"SAML 2.0\" as the provider_type."
   },
   "fields": {
     "metadata_url":   "IdP Metadata URL",

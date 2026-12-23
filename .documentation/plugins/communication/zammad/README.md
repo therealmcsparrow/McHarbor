@@ -5,8 +5,8 @@ Writes go through Zammad's **REST API** (`/api/v1`) with a personal access token
 comes back through a Zammad **Trigger** calling a **Webhook** signed with HMAC-SHA1, or by
 polling the ticket.
 
-- **Slug** `comm-zammad`, **version** 2026.09.01, **channel type** `zammad`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-zammad`, **version** 2026.12.01, **channel type** `zammad`
+- **Host range** `>=2026.12.03`
 - **Covers** Zammad 6.x and 7.x, self-hosted or hosted
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its
   tickets are listed under Settings → Monitoring → Alerts → Tickets

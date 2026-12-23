@@ -2,8 +2,8 @@
 
 Stores backup archives on an OpenCloud instance over WebDAV. OpenCloud presents the Nextcloud-compatible WebDAV surface, so this plugin uses the same `/remote.php/dav/files/{user}/` paths and the same Basic-auth flow.
 
-- **Slug** `storage-opencloud`, **version** 2026.09.01, **destination type** `opencloud`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-opencloud`, **version** 2026.12.01, **destination type** `opencloud`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

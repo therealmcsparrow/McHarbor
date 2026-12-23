@@ -2,8 +2,8 @@
 
 Delivers workflow, alert and backup notifications into a Discord channel through a channel webhook.
 
-- **Slug** `comm-discord`, **version** 2026.09.01, **channel type** `discord`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-discord`, **version** 2026.12.01, **channel type** `discord`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-discord` (global) to route events through this channel
 

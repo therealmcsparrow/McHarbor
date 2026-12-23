@@ -2,8 +2,8 @@
 
 Stores backup archives in Dropbox through API v2. Authentication is a long-lived access token generated on a Dropbox app, so there is no consent round-trip to complete in the browser.
 
-- **Slug** `storage-dropbox`, **version** 2026.09.01, **destination type** `dropbox`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-dropbox`, **version** 2026.12.01, **destination type** `dropbox`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

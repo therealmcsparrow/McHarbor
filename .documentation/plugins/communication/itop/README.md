@@ -5,8 +5,8 @@ iTop REST/JSON web service (`POST <instance_url>/webservices/rest.php?version=1.
 single form field `json_data`) and reads ticket status back through the Combodo Webhook
 Integration or by polling.
 
-- **Slug** `comm-itop`, **version** 2026.09.01, **channel type** `itop`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-itop`, **version** 2026.12.01, **channel type** `itop`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its tickets are listed under Settings → Alerts → Tickets
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels.use_comm_itop` (global) to route events through this channel
 - **Ticket classes** `Incident` (default) or `UserRequest`

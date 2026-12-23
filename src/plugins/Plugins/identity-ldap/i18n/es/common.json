@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Federe el inicio de sesión de McHarbor con cualquier directorio LDAP v3 o Active Directory. El plugin gestiona el flujo de autenticación de búsqueda y nuevo bind contra el directorio configurado y aprovisiona usuarios en el primer bind correcto.",
-    "registerHint": "Añada un proveedor desde la página Ajustes > Seguridad > Proveedores de identidad del host y elija \"LDAP\" como provider_type."
+    "registerHint": "Añada un proveedor desde la página Seguridad > Proveedores de identidad del host y elija \"LDAP\" como provider_type."
   },
   "fields": {
     "url":              "URL del servidor LDAP",

@@ -2,7 +2,7 @@
   "page": {
     "title": "SAML 2.0",
     "subtitle": "Fédérez la connexion McHarbor vers tout fournisseur d'identité SAML 2.0 (Okta, Auth0, Keycloak, ADFS, Google Workspace, Azure AD, etc.). Le plugin gère le côté SP : construction du ServiceProvider, génération d'AuthnRequests signées et analyse des assertions signées au point de terminaison ACS.",
-    "registerHint": "Ajoutez un fournisseur depuis la page Paramètres > Sécurité > Fournisseurs d'identité de l'hôte et choisissez « SAML 2.0 » comme provider_type."
+    "registerHint": "Ajoutez un fournisseur depuis la page Sécurité > Fournisseurs d'identité de l'hôte et choisissez « SAML 2.0 » comme provider_type."
   },
   "fields": {
     "metadata_url":   "URL des métadonnées de l'IdP",

@@ -2,8 +2,8 @@
 
 Routes McHarbor chat completions to OpenRouter, a single OpenAI-compatible gateway in front of models from many vendors.
 
-- **Slug** `ai-provider-openrouter`, **version** 2026.09.01
-- **Host range** `>=2026.09.01`
+- **Slug** `ai-provider-openrouter`, **version** 2026.12.01
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → AI, as a provider type
 - **Gated by** `settings.view` or `ai_assistant.manage` to read a connection, `settings.manage` or `ai_assistant.manage` to change one
 

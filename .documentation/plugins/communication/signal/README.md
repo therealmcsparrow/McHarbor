@@ -2,8 +2,8 @@
 
 Delivers notifications to Signal numbers through one of four transports: the official `signal-cli-rest-api`, a token-based bot server, a `signald` JSON-RPC daemon, or an unauthenticated community relay. Signal has no official server-side API, so all four are gateways you run or trust yourself.
 
-- **Slug** `comm-signal`, **version** 2026.09.01, **channel type** `signal`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-signal`, **version** 2026.12.01, **channel type** `signal`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-signal` (global) to route events through this channel
 

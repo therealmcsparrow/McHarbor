@@ -2,7 +2,7 @@
   "page": {
     "title": "Generic OpenID Connect",
     "subtitle": "Federate McHarbor login to any compliant OpenID Connect provider — Auth0, Okta, Keycloak, AWS Cognito, Ping, ForgeRock, LemonLDAP, and many more. The plugin fetches <issuer>/.well-known/openid-configuration at runtime to discover the authorization and token endpoints, then runs the standard OIDC authorization-code flow.",
-    "registerHint": "Add a provider from the host's Settings > Security > Identity Providers page and pick \"Generic OpenID Connect\" as the provider_type."
+    "registerHint": "Add a provider from the host's Security > Identity Providers page and pick \"Generic OpenID Connect\" as the provider_type."
   },
   "fields": {
     "issuer_url":    "Issuer URL",

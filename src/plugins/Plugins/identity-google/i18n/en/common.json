@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Federate McHarbor login to Google accounts. Supports both personal Google accounts and Google Workspace (set the Workspace Domain field to restrict to one tenant via the OIDC hd= hint). Admin group fetching is available for Workspace tenants via a service account with domain-wide delegation.",
-    "registerHint": "Add a provider from the host's Settings > Security > Identity Providers page and pick \"Google\" as the provider_type."
+    "registerHint": "Add a provider from the host's Security > Identity Providers page and pick \"Google\" as the provider_type."
   },
   "fields": {
     "client_id":                     "Client ID",

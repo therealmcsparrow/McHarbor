@@ -2,8 +2,8 @@
 
 Routes McHarbor chat completions to a self-hosted vLLM OpenAI-compatible server, the usual choice for GPU inference of open-weights models on your own cluster.
 
-- **Slug** `ai-provider-vllm`, **version** 2026.09.01
-- **Host range** `>=2026.09.01`
+- **Slug** `ai-provider-vllm`, **version** 2026.12.01
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → AI, as a provider type
 - **Gated by** `settings.view` or `ai_assistant.manage` to read a connection, `settings.manage` or `ai_assistant.manage` to change one
 

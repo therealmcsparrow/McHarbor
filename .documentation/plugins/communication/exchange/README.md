@@ -2,8 +2,8 @@
 
 Sends notifications as email through Microsoft Graph (`/users/{upn}/sendMail`) using a client-credentials token: an application identity, with no signed-in user.
 
-- **Slug** `comm-exchange`, **version** 2026.09.01, **channel type** `exchange`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-exchange`, **version** 2026.12.01, **channel type** `exchange`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-exchange` (global) to route events through this channel
 

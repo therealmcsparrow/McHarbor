@@ -50,7 +50,7 @@ platform next refreshes it, which it does on its own schedule.
 
 Service workers and push both require a **trusted** HTTPS connection. McHarbor serves HTTPS
 on port 8705 with a certificate signed by its own root. A desktop browser can be taught to
-trust that root (*Settings → Security → TLS*); on a phone it is harder, and some mobile
+trust that root (*Security → HTTPS*); on a phone it is harder, and some mobile
 browsers will not register a service worker on a certificate they do not trust even after
 you click through the warning. When that happens the app still opens, but it will not install,
 will not work offline and cannot receive push, and *Device* says so.

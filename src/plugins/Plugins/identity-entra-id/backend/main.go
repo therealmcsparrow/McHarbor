@@ -51,7 +51,7 @@ func (p *IdentityEntraIDPlugin) RegisterRoutes(_ plugin.Registry) error {
 }
 
 // RegisterMenu is intentionally a no-op. Identity providers are
-// managed from the host's Settings > Security > Identity Providers
+// managed from the host's Security > Identity Providers
 // page, which lists every registered ProviderType (built-in + plugin).
 // A dedicated sidemenu entry would just duplicate the surface.
 func (p *IdentityEntraIDPlugin) RegisterMenu(_ plugin.MenuRegistry) error {

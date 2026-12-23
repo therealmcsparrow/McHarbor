@@ -2,7 +2,7 @@
   "page": {
     "title": "OpenID Connect générique",
     "subtitle": "Fédérez la connexion McHarbor vers tout fournisseur OpenID Connect conforme — Auth0, Okta, Keycloak, AWS Cognito, Ping, ForgeRock, LemonLDAP, et bien d'autres. Le plugin récupère <issuer>/.well-known/openid-configuration à l'exécution pour découvrir les points de terminaison d'autorisation et de jeton, puis exécute le flux OIDC authorization-code standard.",
-    "registerHint": "Ajoutez un fournisseur depuis la page Paramètres > Sécurité > Fournisseurs d'identité de l'hôte et choisissez « OpenID Connect générique » comme provider_type."
+    "registerHint": "Ajoutez un fournisseur depuis la page Sécurité > Fournisseurs d'identité de l'hôte et choisissez « OpenID Connect générique » comme provider_type."
   },
   "fields": {
     "issuer_url":    "URL de l'émetteur",

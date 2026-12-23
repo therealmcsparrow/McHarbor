@@ -2,8 +2,8 @@
 
 Sends notifications as email through the Gmail API rather than SMTP, using an OAuth client with the `gmail.send` scope.
 
-- **Slug** `comm-gmail`, **version** 2026.09.01, **channel type** `gmail`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-gmail`, **version** 2026.12.01, **channel type** `gmail`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-gmail` (global) to route events through this channel
 

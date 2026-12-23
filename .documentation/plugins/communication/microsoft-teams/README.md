@@ -3,7 +3,7 @@
 Delivers notifications into a Microsoft Teams channel as an Adaptive Card (the title as a bold header, the message as a wrapping body) through an Incoming Webhook connector.
 
 - **Slug** `comm-teams`, **version** 2026.12.01, **channel type** `teams`
-- **Host range** `>=2026.09.01`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-teams` (global) to route events through this channel
 

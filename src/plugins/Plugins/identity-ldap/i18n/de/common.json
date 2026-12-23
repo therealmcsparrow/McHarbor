@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Verbindet die McHarbor-Anmeldung mit jedem LDAP-v3-Verzeichnis oder Active Directory. Das Plugin übernimmt den Ablauf Suchen-dann-erneut-Binden gegen das konfigurierte Verzeichnis und legt Benutzer beim ersten erfolgreichen Bind an.",
-    "registerHint": "Fügen Sie auf der Seite Einstellungen > Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „LDAP“ als provider_type."
+    "registerHint": "Fügen Sie auf der Seite Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „LDAP“ als provider_type."
   },
   "fields": {
     "url":              "LDAP-Server-URL",

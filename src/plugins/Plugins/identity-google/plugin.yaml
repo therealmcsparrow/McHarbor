@@ -29,7 +29,7 @@ author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
-description: "Google identity provider. OIDC authorization-code flow against accounts.google.com. Supports both personal Google accounts and Google Workspace tenants (the Workspace Domain field gates the latter via the OIDC hd= hint). Optional Admin SDK Directory API group fetching via a service account with domain-wide delegation. Install to add 'Google' as a provider_type in Settings > Security > Identity Providers."
+description: "Google identity provider. OIDC authorization-code flow against accounts.google.com. Supports both personal Google accounts and Google Workspace tenants (the Workspace Domain field gates the latter via the OIDC hd= hint). Optional Admin SDK Directory API group fetching via a service account with domain-wide delegation. Install to add 'Google' as a provider_type in Security > Identity Providers."
 
 mcharbor: ">=2026.12.03"
 go:       ">=1.23"
@@ -48,7 +48,7 @@ permissions:
 contributes:
   routes: []
   # No `menu:` block — identity providers are managed from the host's
-  # Settings > Security > Identity Providers page, which lists every
+  # Security > Identity Providers page, which lists every
   # registered ProviderType (built-in + plugin).
   widgets: []
   nodes: []

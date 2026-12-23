@@ -2,7 +2,7 @@
   "page": {
     "title": "Google",
     "subtitle": "Federe el inicio de sesión de McHarbor con cuentas de Google. Admite tanto cuentas personales de Google como Google Workspace (establezca el campo Dominio de Workspace para restringir a un tenant mediante la sugerencia hd= de OIDC). La obtención de grupos de administradores está disponible para tenants de Workspace mediante una cuenta de servicio con delegación de dominio.",
-    "registerHint": "Añada un proveedor desde la página Ajustes > Seguridad > Proveedores de identidad del host y elija \"Google\" como provider_type."
+    "registerHint": "Añada un proveedor desde la página Seguridad > Proveedores de identidad del host y elija \"Google\" como provider_type."
   },
   "fields": {
     "client_id":                     "ID de cliente",

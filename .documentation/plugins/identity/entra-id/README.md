@@ -2,8 +2,8 @@
 
 Signs users in against Microsoft Entra ID using the OIDC authorization-code flow on the v2.0 endpoints, and can pull group membership from Microsoft Graph.
 
-- **Slug** `identity-entra-id`, **version** 2026.09.01, **provider type** `entra_id`
-- **Host range** `>=2026.09.01`
+- **Slug** `identity-entra-id`, **version** 2026.12.01, **provider type** `entra_id`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Identity Providers, as a provider type
 - **Gated by** `identity_providers.view` to read, `identity_providers.manage` to add or change one
 

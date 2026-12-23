@@ -47,7 +47,7 @@ the SSH deploy. It names the **root CA**, so it survives the 90-day certificate 
 pin on the server certificate would drop the agent at each one, and is rejected with a
 message saying so. The agent
 verifies that one certificate and rejects everything else, which is stronger than public
-CA verification with no pin. Copy the fingerprint from Settings -> Security -> HTTPS, or
+CA verification with no pin. Copy the fingerprint from Security -> HTTPS, or
 read it from the server log at startup. It takes precedence over `MCHARBOR_INSECURE` when
 both are set, and it covers the WebSocket control channel and the agent's HTTP calls.
 Re-pin after the server certificate is regenerated.

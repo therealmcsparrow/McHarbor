@@ -5,8 +5,8 @@ Writes go through the operator-side **Incident Management API** (`/tas/api/incid
 API account and its application token; status comes back from a TOPdesk **action sequence**
 (Action Management), or by polling the incident.
 
-- **Slug** `comm-topdesk`, **version** 2026.12.01, **channel type** `topdesk`
-- **Host range** `>=2026.12.01`
+- **Slug** `comm-topdesk`, **version** 2026.12.02, **channel type** `topdesk`
+- **Host range** `>=2026.12.03`
 - **Covers** TOPdesk SaaS (`https://<tenant>.topdesk.net`) and on-premises releases whose
   REST API supports FIQL queries (API 3.4.0 or newer)
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its

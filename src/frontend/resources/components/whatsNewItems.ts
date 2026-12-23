@@ -26,6 +26,14 @@ export function getReleaseItems(version: string): WhatsNewItem[] {
         descriptionKey: 'whatsNew.2026_12_03.passkeys.description',
       },
       {
+        titleKey: 'whatsNew.2026_12_03.virtualMachines.title',
+        descriptionKey: 'whatsNew.2026_12_03.virtualMachines.description',
+      },
+      {
+        titleKey: 'whatsNew.2026_12_03.securityPage.title',
+        descriptionKey: 'whatsNew.2026_12_03.securityPage.description',
+      },
+      {
         titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
         descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
       },

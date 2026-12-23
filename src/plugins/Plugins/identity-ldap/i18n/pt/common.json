@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Federe o login do McHarbor a qualquer diretório LDAP v3 ou Active Directory. O plugin trata o fluxo de autenticação de pesquisa e novo bind no diretório configurado e provisiona usuários no primeiro bind bem-sucedido.",
-    "registerHint": "Adicione um provedor na página Configurações > Segurança > Provedores de identidade do host e escolha \"LDAP\" como provider_type."
+    "registerHint": "Adicione um provedor na página Segurança > Provedores de identidade do host e escolha \"LDAP\" como provider_type."
   },
   "fields": {
     "url":              "URL do servidor LDAP",

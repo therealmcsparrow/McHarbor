@@ -2,8 +2,8 @@
 
 Stores backup archives in a SharePoint Online document library through the tenant-scoped Microsoft Graph API (`/sites/{site_id}/drive`). OneDrive for Business drives are a separate plugin; install [OneDrive for Business](../onedrive-business/README.md) for those.
 
-- **Slug** `storage-sharepoint-online`, **version** 2026.09.01, **destination type** `sharepoint`
-- **Host range** `>=2026.09.01`
+- **Slug** `storage-sharepoint-online`, **version** 2026.12.01, **destination type** `sharepoint`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This family declares no permission keys of its own
 

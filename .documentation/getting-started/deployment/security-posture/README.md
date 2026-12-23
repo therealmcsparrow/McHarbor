@@ -18,13 +18,13 @@ Every start logs one `warn` line per default that is still in force, each prefix
 | `env` field | Logged when | What to do |
 |---|---|---|
 | `AUTH_DISABLE` | `AUTH_DISABLE=true` | Unset it. Anyone who can reach the port controls the Docker host. Logged first, and in addition to the older `authentication is disabled` line |
-| `TLS_ENABLED` | McHarbor is serving TLS itself with a certificate from its own local CA | Terminate TLS at a reverse proxy with a publicly trusted certificate and set `TLS_ENABLED=false`, or upload a certificate under **Settings → Security → HTTPS** |
+| `TLS_ENABLED` | McHarbor is serving TLS itself with a certificate from its own local CA | Terminate TLS at a reverse proxy with a publicly trusted certificate and set `TLS_ENABLED=false`, or upload a certificate under **Security → HTTPS** |
 | `HSTS_MAX_AGE` | McHarbor is serving TLS and `HSTS_MAX_AGE` is `0` | Set `HSTS_MAX_AGE=31536000`, once the certificate is one browsers trust, never before |
 | `ALLOWED_ORIGINS` | `ALLOWED_ORIGINS` is empty, so only the built-in `localhost` origins are allowed | Set it to the URL the UI is served from, e.g. `https://mcharbor.example.com` |
 | `MCHARBOR_PLUGIN_REQUIRE_SIGNATURE` | The variable is unset or not truthy | Set `MCHARBOR_PLUGIN_REQUIRE_SIGNATURE=true`; see [Plugin signing](#plugin-signing) |
 
 The certificate and HSTS checks read the TLS state the server actually settled on, after the
-**Settings → Security → HTTPS** setting in the database overrides the environment. A host with
+**Security → HTTPS** setting in the database overrides the environment. A host with
 `TLS_ENABLED=false` behind a proxy gets neither.
 
 ### The forwarded-header warning

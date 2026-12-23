@@ -133,7 +133,7 @@ The certificate McHarbor generated is signed by a root that only this install kn
 browsers complain until they are told about that root. Fix it once rather than clicking
 through the warning every time:
 
-**Settings → Security → HTTPS → Download root CA**, then install `mcharbor-root-ca.pem` on
+**Security → HTTPS → Download root CA**, then install `mcharbor-root-ca.pem` on
 each machine and device that will open McHarbor. The click paths for macOS, Windows, Linux,
 Firefox, Android and iOS are in
 [Installing the root CA](../../screens/security/install-root-ca.md). Trust survives every

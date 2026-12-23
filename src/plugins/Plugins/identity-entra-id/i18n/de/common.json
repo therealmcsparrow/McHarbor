@@ -2,7 +2,7 @@
   "page": {
     "title": "Microsoft Entra ID",
     "subtitle": "Verbindet die McHarbor-Anmeldung mit einem Azure-AD-Tenant. Das Plugin übernimmt den OIDC-Authorization-Code-Flow gegen die v2.0-Endpunkte unter login.microsoftonline.com sowie die Microsoft Graph API zum Abrufen von Admin-Gruppen.",
-    "registerHint": "Fügen Sie auf der Seite Einstellungen > Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „Microsoft Entra ID“ als provider_type."
+    "registerHint": "Fügen Sie auf der Seite Sicherheit > Identitätsanbieter des Hosts einen Anbieter hinzu und wählen Sie „Microsoft Entra ID“ als provider_type."
   },
   "fields": {
     "tenant_id":     "Tenant-ID",

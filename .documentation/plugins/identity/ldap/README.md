@@ -2,8 +2,8 @@
 
 Authenticates users against LDAP or Active Directory with a search-then-rebind flow: bind as a service account, find the user, then rebind as that user with the supplied password. This is the one identity plugin where McHarbor sees the password, so it is also the one that signs users in through a plugin route rather than a redirect, while the host keeps lockout, MFA and the session to itself.
 
-- **Slug** `identity-ldap`, **version** 2026.09.02, **provider type** `ldap`
-- **Host range** `>=2026.09.01`
+- **Slug** `identity-ldap`, **version** 2026.12.01, **provider type** `ldap`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Security → Identity Providers, as a provider type
 - **Gated by** `identity_providers.view` to read, `identity_providers.manage` to add or change one
 

@@ -2,7 +2,7 @@
   "page": {
     "title": "LDAP / Active Directory",
     "subtitle": "Fédérez la connexion McHarbor vers tout annuaire LDAP v3 ou Active Directory. Le plugin gère le flux d'authentification de recherche puis nouvelle liaison sur l'annuaire configuré et provisionne les utilisateurs lors de la première liaison réussie.",
-    "registerHint": "Ajoutez un fournisseur depuis la page Paramètres > Sécurité > Fournisseurs d'identité de l'hôte et choisissez « LDAP » comme provider_type."
+    "registerHint": "Ajoutez un fournisseur depuis la page Sécurité > Fournisseurs d'identité de l'hôte et choisissez « LDAP » comme provider_type."
   },
   "fields": {
     "url":              "URL du serveur LDAP",

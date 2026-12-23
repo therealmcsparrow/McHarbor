@@ -3,7 +3,7 @@
 Stores backup archives in an Azure Blob Storage container, using the official Azure SDK for Go (`azblob` and `azidentity`). Five ways to sign in are supported: a storage account key, a SAS token, a Microsoft Entra ID service principal, a managed identity, and an AKS workload identity. The last two store no secret at all.
 
 - **Slug** `storage-azure-blob`, **version** 2026.12.02, **destination type** `azure_blob`
-- **Host range** `>=2026.12.01`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Storage, and in the destination picker on a backup plan
 - **Gated by** the host storage screen: `settings.view` or `storage_locations.view` to read, `settings.manage` or `storage_locations.manage` to change. This plugin declares no permission keys of its own
 

@@ -2,8 +2,8 @@
 
 Delivers notifications to a self-hosted Gotify server using an application token.
 
-- **Slug** `comm-gotify`, **version** 2026.09.01, **channel type** `gotify`
-- **Host range** `>=2026.09.01`
+- **Slug** `comm-gotify`, **version** 2026.12.01, **channel type** `gotify`
+- **Host range** `>=2026.12.03`
 - **Where it appears** Settings → Integrations → Communications, as a channel type
 - **Gated by** `communications.view` to see channels, `communications.manage` to add or change one, and `channels:use-comm-gotify` (global) to route events through this channel
 

@@ -6,8 +6,8 @@ Management**, and reads the state back. Writes go through the **Table API**
 State comes back through an **after-update Business Rule** that you create in ServiceNow, or by
 polling.
 
-- **Slug** `comm-servicenow`, **version** 2026.12.01, **channel type** `servicenow`
-- **Host range** `>=2026.12.01`
+- **Slug** `comm-servicenow`, **version** 2026.12.02, **channel type** `servicenow`
+- **Host range** `>=2026.12.03`
 - **Covers** ServiceNow instances at `https://<name>.service-now.com`, Washington DC and later
 - **Where it appears** Settings → Integrations → Communications, as a channel type; its
   incidents are listed under Settings → Monitoring → Alerts → Tickets

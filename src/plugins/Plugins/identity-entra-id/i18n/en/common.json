@@ -2,7 +2,7 @@
   "page": {
     "title": "Microsoft Entra ID",
     "subtitle": "Federate McHarbor login to an Azure AD tenant. Plugin handles the OIDC authorization-code flow against the v2.0 endpoints at login.microsoftonline.com plus the Microsoft Graph API for admin-group fetch.",
-    "registerHint": "Add a provider from the host's Settings > Security > Identity Providers page and pick \"Microsoft Entra ID\" as the provider_type."
+    "registerHint": "Add a provider from the host's Security > Identity Providers page and pick \"Microsoft Entra ID\" as the provider_type."
   },
   "fields": {
     "tenant_id":     "Tenant ID",
