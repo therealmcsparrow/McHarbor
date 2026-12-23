@@ -45,7 +45,7 @@ export function ConsoleResizeHint({
     <output className="inline-flex">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" aria-label={message}>
             <IconAlertTriangle className="size-4 text-warning" aria-hidden="true" />
             <span className="sr-only">{message}</span>
           </Button>
