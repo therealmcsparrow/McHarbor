@@ -30,7 +30,7 @@ export function OnCallLayout() {
       <header className="flex h-12 shrink-0 items-center justify-center border-b border-border px-4 pt-[env(safe-area-inset-top)]">
         <img src={logo.src} alt={BRAND_NAME} className="h-6 w-auto" />
       </header>
-      <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto px-4 py-4">
+      <main className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
         <Outlet />
       </main>
       <BottomBar />

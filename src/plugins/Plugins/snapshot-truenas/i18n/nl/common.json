@@ -23,7 +23,7 @@
   },
   "setup": {
     "title": "Voordat je begint",
-    "intro": "snapshot-truenas praat via HTTPS met de TrueNAS-middleware-API. Controleer of de API vanaf de host bereikbaar is en vul daarna het formulier in.",
+    "intro": "Bèta: nog niet getest op een echte TrueNAS-server. Test de verbinding en een herstel voordat je erop vertrouwt. snapshot-truenas praat via HTTPS met de TrueNAS-middleware-API. Controleer of de API vanaf de host bereikbaar is en vul daarna het formulier in.",
     "steps": {
       "1": {
         "title": "Controleer of de TrueNAS-middleware bereikbaar is",

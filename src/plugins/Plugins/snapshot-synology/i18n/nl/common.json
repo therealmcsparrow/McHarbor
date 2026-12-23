@@ -27,7 +27,7 @@
   },
   "setup": {
     "title": "Voordat je begint",
-    "intro": "snapshot-synology praat met de DSM 7.x Backup Service REST API. Controleer of de DSM-kant is geconfigureerd en vul daarna het formulier in.",
+    "intro": "Bèta: nog niet getest op een echte Synology NAS. Test de verbinding en een herstel voordat je erop vertrouwt. snapshot-synology praat met de DSM 7.x Backup Service REST API. Controleer of de DSM-kant is geconfigureerd en vul daarna het formulier in.",
     "steps": {
       "1": {
         "title": "Schakel de Backup Service API in",

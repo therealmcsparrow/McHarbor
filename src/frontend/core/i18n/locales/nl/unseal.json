@@ -112,8 +112,8 @@
     "submit": "Bevestigen"
   },
   "panel": {
-    "title": "Kluisverzegeling",
-    "intro": "Met de verzegeling aan wordt de hoofdsleutel nooit onversleuteld opgeslagen. McHarbor draait na een herstart gewoon door, maar opgeslagen geheimen blijven vergrendeld tot iemand ontzegelt.",
+    "title": "Kluisverzegeling (bèta)",
+    "intro": "Met de verzegeling aan wordt de hoofdsleutel nooit onversleuteld opgeslagen. McHarbor draait na een herstart gewoon door, maar opgeslagen geheimen blijven vergrendeld tot iemand ontzegelt. Bèta: nog niet getest met meerdere servers achter een load balancer.",
     "loadFailed": "De status van de kluisverzegeling kon niet worden geladen",
     "status": "Verzegeling",
     "mode": "Ontgrendeld met",

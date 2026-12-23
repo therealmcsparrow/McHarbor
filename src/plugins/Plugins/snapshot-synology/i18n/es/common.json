@@ -27,7 +27,7 @@
   },
   "setup": {
     "title": "Antes de empezar",
-    "intro": "snapshot-synology se comunica con la API REST del Backup Service de DSM 7.x. Confirme que el lado de DSM está configurado y luego rellene el formulario.",
+    "intro": "Beta: aún no se ha probado en un Synology NAS real. Pruebe la conexión y una restauración antes de confiar en ello. snapshot-synology se comunica con la API REST del Backup Service de DSM 7.x. Confirme que el lado de DSM está configurado y luego rellene el formulario.",
     "steps": {
       "1": {
         "title": "Habilite la API del Backup Service",

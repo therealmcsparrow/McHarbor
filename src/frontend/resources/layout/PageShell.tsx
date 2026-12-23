@@ -16,7 +16,7 @@
 //
 // The contract this enforces:
 //
-//   AppLayout                    h-screen · overflow-hidden
+//   AppLayout                    h-dvh · overflow-hidden
 //   ├── Sidebar                  fixed
 //   └── main                     min-h-0 · flex-1
 //       ├── Header               fixed

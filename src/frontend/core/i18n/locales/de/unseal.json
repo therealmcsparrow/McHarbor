@@ -112,8 +112,8 @@
     "submit": "Bestätigen"
   },
   "panel": {
-    "title": "Tresorversiegelung",
-    "intro": "Mit eingeschalteter Versiegelung wird der Hauptschlüssel nie im Klartext gespeichert. McHarbor läuft nach einem Neustart weiter, gespeicherte Geheimnisse bleiben aber gesperrt, bis jemand entsiegelt.",
+    "title": "Tresorversiegelung (Beta)",
+    "intro": "Mit eingeschalteter Versiegelung wird der Hauptschlüssel nie im Klartext gespeichert. McHarbor läuft nach einem Neustart weiter, gespeicherte Geheimnisse bleiben aber gesperrt, bis jemand entsiegelt. Beta: noch nicht mit mehreren Servern hinter einem Load Balancer getestet.",
     "loadFailed": "Der Status der Tresorversiegelung konnte nicht geladen werden",
     "status": "Versiegelung",
     "mode": "Entsperrt mit",

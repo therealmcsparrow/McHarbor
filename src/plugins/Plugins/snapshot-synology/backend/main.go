@@ -88,7 +88,7 @@ func (p *SnapshotSynologyPlugin) RegisterAdapters(reg plugin.AdapterRegistry) er
 	return reg.Snapshot().Register(
 		plugin.SnapshotAdapterSpec{
 			Driver:      synologyDriver,
-			DisplayName: "Synology DSM",
+			DisplayName: "Synology DSM (beta)",
 			Slug:        p.manifest.Slug,
 			Icon:        "plugin.svg",
 			Description: "Synology DSM snapshot repository via the DSM 7.x REST API. Filesystem-level snapshots without `docker pause`.",

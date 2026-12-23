@@ -11,6 +11,7 @@ two columns to approval decisions.
 
 ### Action required
 
+- **Three features are beta: not yet tested on real hardware.** The TPM-protected folder for sealed secrets, the vault seal with several servers behind a load balancer, and the Synology and TrueNAS snapshot plugins. The screens say so. Try them on a test server before you rely on them.
 - **Editing an API key now needs a step-up, and an API key can edit keys only when it signs its own requests.** Saving an edit under Security → API keys asks for your password or an authenticator code (a five-minute window for the new step-up scope `api_keys.edit`); `PATCH /api/api-keys/{id}` from a session without one answers `403 err.auth.sudo_required`. An API key cannot step up, so a key edits other keys (`mcharbor api-key update`, the Terraform `mcharbor_api_key` resource) only when it requires signed requests itself (`403 err.api_key.signing_needs_signed_caller` otherwise), and never switches signing on or off (`403 err.api_key.signing_needs_session`). Automation that renames keys or replaces their allow-lists needs a signed key from this release on. The `--require-signed` flag of `mcharbor api-key update` is removed.
 - **Prereleases are for testing only and never install by themselves.** The options **Also install prereleases automatically** and **Also update agents to prereleases automatically** are gone, with their fields on `PUT /api/updates/channels` (`mcharborAutoPrereleases`, `agentAutoPrereleases`; sending one now answers 400) and their `mcharbor settings channels set` flags. An instance that had them on stays on its version until an admin starts the next prerelease. Automatic stable updates are unchanged.
 - **Sealed secret mounts change what runs.** `core/docker` and `core/agent` changed, so every plugin and the agent are rebuilt in this release: update all plugins and the agents together. Shells into a container with a sealed mount now open as `65534:65534`; use Open root shell (`secrets.mount.view` and a step-up) when you need root. Grant `secrets.mount.view` to the roles that read sealed files; container backups skip sealed volumes until a backup passphrase is set.
@@ -60,6 +61,8 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **The phone screen no longer scrolls past the bottom menu.** While the browser showed its address bar, the page was taller than the screen. The same is fixed for the regular interface on a phone.
+- **The plugin install window picks a build that works on a prerelease.** On a prerelease of McHarbor it preselected the stable build, which installed but could not load.
 - **A VM snapshot with memory resumes the VM.** Going back used to start it from scratch, although the memory was saved. If the VM's hardware changed since, it starts normally and says why.
 - **VM snapshots on LVM can be used more than once.** Going back used the snapshot up. Newer snapshots now stay as well.
 - **VM snapshots that ZFS removes leave the list.** Going back on ZFS takes newer snapshots with it, but McHarbor kept offering them.

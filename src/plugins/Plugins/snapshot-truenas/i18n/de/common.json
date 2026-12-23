@@ -23,7 +23,7 @@
   },
   "setup": {
     "title": "Bevor Sie beginnen",
-    "intro": "snapshot-truenas kommuniziert über HTTPS mit der TrueNAS-Middleware-API. Stellen Sie sicher, dass die API vom Host erreichbar ist, und füllen Sie dann das Formular aus.",
+    "intro": "Beta: noch nicht auf einem echten TrueNAS-Server getestet. Testen Sie die Verbindung und eine Wiederherstellung, bevor Sie sich darauf verlassen. snapshot-truenas kommuniziert über HTTPS mit der TrueNAS-Middleware-API. Stellen Sie sicher, dass die API vom Host erreichbar ist, und füllen Sie dann das Formular aus.",
     "steps": {
       "1": {
         "title": "Erreichbarkeit der TrueNAS-Middleware bestätigen",

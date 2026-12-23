@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 11:30 — McHarbor 2026.12.03 — Features marked as beta
+
+### Changed
+- `settings/system/vault-seal/README.md`, `secrets/README.md`, `plugins/snapshots/synology/README.md`, `plugins/snapshots/truenas/README.md` — the seal with several servers, the TPM-protected folder and both snapshot plugins are beta until they are tested on real hardware.
+
 ## 2026-12-23 04:00 — McHarbor 2026.12.03 — VM snapshots with memory, on ZFS and on LVM
 
 ### Changed

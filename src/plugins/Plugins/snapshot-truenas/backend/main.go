@@ -87,7 +87,7 @@ func (p *SnapshotTruenasPlugin) RegisterAdapters(reg plugin.AdapterRegistry) err
 	return reg.Snapshot().Register(
 		plugin.SnapshotAdapterSpec{
 			Driver:      truenasDriver,
-			DisplayName: "TrueNAS",
+			DisplayName: "TrueNAS (beta)",
 			Slug:        p.manifest.Slug,
 			Icon:        "plugin.svg",
 			Description: "TrueNAS SCALE / CORE snapshot repository via the middleware REST API. Filesystem-level ZFS snapshots without `docker pause`.",

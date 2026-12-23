@@ -40,8 +40,8 @@ export function PluginVersionPicker({
               const next = versions.find((x) => x.version === v);
               if (next && onSelectedVersionChange) onSelectedVersionChange(next);
             }}
-            // sortVersionsDesc on the host lists stable releases before prereleases, so
-            // "latest" marks the newest stable release whenever the plugin has one.
+            // The first entry is the one to install: the newest stable release, or on a
+            // prerelease host the build made for it (orderForHost).
             options={versions.map((v, i) => ({
               value: v.version,
               label: i === 0 ? `${v.version} (${t('plugins.catalog.latestLabel', { ns: 'plugins' })})` : v.version,

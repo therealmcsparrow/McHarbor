@@ -164,3 +164,46 @@ describe('Plugin detail dialog', () => {
     await waitFor(() => expect(screen.queryByText('No prerelease available.')).not.toBeInTheDocument());
   });
 });
+
+describe('Install window default', () => {
+  const openInstall = async (host: string) => {
+    grantPermissions(['plugins.view', 'plugins.manage']);
+    server.use(
+      http.get('*/api/versions', () =>
+        HttpResponse.json({ success: true, data: { mcharbor: { name: 'McHarbor', version: host } } }),
+      ),
+      http.get('*/api/appstore/plugins/installed', () => HttpResponse.json({ success: true, data: [] })),
+      http.get('*/api/appstore/plugins/catalog', () =>
+        HttpResponse.json({
+          success: true,
+          data: [
+            {
+              ...entry,
+              version: '2026.11.01',
+              versions: [
+                { version: '2026.11.01', download_url: 'a', signature: 's', min_mcharbor: '2026.11.01' },
+                { version: '2026.11.03-rc.1', download_url: 'c', signature: 's', min_mcharbor: '2026.11.03-rc.1' },
+                { version: '2026.11.02-rc.1', download_url: 'b', signature: 's', min_mcharbor: '2026.11.02-rc.1' },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { client } = renderWithProviders(<PluginStorePage />);
+    await waitFor(() => expect(client.getQueryData(['versions'])).toBeDefined());
+    await user.click(await screen.findByRole('button', { name: /^Install/ }));
+    return screen.findByRole('button', { name: 'Plugin version' });
+  };
+
+  it('preselects the build made for a prerelease host, not a stable one it cannot load', async () => {
+    expect(await openInstall('2026.11.02-rc.4')).toHaveTextContent('2026.11.02-rc.1');
+  });
+
+  it('keeps the newest stable build on a stable host', async () => {
+    const picker = await openInstall('2026.11.02');
+    expect(picker).toHaveTextContent('2026.11.01');
+    expect(picker).not.toHaveTextContent('rc');
+  });
+});
