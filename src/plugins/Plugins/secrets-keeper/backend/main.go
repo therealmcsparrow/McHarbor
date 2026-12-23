@@ -54,7 +54,7 @@ var Plugin plugin.Plugin = &KeeperPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "secrets-keeper",
 		Name:    "Keeper Secrets Manager",
-		Version: "1.0.0-rc.1",
+		Version: "1.0.0",
 	},
 	handler: &handler{open: newKSMClient},
 }

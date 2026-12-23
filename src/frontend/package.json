@@ -1,6 +1,6 @@
 {
   "name": "mcharbor-frontend",
-  "version": "2026.12.03-rc.4",
+  "version": "2026.12.03",
   "private": true,
   "type": "module",
   "scripts": {

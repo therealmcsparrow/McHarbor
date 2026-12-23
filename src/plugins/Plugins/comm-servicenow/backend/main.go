@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &ServiceNowPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-servicenow",
 		Name:    "ServiceNow",
-		Version: "2026.12.02-rc.1",
+		Version: "2026.12.02",
 	},
 }

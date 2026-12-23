@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "ai-provider-ollama"
 name:     "Ollama"
-version:  "2026.12.01-rc.1"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Routes McHarbor AI chat completions through a self-hosted Ollama instance using the native /api/tags and /api/chat endpoints."
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

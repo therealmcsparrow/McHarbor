@@ -14,7 +14,7 @@ const (
 	perplexityProviderType = "perplexity"
 	perplexityPluginSlug   = "ai-provider-perplexity"
 	perplexityPluginName   = "Perplexity"
-	perplexityVersion      = "2026.12.01-rc.1"
+	perplexityVersion      = "2026.12.01"
 	perplexityDescription  = "Routes McHarbor AI chat completions through Perplexity's OpenAI-compatible Sonar API, which answers with live web search grounding."
 )
 

@@ -254,6 +254,6 @@ var Plugin plugin.Plugin = &CommNtfyPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-ntfy",
 		Name:    "ntfy",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

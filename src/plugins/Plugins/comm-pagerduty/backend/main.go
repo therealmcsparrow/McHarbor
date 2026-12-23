@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &PagerDutyPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-pagerduty",
 		Name:    "PagerDuty",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

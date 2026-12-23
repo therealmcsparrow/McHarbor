@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "addon-tunnel"
 name:     "Tunnels"
-version:  "2026.12.01-rc.1"
+version:  "2026.12.01"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -15,7 +15,7 @@ description: >-
   through the Cloudflare API or a Tailscale serve configuration. Also a hostname
   provider PR previews can use.
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

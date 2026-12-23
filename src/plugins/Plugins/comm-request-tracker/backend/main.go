@@ -89,6 +89,6 @@ var Plugin plugin.Plugin = &RequestTrackerPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-request-tracker",
 		Name:    "Request Tracker",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

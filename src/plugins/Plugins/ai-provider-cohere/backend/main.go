@@ -14,7 +14,7 @@ const (
 	cohereProviderType = "cohere"
 	coherePluginSlug   = "ai-provider-cohere"
 	coherePluginName   = "Cohere"
-	cohereVersion      = "2026.12.01-rc.1"
+	cohereVersion      = "2026.12.01"
 	cohereDescription  = "Routes McHarbor AI chat completions through Cohere's OpenAI compatibility API. Models include Command A, Command R+, and Command R."
 )
 

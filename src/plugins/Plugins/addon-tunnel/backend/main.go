@@ -34,7 +34,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-tunnel",
 	Name:    "Tunnels",
-	Version: "2026.12.01-rc.1",
+	Version: "2026.12.01",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Publish services through a Cloudflare Tunnel or Tailscale without opening a port. Runs a managed " +

@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-topdesk"
 name:     "TOPdesk"
-version:  "2026.12.02-rc.1"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "TOPdesk incident channel. Opens, updates and closes TOPdesk incidents for McHarbor alerts and reads their status back through an action sequence or polling."
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

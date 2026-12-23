@@ -112,7 +112,7 @@ var Plugin plugin.Plugin = &CommSMTPPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-smtp",
 		Name:    "SMTP",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 		Author:  "McSparrow <support@mcsparrow.eu>",
 		Desc:    "SMTP communication channel. Delivers workflow, alert, and backup notifications as email through a configured SMTP relay.",
 	},

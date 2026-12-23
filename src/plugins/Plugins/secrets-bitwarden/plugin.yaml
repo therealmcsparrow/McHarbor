@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "secrets-bitwarden"
 name:     "Bitwarden Secrets Manager"
-version:  "1.0.0-rc.1"
+version:  "1.0.0"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -13,7 +13,7 @@ description: >-
   account's access token and decrypts them in the plugin, so a compose file can reference them as
   ${secret:ext://<source>/<secret-id>}.
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

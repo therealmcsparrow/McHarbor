@@ -195,6 +195,6 @@ var Plugin plugin.Plugin = &StorageSharePointOnlinePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-sharepoint-online",
 		Name:    "SharePoint Online",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

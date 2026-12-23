@@ -205,7 +205,7 @@ var Plugin plugin.Plugin = &LoggingSyslogPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "logging-syslog",
 		Name:    "Syslog",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 	client: newSyslogClient(),
 }

@@ -14,7 +14,7 @@ const (
 	togetherProviderType = "together"
 	togetherPluginSlug   = "ai-provider-together"
 	togetherPluginName   = "Together AI"
-	togetherVersion      = "2026.12.01-rc.1"
+	togetherVersion      = "2026.12.01"
 	togetherDescription  = "Routes McHarbor AI chat completions through Together AI's OpenAI-compatible endpoint, which serves a large catalog of hosted open-weights models."
 )
 

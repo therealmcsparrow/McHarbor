@@ -356,6 +356,6 @@ var Plugin plugin.Plugin = &IdentityLdapPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "identity-ldap",
 		Name:    "LDAP / Active Directory",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

@@ -87,5 +87,5 @@ var Plugin plugin.Plugin = &JSMPlugin{manifest: plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "comm-jira-service-management",
 	Name:    "Jira Service Management",
-	Version: "2026.12.02-rc.1",
+	Version: "2026.12.02",
 }}

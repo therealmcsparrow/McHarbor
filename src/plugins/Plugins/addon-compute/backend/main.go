@@ -77,7 +77,7 @@ var manifest = plugin.Manifest{
 	Schema:   "mcharbor.plugin/v1",
 	Slug:     "addon-compute",
 	Name:     "Compute Foundation",
-	Version:  "2026.12.05-rc.1",
+	Version:  "2026.12.05",
 	Author:   "McSparrow",
 	License:  "Apache-2.0",
 	Homepage: "https://www.mcharbor.eu/docs/plugins",

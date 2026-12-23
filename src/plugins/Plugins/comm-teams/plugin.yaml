@@ -35,14 +35,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-teams"
 name:     "Microsoft Teams"
-version:  "2026.12.01-rc.1"
+version:  "2026.12.01"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Microsoft Teams Incoming Webhook connector channel. POSTs an Adaptive Card with Title as a bold TextBlock header and Message as a wrapping TextBlock body to a Teams channel webhook URL. Install this plugin to add 'teams' as a channel_type in Settings > Notifications > Channels."
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 # Capabilities the plugin needs from the host.

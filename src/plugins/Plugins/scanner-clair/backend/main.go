@@ -156,7 +156,7 @@ var Plugin plugin.Plugin = &ScannerClairPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "scanner-clair",
 		Name:    "Clair",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 	client: newClairClient(),
 }

@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "secrets-vault"
 name:     "HashiCorp Vault and OpenBao"
-version:  "1.0.0-rc.1"
+version:  "1.0.0"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -13,7 +13,7 @@ description: >-
   file can reference them as ${secret:ext://<source>/<path>#<field>}. Signs in with a
   token or an AppRole held in the McHarbor vault.
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

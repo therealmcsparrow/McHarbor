@@ -1,12 +1,12 @@
 schema: "mcharbor.plugin/v1"
 slug: "storage-samba"
 name: "Samba"
-version: "2026.12.01-rc.1"
+version: "2026.12.01"
 description: "Backup destination backed by an SMB/CIFS share (samba.org). Anonymous, basic user/password, or NTLMv2 domain auth via go-smb2."
 author: "McSparrow <support@mcsparrow.eu>"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go: ">=1.23"
 
 permissions:

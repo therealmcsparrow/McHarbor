@@ -5,13 +5,13 @@ schema: "mcharbor.plugin/v1"
 
 slug: "ai-provider-gemini"
 name: "Google Gemini"
-version: "2026.12.01-rc.1"
+version: "2026.12.01"
 author: "McSparrow <support@mcsparrow.eu>"
 license: "McHarbor"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Routes McHarbor AI chat completions through Google Gemini's OpenAI-compatible endpoint. Models include Gemini 2.5 Pro, Gemini 2.5 Flash, and Gemini 2.0 Flash."
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go: ">=1.23"
 
 permissions:

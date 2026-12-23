@@ -195,6 +195,6 @@ var Plugin plugin.Plugin = &IdentityGenericOidcPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "identity-generic-oidc",
 		Name:    "Generic OpenID Connect",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

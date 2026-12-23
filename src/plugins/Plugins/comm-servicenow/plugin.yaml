@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-servicenow"
 name:     "ServiceNow"
-version:  "2026.12.02-rc.1"
+version:  "2026.12.02"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "ServiceNow ITSM channel. Opens, updates and resolves incidents (Table API) or sends Event Management events, and syncs their state back to McHarbor."
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

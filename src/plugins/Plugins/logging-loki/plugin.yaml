@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "logging-loki"
 name:     "Loki log store"
-version:  "2026.12.05-rc.1"
+version:  "2026.12.05"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -14,7 +14,7 @@ description: >-
   Loki, and ships each environment's logs with Grafana Alloy. Each environment is its own Loki tenant,
   with its own retention.
 
-mcharbor: ">=2026.12.03-rc.1"
+mcharbor: ">=2026.12.03"
 go:       ">=1.23"
 
 permissions:

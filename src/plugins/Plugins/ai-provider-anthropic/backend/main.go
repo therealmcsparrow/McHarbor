@@ -110,7 +110,7 @@ var Plugin plugin.Plugin = &anthropicPlugin{
 		Schema:   "mcharbor.plugin/v1",
 		Slug:     "ai-provider-anthropic",
 		Name:     "Anthropic Claude",
-		Version:  "2026.12.01-rc.1",
+		Version:  "2026.12.01",
 		Author:   "McSparrow",
 		License:  "Apache-2.0",
 		Homepage: "https://www.mcharbor.eu/docs/plugins",

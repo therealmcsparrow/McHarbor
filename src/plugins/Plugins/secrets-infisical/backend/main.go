@@ -54,7 +54,7 @@ var Plugin plugin.Plugin = &InfisicalPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "secrets-infisical",
 		Name:    "Infisical",
-		Version: "1.0.0-rc.1",
+		Version: "1.0.0",
 	},
 	handler: &handler{client: newInfisicalClient()},
 }

@@ -147,6 +147,6 @@ var Plugin plugin.Plugin = &StorageOwncloudPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-owncloud",
 		Name:    "ownCloud",
-		Version: "2026.12.01-rc.1",
+		Version: "2026.12.01",
 	},
 }

@@ -82,6 +82,6 @@ var Plugin plugin.Plugin = &OpenTextSMPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-opentext-sm",
 		Name:    "OpenText Service Management",
-		Version: "2026.12.02-rc.1",
+		Version: "2026.12.02",
 	},
 }

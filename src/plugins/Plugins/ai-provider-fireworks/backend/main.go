@@ -14,7 +14,7 @@ const (
 	fireworksProviderType = "fireworks"
 	fireworksPluginSlug   = "ai-provider-fireworks"
 	fireworksPluginName   = "Fireworks AI"
-	fireworksVersion      = "2026.12.01-rc.1"
+	fireworksVersion      = "2026.12.01"
 	fireworksDescription  = "Routes McHarbor AI chat completions through Fireworks AI's OpenAI-compatible inference API for hosted open-weights models."
 )
 
