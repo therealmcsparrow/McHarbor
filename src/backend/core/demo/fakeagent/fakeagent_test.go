@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -28,7 +29,10 @@ func serverSide(t *testing.T) (*httptest.Server, <-chan *coreagent.AgentTranspor
 	ready := make(chan *coreagent.AgentTransport, 1)
 	up := websocket.Upgrader{}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	var handlers sync.WaitGroup
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handlers.Add(1)
+		defer handlers.Done()
 		if r.URL.Query().Get("token") != "agt_test" {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
@@ -51,7 +55,11 @@ func serverSide(t *testing.T) (*httptest.Server, <-chan *coreagent.AgentTranspor
 			t.Log(err)
 		}
 	}))
-	t.Cleanup(srv.Close)
+	// Close does not wait for a hijacked connection, and its handler still logs to t.
+	t.Cleanup(func() {
+		srv.Close()
+		handlers.Wait()
+	})
 	return srv, ready
 }
 
@@ -60,7 +68,6 @@ func connect(t *testing.T, hostKey string) (*coreagent.AgentTransport, *estate.H
 	srv, ready := serverSide(t)
 	host := estate.Build(estate.DefaultSeed, time.Now()).Host(hostKey)
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
 	a := New(Config{
 		Host:    host,
 		Token:   "agt_test",
@@ -77,7 +84,15 @@ func connect(t *testing.T, hostKey string) (*coreagent.AgentTransport, *estate.H
 			return conn, err
 		},
 	})
-	go a.Run(ctx)
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		a.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-stopped
+	})
 	var tr *coreagent.AgentTransport
 	select {
 	case tr = <-ready:

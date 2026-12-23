@@ -17,15 +17,24 @@ const done: SwitchJob = {
   finishedAt: '2026-12-18T09:05:00Z',
 };
 
-function renderCard(job: SwitchJob) {
+function renderCard(job: SwitchJob, pendingSwitch = false) {
   return render(
     <TooltipProvider>
-      <SwitchJobCard job={job} />
+      <SwitchJobCard job={job} pendingSwitch={pendingSwitch} />
     </TooltipProvider>,
   );
 }
 
 describe('SwitchJobCard', () => {
+  it('says what a switch cut off by a restart left behind', () => {
+    const cut: SwitchJob = { id: 'j1', status: 'interrupted', withBackup: true, startedAt: '2026-12-18T09:00:00Z' };
+    const { unmount } = renderCard(cut, true);
+    expect(screen.getByText(/Nothing was switched/)).toBeInTheDocument();
+    unmount();
+    renderCard({ ...cut, backupId: 'exp-1' });
+    expect(screen.getByText(/exp-1/)).toHaveTextContent('Copy it off this host yourself');
+  });
+
   it('lists where the pre-switch backup was copied and keeps a failed copy behind StatusError', async () => {
     renderCard({
       ...done,

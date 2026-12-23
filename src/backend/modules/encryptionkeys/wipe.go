@@ -83,7 +83,8 @@ func WipeSealedValues(ctx context.Context, tx *sql.Tx, driver db.Driver, rules [
 			}
 		}
 	}
-	for _, q := range []string{`DELETE FROM encryption_rekey_progress`, `DELETE FROM encryption_rekey_runs`, `DELETE FROM encryption_keys`} {
+	for _, q := range []string{`DELETE FROM encryption_rekey_progress`, `DELETE FROM encryption_rekey_runs`,
+		`DELETE FROM encryption_switch_jobs`, `DELETE FROM encryption_keys`} {
 		if _, err := tx.ExecContext(ctx, q); err != nil {
 			return nil, fmt.Errorf("deleting the lost key ring: %w", err)
 		}
