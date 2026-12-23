@@ -94,9 +94,11 @@ out and every URL query string replaced by `?[REDACTED]` (a presigned URL signs 
 for scheduled backups alike; the host, path and status stay readable. A backup that stayed local, or whose copies failed, should be copied off the host
 by hand before you rely on it for a downgrade.
 
-The switch runs as a job on the node you used. If you restart McHarbor in the middle, the
-job's state is lost, but the ring either exists or it does not, so you can run the switch
-again.
+The switch runs as a job on the node you used, and its progress is stored, so every node shows it
+and it survives a restart. The result stays on the page for a week. If McHarbor stops in the
+middle, the page says **The switch was cut off** about two minutes later, with what that means: nothing
+was switched and you start again, or the key ring is active and you copy the backup off the
+host yourself. `mcharbor encryption status` shows it as `interrupted`.
 
 In a cluster any node can do the switch. If two nodes race, one ring wins, and the other node
 reports **Another node created the key ring first**. When the backup was written while the

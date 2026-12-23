@@ -29,7 +29,8 @@ function failureText(code: string | undefined, t: ReturnType<typeof useTranslati
   }
 }
 
-export function SwitchJobCard({ job }: { job: SwitchJob }) {
+/** `pendingSwitch` says whether the install still waits for the switch, which tells what an interrupted job left behind. */
+export function SwitchJobCard({ job, pendingSwitch }: { job: SwitchJob; pendingSwitch: boolean }) {
   const { t } = useTranslation('encryption');
   if (job.status === 'running') {
     return (
@@ -45,6 +46,17 @@ export function SwitchJobCard({ job }: { job: SwitchJob }) {
         <Spinner size="sm" decorative />
         {t('job.copying', { id: job.backupId ?? '' })}
       </output>
+    );
+  }
+  if (job.status === 'interrupted') {
+    return (
+      <Alert variant="warning" title={t('job.interrupted.title')}>
+        {job.backupId
+          ? t('job.interrupted.copying', { id: job.backupId })
+          : pendingSwitch
+            ? t('job.interrupted.notSwitched')
+            : t('job.interrupted.switched')}
+      </Alert>
     );
   }
   if (job.status === 'failed') {

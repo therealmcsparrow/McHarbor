@@ -151,6 +151,12 @@
       "failed": "La copie vers {{name}} a échoué",
       "errorTitle": "Pourquoi la copie vers {{name}} a échoué"
     },
+    "interrupted": {
+      "title": "Le basculement a été interrompu",
+      "notSwitched": "McHarbor s'est arrêté pendant le basculement. Rien n'a été basculé : relancez-le.",
+      "switched": "McHarbor s'est arrêté avant d'indiquer le résultat. L'anneau de clés est actif. Vérifiez dans Paramètres, Sauvegarde de l'instance, que la sauvegarde est présente.",
+      "copying": "L'anneau de clés est actif, mais McHarbor s'est arrêté pendant la copie de la sauvegarde {{id}}. Copiez-la vous-même hors de cet hôte."
+    },
     "failed": "Le passage a échoué. Rien n'a été changé.",
     "failure": {
       "generic": "Le passage n'a pas pu être mené à bien.",

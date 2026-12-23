@@ -151,6 +151,12 @@
       "failed": "La copia a {{name}} falló",
       "errorTitle": "Por qué falló la copia a {{name}}"
     },
+    "interrupted": {
+      "title": "El cambio se interrumpió",
+      "notSwitched": "McHarbor se detuvo durante el cambio. No se cambió nada: inícielo de nuevo.",
+      "switched": "McHarbor se detuvo antes de informar del resultado. El anillo de claves está activo. Compruebe en Ajustes, Copia de seguridad de la instancia, si la copia está ahí.",
+      "copying": "El anillo de claves está activo, pero McHarbor se detuvo al copiar la copia de seguridad {{id}}. Cópiela usted mismo fuera de este host."
+    },
     "failed": "El cambio falló. No se cambió nada.",
     "failure": {
       "generic": "No se pudo completar el cambio.",

@@ -213,9 +213,14 @@ type Status struct {
 }
 
 // Status assembles the status page's view: ring state, keys, the latest run, legacy fingerprints,
-// whether the previous master is still needed, and this node's switch job.
+// whether the previous master is still needed, and the latest switch job.
 func (s *Service) Status(ctx context.Context) (*Status, error) {
-	st := &Status{MasterSource: s.d.MasterSource, LegacyFingerprints: map[string]int{}, Switch: s.d.Switcher.Job()}
+	st := &Status{MasterSource: s.d.MasterSource, LegacyFingerprints: map[string]int{}}
+	job, err := s.d.Switcher.StoredJob(ctx)
+	if err != nil {
+		return nil, err
+	}
+	st.Switch = job
 	if s.d.Ring != nil {
 		rs := s.d.Ring.State()
 		st.RingLoaded, st.RingReason, st.PendingSwitch = rs.Loaded, rs.Reason, s.d.Ring.PendingSwitch()

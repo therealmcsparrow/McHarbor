@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 18:00 — McHarbor 2026.12.03 — The encryption switch after a restart
+
+### Changed
+- `settings/system/encryption/README.md` — the status page keeps the switch's result for a week and says when a restart cut it off.
+
 ## 2026-12-23 17:00 — McHarbor 2026.12.03 — Security role
 
 ### Changed
