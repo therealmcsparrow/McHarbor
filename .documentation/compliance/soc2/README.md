@@ -61,8 +61,8 @@ every one names the permission key it needs.
 
 Several criteria above rest on `audit_logs` being tamper-evident. That claim is conditional on
 configuration in five separate ways, and **[Evidence integrity](../evidence-integrity/README.md)
-states each one**. In particular: the chain is an HMAC and seals nothing when `MCHARBOR_SECRET`
-is unset, the export signature cannot be verified by an external auditor, write-once ships off,
+states each one**. In particular: the chain is an HMAC and seals nothing while
+`audit.hash_chain.enabled` is off, the export signature cannot be verified by an external auditor, write-once ships off,
 and a plain install forwards nothing to a SIEM.
 
 Cite that page alongside any audit-trail criterion rather than citing the log alone.

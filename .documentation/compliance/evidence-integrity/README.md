@@ -14,7 +14,7 @@ unanswered question into the "answered" column of somebody's audit.
 | Commonly stated as | What the code actually does | Where |
 |---|---|---|
 | "SHA-256 hash-chained" | **HMAC-SHA256, keyed** with the instance secret. That is a message authentication code, not a bare digest: whoever holds the key can recompute any row's hash | `core/audit/hash_chain.go` `ComputeRowHash`; the chain columns are in `core/db/migrations/072_audit.sql` |
-| implied always on | **Nothing is sealed at all when `MCHARBOR_SECRET` is unset.** The verifier reports `KeyConfigured: false`, escalates its own audit row to severity `error`, broadcasts "Audit hash-chain HMAC key is not configured", and counts `UnsealedRows` as a first-class number | `modules/audit/service.go` `VerifyHashChain`; `modules/audit/hash_verifier.go` |
+| implied always on | **On by default, and it can be switched off.** The key always exists: when `MCHARBOR_SECRET` is unset, McHarbor generates a secret into `$DATA_DIR/.secret` at start and seals with that. Rows are written unsealed while `audit.hash_chain.enabled` is off, and the verifier counts them as `UnsealedRows` | `platform.go` `prepare`; `core/bootstrapfs/secret.go` `EnsureSecret`; `core/audit/audit.go`; `modules/audit/service.go` `VerifyHashChain` |
 | "verified on a schedule" | **Accurate.** Hourly, leader-gated, writes an `audit.verified.scheduled` row every time, and broadcasts a notification the first time a given failure appears | `modules/audit/hash_verifier.go`, `hashVerifyInterval = time.Hour` |
 | "exportable signed" | **An HMAC under the instance's own hash key.** Anyone holding that key can forge the signature, and **an external auditor cannot verify it at all**, because they have no key. The export is also silently capped at 10,000 rows | `modules/audit/export.go` `signExportMetadata` → `core/encryption/encryption.go` `StableHash`; `maxExportRows = 10000` |
 | "write-once" | **Opt-in and seeded `off`.** When on, it is enforced by two SQLite triggers, and the delete trigger has a documented bypass: setting `audit.worm_delete_allowed` to `1` permits a sanctioned delete | `core/db/migrations/072_audit.sql` seeds `audit.worm` as `'off'`; `core/audit/worm.go` `WithSanctionedDelete` |
@@ -22,18 +22,21 @@ unanswered question into the "answered" column of somebody's audit.
 
 ## What each of those means for a control
 
-### The chain is keyed, and the key may be absent
+### The chain is keyed, and it can be switched off
 
-The chain proves that rows have not been altered **by someone who does not hold
-`MCHARBOR_SECRET`**. It does not prove anything against an attacker who does, and it proves
-nothing at all when the secret is unset. In that case rows are written unsealed and the
-verifier says so out loud rather than reporting success.
+The chain proves that rows have not been altered **by someone who does not hold the instance
+secret**. It does not prove anything against somebody who does. The secret is the value of
+`MCHARBOR_SECRET` when you set one, and otherwise the one McHarbor generated into
+`$DATA_DIR/.secret`, so anyone who can read the data directory can read a generated secret.
+
+Rows written while `audit.hash_chain.enabled` is off carry no seal, and the chain proves
+nothing about them. The setting is on by default.
 
 So the honest statement of the control is conditional, and the condition is checkable:
 
-> Audit rows are HMAC-SHA256 chained and verified hourly **when `MCHARBOR_SECRET` is set**.
-> When it is not, rows are unsealed, the hourly verification records severity `error`, and
-> `UnsealedRows` counts them.
+> Audit rows are HMAC-SHA256 chained and verified hourly **while `audit.hash_chain.enabled` is
+> on**, which is the default. Rows written while it is off are unsealed, and `UnsealedRows`
+> counts them.
 
 Before citing tamper-evidence, read the verification (`GET /api/audit/verify`, key
 `audit.view`) and take three numbers from its result: `keyConfigured`, `unsealed` and

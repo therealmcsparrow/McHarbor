@@ -22,6 +22,11 @@ convention carry a date only.
 ### Changed
 - `virtual-machines/README.md` — an upload waits on the disk with the most room, and what space an import needs.
 
+## 2026-12-23 18:15 — McHarbor 2026.12.03 — When audit rows are sealed
+
+### Changed
+- `compliance/evidence-integrity/README.md`, `compliance/soc2/README.md`, `screens/audit/integrity.md` — audit rows are sealed with a generated secret when `MCHARBOR_SECRET` is unset. They are unsealed only while `audit.hash_chain.enabled` is off.
+
 ## 2026-12-23 18:00 — McHarbor 2026.12.03 — The encryption switch after a restart
 
 ### Changed

@@ -20,7 +20,7 @@ trail this can take a while: it checks up to 1,000,000 rows. Each run writes an
 | **Chain verified** | Every sealed row checked out |
 | **Verified with unsealed or unchecked rows** | Nothing is broken, but some rows were written with the hash chain off, or the trail is longer than one run checks |
 | **Chain broken** | A row does not match, or does not link to the row before it. The dialog names the first broken row and the reason |
-| "No HMAC key is configured" | `MCHARBOR_SECRET` is not set, so sealed rows cannot be checked |
+| "No HMAC key is configured" | The server is running without its instance secret, so sealed rows cannot be checked. McHarbor generates a secret at start when `MCHARBOR_SECRET` is unset, so a normal install does not show this |
 
 ## The figures
 
