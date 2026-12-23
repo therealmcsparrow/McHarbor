@@ -286,7 +286,8 @@ jobs:
   race-shards:
     # Advisory: every backend package under the race detector, dealt across four shards because one
     # hosted runner cannot finish them all. The slowest packages are dealt first (back and forth, so
-    # no shard gets all the big ones), the rest in name order; a new package joins by itself.
+    # no shard gets all the big ones), the rest in name order; a new package joins by itself
+    # (scripts/development/race-shard.sh).
     name: Go race detector (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     continue-on-error: true
@@ -311,34 +312,7 @@ jobs:
         working-directory: src/backend
         env:
           GOWORK: 'off'
-          SHARD: ${{ matrix.shard }}
-          SHARDS: '4'
-          SLOWEST: >-
-            modules/gitops core/secrets modules/stacks modules/dataroot
-            modules/encryptionkeys modules/updates modules/demo modules/containers
-            modules/container_backups modules/approvals core/nodelink modules/envmigrate
-            modules/appstore/plugins modules/versions modules/builds modules/identity
-        run: |
-          set -euo pipefail
-          root="$(go list -m)"
-          all="$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./... | sort)"
-          slow="$(for p in $SLOWEST; do grep -Fx "$root/$p" <<<"$all" || true; done)"
-          rest="$(grep -vFx -f <(printf '%s\n' "$slow") <<<"$all")"
-          mine=()
-          i=0
-          for p in $slow; do
-            row=$((i / SHARDS)); col=$((i % SHARDS))
-            if (( row % 2 )); then col=$((SHARDS - 1 - col)); fi
-            if (( col == SHARD )); then mine+=("$p"); fi
-            i=$((i + 1))
-          done
-          i=0
-          for p in $rest; do
-            if (( i % SHARDS == SHARD )); then mine+=("$p"); fi
-            i=$((i + 1))
-          done
-          echo "shard $SHARD: ${#mine[@]} packages"
-          go test -race -count=1 -timeout 30m "${mine[@]}"
+        run: ../../scripts/development/race-shard.sh "${{ matrix.shard }}" 4
 
   plugin-backends:
     # Each plugin backend is its own Go module (src/plugins/Plugins/<slug>/go.mod, replaced onto

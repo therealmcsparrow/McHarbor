@@ -139,10 +139,19 @@ Add-SanityCheck -Report $report -Id 7 -Title 'en/ keys with no literal or dynami
 
 # 8. Backend i18n code coverage
 $codesFile = Join-Path $Root 'src\backend\core\i18n\codes.go'
+$splitFiles = @(Get-ChildItem -LiteralPath (Join-Path $Root 'src\backend\core\i18n') -File -Filter 'codes_*.go' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*_test.go' } | ForEach-Object { $_.FullName })
 $msgFile = Join-Path $Root 'src\backend\core\i18n\messages.go'
 $missingMsgs = @(); $langCount = 0
 if ((Test-Path -LiteralPath $codesFile) -and (Test-Path -LiteralPath $msgFile)) {
-  $codes = @([regex]::Matches((Get-SanityText $codesFile), '(?m)^\s*((?:Err|Msg)\w+)\s+MsgCode\s*=') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+  $codes = @(@($codesFile) + $splitFiles | ForEach-Object { [regex]::Matches((Get-SanityText $_), '(?m)^\s*((?:Err|Msg)\w+)\s+MsgCode\s*=') } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+  $splitPresent = @{}
+  foreach ($f in $splitFiles) {
+    foreach ($block in [regex]::Matches((Get-SanityText $f), '(?ms)^\t([A-Z]{2}): \{\r?$(.*?)^\t\},')) {
+      $lang = $block.Groups[1].Value
+      if (-not $splitPresent.ContainsKey($lang)) { $splitPresent[$lang] = New-Object 'System.Collections.Generic.HashSet[string]' }
+      foreach ($m in [regex]::Matches($block.Groups[2].Value, '(?m)^\s*((?:Err|Msg)\w+)\s*:')) { $splitPresent[$lang].Add($m.Groups[1].Value) | Out-Null }
+    }
+  }
   $msgText = Get-SanityText $msgFile
   $maps = @([regex]::Matches($msgText, '(?m)^var (messages\w+) = map\[MsgCode\]string\{'))
   $langCount = $maps.Count
@@ -152,11 +161,13 @@ if ((Test-Path -LiteralPath $codesFile) -and (Test-Path -LiteralPath $msgFile)) 
     $body = $msgText.Substring($start, $end - $start)
     $present = New-Object 'System.Collections.Generic.HashSet[string]'
     foreach ($m in [regex]::Matches($body, '(?m)^\s*((?:Err|Msg)\w+)\s*:')) { $present.Add($m.Groups[1].Value) | Out-Null }
+    $lang = $maps[$i].Groups[1].Value -replace '^messages', ''
+    if ($splitPresent.ContainsKey($lang)) { $present.UnionWith($splitPresent[$lang]) }
     foreach ($c in $codes) { if (-not $present.Contains($c)) { $missingMsgs += New-SanityHit -File 'src/backend/core/i18n/messages.go' -Line 0 -Text ("{0} missing in {1}" -f $c, $maps[$i].Groups[1].Value) } }
   }
   Add-SanityCheck -Report $report -Id 8 -Title 'MsgCode constants without a message in every language map' -Hits $missingMsgs -Mode strict -Severity medium `
-    -Remediation 'Add the code to each messages<LANG> map in core/i18n/messages.go (EN string is acceptable until translated).' `
-    -Note ("{0} codes in codes.go, {1} language maps in messages.go." -f $codes.Count, $langCount) -Command 'rg -n "Err[A-Z]|Msg[A-Z]" src/backend/core/i18n/codes.go'
+    -Remediation 'Add the code to each messages<LANG> map in core/i18n/messages.go, or to every language of its codes_<topic>.go (EN string is acceptable until translated).' `
+    -Note ("{0} codes in core/i18n/codes*.go, {1} language maps." -f $codes.Count, $langCount) -Command 'rg -n "Err[A-Z]|Msg[A-Z]" src/backend/core/i18n --glob "codes*.go"'
 } else {
   Add-SanityCheck -Report $report -Id 8 -Title 'MsgCode constants without a message in every language map' -Skipped -SkipReason 'core/i18n/codes.go or messages.go not found'
 }
