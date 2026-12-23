@@ -61,6 +61,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **"Create and start" starts a new VM.** A VM made from an image, a disc or an existing disk was only created, and was set to start with the host instead. That setting is no longer switched on for you; VMs you made this way keep it until you turn it off in their settings.
 - **The phone screen no longer scrolls past the bottom menu.** While the browser showed its address bar, the page was taller than the screen. The same is fixed for the regular interface on a phone.
 - **The plugin install window picks a build that works on a prerelease.** On a prerelease of McHarbor it preselected the stable build, which installed but could not load.
 - **A VM snapshot with memory resumes the VM.** Going back used to start it from scratch, although the memory was saved. If the VM's hardware changed since, it starts normally and says why.

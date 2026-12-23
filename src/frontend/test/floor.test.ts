@@ -66,6 +66,7 @@ const FLOOR: Record<string, number> = {
   'resources/components/ui/NumberInput.test.tsx': 6,
   'test/number-input-guard.test.ts': 2,
   'test/page-scroll-contract.test.ts': 5,
+  'test/plugins/kvm-create-start.test.tsx': 2,
   'resources/utils/numberText.test.ts': 2,
   'resources/utils/keyboardCapture.test.ts': 3,
   'resources/utils/agentMoved.test.ts': 3,
