@@ -6,7 +6,7 @@ McHarbor is a self-hosted control plane for Docker environments, extendable to K
 
 Deploy it as a Docker container, connect it to the host Docker socket, and start managing infrastructure from one clean, dark-first interface. Add remote Docker hosts through the outbound McHarbor agent, install the Kubernetes or Swarm plugin to manage clusters beside Docker environments, stream logs, open browser terminals, build dashboards, automate routine work, and keep a clear record of operational changes without handing your infrastructure to a third party. McHarbor is free for personal and homelab use. Commercial and business use requires a commercial license.
 
-**Current release: 2026.12.03-rc.1 (prerelease).** See [What's New in 2026.12.03-rc.1](#whats-new-in-20261203-rc1) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
+**Current release: 2026.12.03-rc.2 (prerelease).** See [What's New in 2026.12.03-rc.2](#whats-new-in-20261203-rc2) and the [CHANGELOG](CHANGELOG.md). Upgrading from 2.x? Read the breaking changes of [2026.10.01](CHANGELOG.md#20261001---2026-10-21) first.
 
 ## Why McHarbor
 
@@ -117,9 +117,9 @@ McHarbor is built for the work that happens after deployment.
 - **Plugin SBOMs Your Host Checks Itself**: Every plugin release in the catalog ships an SPDX bill of materials with its package hash inside and a signature of its own. The Store marks a release "Verified by your McHarbor host" only after the host has verified it, and `mcharbor plugin sbom <slug> --verify` does the same from a pipeline.
 - **A Plugin Catalog With A Trust List**: A host can check the official catalog index against signed metadata with an expiry, refuse an expired, older or wrongly signed copy, keep serving the last copy it accepted, and say why in the Store and in `mcharbor plugin catalog trust`. Active in a build that carries a pinned root.
 
-## What's New in 2026.12.03-rc.1
+## What's New in 2026.12.03-rc.2
 
-McHarbor 2026.12.03-rc.1, the release candidate for 2026.12.03, adds alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a person. The full list is in [CHANGELOG.md](CHANGELOG.md).
+McHarbor 2026.12.03-rc.2, the release candidate for 2026.12.03, adds alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a person. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 - **Vault seal**: Turn it on under Settings → System → Security and the master key is no longer stored on the disk. After a restart, a passphrase, key shares or a file you placed unseals McHarbor (`/unseal`, `mcharbor unseal`). It needs the new permission `seal.manage`. If every credential is lost, so are the stored secrets.
 - **Acknowledge alerts without managing them**: The new `alerts.acknowledge` permission lets a phone, an integration or an on-call role acknowledge a firing alert without editing, testing or deleting rules. On upgrade every role, preset and API key that held `alerts.manage` also holds it.

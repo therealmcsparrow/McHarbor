@@ -2,7 +2,7 @@
 
 All notable changes to McHarbor are documented in this file.
 
-## [2026.12.03-rc.1] - 2026-12-23
+## [2026.12.03-rc.2] - 2026-12-23
 
 Alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a
 person, so a phone or an integration such as Home Assistant can act with narrow rights. Upgrade migrations give
@@ -98,6 +98,7 @@ two columns to approval decisions.
 
 ### Security
 
+- **The bundled scanners no longer carry known holes themselves.** Trivy and Grype are compiled in the image build with the current Go version, because their own releases still use an older one.
 - **Plugin frontends use patched packages.** All 60 plugin frontends moved to current versions of vite, react-router, source-map-js and i18next, and their bundles were rebuilt.
 - **Agent: the token stays out of URLs, install commands and Windows environments.** The agent sends its token in the `Authorization` header instead of `?token=`, which proxies and access logs can record; it uses the URL only against an older McHarbor, and older agents keep working. The Docker, Compose and binary commands in **Add environment** seal the token or mount it as a secret file instead of passing `MCHARBOR_AGENT_TOKEN`, and need an agent from this release. On Windows the agent now seals its token with Windows data protection for the account it runs as.
 - **Agent: the token no longer has to live in the agent's environment.** The agent reads its token, in order, from `MCHARBOR_AGENT_TOKEN_FILE`, a `mcharbor_agent_token` secret (`/run/secrets/mcharbor_agent_token`), a `mcharbor_agent_token` systemd credential, its own seal (`$MCHARBOR_DATA_DIR/token.sealed`), and only then `MCHARBOR_AGENT_TOKEN`. A token found in `MCHARBOR_AGENT_TOKEN` is deprecated: the agent warns, seals it after its first successful connection (`systemd-creds` on a native systemd host running as root, otherwise AES-256-GCM bound to the machine id and a salt kept in the seal, mode 0600; never on Windows, where the agent warns and `MCHARBOR_AGENT_TOKEN_FILE` is the answer), and the variable can then be removed. The install script and the SSH deploy now hand the token over as `LoadCredentialEncrypted=`/`LoadCredential=` (binary), or have the image seal it into the container's data directory and check it opens (container); the unit is created 0600, and the SSH deploy sends its script on stdin rather than as the remote command; an agent or systemd too old for that still gets the variable. New `mcharbor-agent token seal|status|forget` commands on the agent host. Existing installs need no action. The seal stops the token turning up in `docker inspect`, `systemctl show` or a copied unit file; it does not protect against root on the agent host (see Agents → Token storage). The agent change ships with the next agent build.

@@ -153,30 +153,31 @@ COPY signing/plugin-signing.pub /trust/plugin-signing.pub
 COPY VERSION /VERSION
 COPY BUILD /BUILD
 
-FROM --platform=$BUILDPLATFORM alpine:3.25 AS scanners
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS scanners
 ARG TARGETARCH
 ARG TRIVY_VERSION=0.77.0
-ARG TRIVY_SHA256_AMD64=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
-ARG TRIVY_SHA256_ARM64=fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
-ARG GRYPE_VERSION=0.122.1
-ARG GRYPE_SHA256_AMD64=f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
-ARG GRYPE_SHA256_ARM64=819e5be3d9516432fedb7b6b56df7306c3a16607606dfc05826eefbb00e471da
-RUN apk add --no-cache curl
+ARG TRIVY_SUM=h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
+ARG GRYPE_VERSION=0.124.0
+ARG GRYPE_SUM=h1:YhLWTy5qM3aFcgVmu7/80Wh84Z/aG9yjMRUvuow+L+E=
+ARG SCANNER_XNET_VERSION=v0.65.0
+ENV CGO_ENABLED=0 GOOS=linux GOFLAGS=-mod=mod GOTOOLCHAIN=local
 RUN set -eu; \
-    case "${TARGETARCH:-amd64}" in \
-      amd64) trivy_os=Linux-64bit; trivy_sha="$TRIVY_SHA256_AMD64"; grype_arch=amd64; grype_sha="$GRYPE_SHA256_AMD64" ;; \
-      arm64) trivy_os=Linux-ARM64; trivy_sha="$TRIVY_SHA256_ARM64"; grype_arch=arm64; grype_sha="$GRYPE_SHA256_ARM64" ;; \
-      *) echo "unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
-    esac; \
-    mkdir -p /out /tmp/dl && cd /tmp/dl && \
-    curl -fsSLo trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_${trivy_os}.tar.gz" && \
-    curl -fsSLo grype.tar.gz "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_${grype_arch}.tar.gz" && \
-    echo "${trivy_sha}  trivy.tar.gz" | sha256sum -c - && \
-    echo "${grype_sha}  grype.tar.gz" | sha256sum -c - && \
-    tar -xzf trivy.tar.gz -C /out trivy && \
-    tar -xzf grype.tar.gz -C /out grype && \
-    chmod 0755 /out/trivy /out/grype && \
-    cd / && rm -r /tmp/dl
+    export GOARCH="${TARGETARCH:-amd64}"; \
+    mkdir -p /out; \
+    build() { \
+      name="$1"; module="$2"; version="$3"; want="$4"; ldflags="$5"; \
+      go mod download -json "$module@v$version" > /tmp/mod.json; \
+      got="$(sed -n 's/.*"Sum": "\(.*\)".*/\1/p' /tmp/mod.json)"; \
+      [ "$got" = "$want" ] || { echo "$name $version: checksum $got, want $want" >&2; exit 1; }; \
+      cp -r "$(sed -n 's/.*"Dir": "\(.*\)".*/\1/p' /tmp/mod.json)" "/src-$name"; \
+      chmod -R u+w "/src-$name"; \
+      cd "/src-$name"; \
+      go get "golang.org/x/net@$SCANNER_XNET_VERSION"; \
+      go build -trimpath -ldflags "-s -w $ldflags" -o "/out/$name" "./cmd/$name"; \
+      cd /; \
+    }; \
+    build trivy github.com/aquasecurity/trivy "$TRIVY_VERSION" "$TRIVY_SUM" "-X github.com/aquasecurity/trivy/pkg/version/app.ver=$TRIVY_VERSION"; \
+    build grype github.com/anchore/grype "$GRYPE_VERSION" "$GRYPE_SUM" "-X main.version=$GRYPE_VERSION"
 
 # Stage 3: Production
 FROM debian:bookworm-slim AS production
