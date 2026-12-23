@@ -112,8 +112,8 @@
     "submit": "Confirmer"
   },
   "panel": {
-    "title": "Scellement du coffre",
-    "intro": "Avec le scellement actif, la clé maîtresse n'est jamais stockée en clair. McHarbor continue de fonctionner après un redémarrage, mais les secrets enregistrés restent verrouillés jusqu'à ce que quelqu'un le descelle.",
+    "title": "Scellement du coffre (bêta)",
+    "intro": "Avec le scellement actif, la clé maîtresse n'est jamais stockée en clair. McHarbor continue de fonctionner après un redémarrage, mais les secrets enregistrés restent verrouillés jusqu'à ce que quelqu'un le descelle. Bêta : pas encore testé avec plusieurs serveurs derrière un répartiteur de charge.",
     "loadFailed": "Impossible de charger l'état du scellement du coffre",
     "status": "Scellement",
     "mode": "Déverrouillé avec",

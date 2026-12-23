@@ -23,7 +23,7 @@
   },
   "setup": {
     "title": "Antes de começar",
-    "intro": "O snapshot-truenas conversa com a API middleware do TrueNAS via HTTPS. Confirme que a API está acessível a partir do host e depois preencha o formulário.",
+    "intro": "Beta: ainda não testado num servidor TrueNAS real. Teste a ligação e um restauro antes de confiar nele. O snapshot-truenas conversa com a API middleware do TrueNAS via HTTPS. Confirme que a API está acessível a partir do host e depois preencha o formulário.",
     "steps": {
       "1": {
         "title": "Confirme que o middleware do TrueNAS está acessível",

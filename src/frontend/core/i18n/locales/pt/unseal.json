@@ -112,8 +112,8 @@
     "submit": "Confirmar"
   },
   "panel": {
-    "title": "Selagem do cofre",
-    "intro": "Com a selagem ativada, a chave mestra nunca é guardada em claro. O McHarbor continua a funcionar após um reinício, mas os segredos guardados ficam bloqueados até alguém o deselar.",
+    "title": "Selagem do cofre (beta)",
+    "intro": "Com a selagem ativada, a chave mestra nunca é guardada em claro. O McHarbor continua a funcionar após um reinício, mas os segredos guardados ficam bloqueados até alguém o deselar. Beta: ainda não testado com vários servidores atrás de um balanceador de carga.",
     "loadFailed": "Não foi possível carregar o estado da selagem do cofre",
     "status": "Selagem",
     "mode": "Desbloqueado com",

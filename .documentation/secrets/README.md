@@ -102,6 +102,9 @@ McHarbor; a `docker compose up` run by hand on the host does not recreate it.
 
 ### Setting up TPM encryption through the agent
 
+**Beta:** the TPM-protected folder is not yet tested on a real server with a TPM. Try it on a test server first. Plain sealed
+volumes are not beta.
+
 On an environment with a **native agent** on a systemd host with a TPM2 device, **Set up TPM
 encryption** in the panel prepares the folder for you (`secrets.sealed_storage.manage`, with a
 step-up window). Setup:

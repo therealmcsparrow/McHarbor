@@ -109,6 +109,8 @@ who asked can make one change. They stay in the web interface, because an API ke
 
 ## Several nodes
 
+**Beta:** the seal is not yet tested with several servers behind a load balancer. Try your own failover before you rely on it.
+
 Every running node must have this version before you turn the seal on. A change on one node reaches the others within
 a few seconds.
 

@@ -2,6 +2,8 @@
 
 Takes ZFS snapshots on TrueNAS SCALE or CORE through the middleware API, so a container's data can be captured consistently without `docker pause`.
 
+**Beta:** not yet tested on a real TrueNAS server. Test the connection and a restore before you rely on it.
+
 - **Slug** `snapshot-truenas`, **version** 2026.09.01, **driver type** `truenas`
 - **Host range** `>=2026.09.01`
 - **Where it appears** the consistency mode on an environment, and on a backup plan

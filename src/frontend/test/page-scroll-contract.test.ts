@@ -151,3 +151,16 @@ describe('page scroll contract', () => {
     }
   });
 });
+
+describe('phone viewport', () => {
+  // 100vh is the screen without the browser's address bar, so on a phone a 100vh body or shell is
+  // taller than what is visible and the whole page scrolls past the bottom menu.
+  it.each(['index.html', 'resources/layout/AppLayout.tsx', 'modules/oncall/layout/OnCallLayout.tsx'])(
+    '%s sizes itself to the visible height',
+    (file) => {
+      const source = readFileSync(resolve(FRONTEND, file), 'utf8');
+      expect(source).toMatch(/\bh-dvh\b/);
+      expect(source).not.toMatch(/\bh-screen\b|100vh/);
+    },
+  );
+});

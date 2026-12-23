@@ -100,7 +100,7 @@ export function AppLayout() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
+      <div className="flex h-dvh items-center justify-center bg-background">
         <Spinner size="xl" />
       </div>
     );
@@ -124,7 +124,7 @@ export function AppLayout() {
         over it. Without something drifting underneath, the glass panels
         have nothing to blur and read as flat low-contrast cards. */}
       <Aurora />
-      <div className="relative z-10 flex h-screen overflow-hidden bg-transparent">
+      <div className="relative z-10 flex h-dvh overflow-hidden bg-transparent">
         <Sidebar />
         <div className="flex flex-1 flex-col overflow-hidden">
           <Header />

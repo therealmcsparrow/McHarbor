@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStreamPluginAction } from '../hooks/useStreamPlugin';
+import { useHostVersion } from '@resources/hooks/useHostVersion';
 import { isUnsignedVersion } from '../components/PluginSignature';
+import { orderForHost } from '../utils/installOrder';
 import type { PluginEntry, PluginVersion } from '../types/plugins';
 
 const STREAM_OPTIONS = {};
@@ -35,6 +37,7 @@ export interface PendingInstall {
 // the plugin store page: picker phase, install target, update target and
 // the stream state that drives the progress UI.
 export function usePluginInstallFlow(onDispatch: () => void) {
+  const host = useHostVersion();
   const [installTarget, setInstallTarget] = useState<InstallTarget | null>(null);
   // Modal picker phase — set when the user clicks Install on a
   // multi-version card. Cleared by confirmInstall (→ SSE starts) or
@@ -71,10 +74,11 @@ export function usePluginInstallFlow(onDispatch: () => void) {
     setUpdateTargetName(null);
     // Synthesise a fallback versions[] when the catalog entry uses the
     // legacy single-version shape. The catalog loader guarantees
-    // versions[0] is the latest either way.
+    // versions[0] is the newest stable; orderForHost moves the build a
+    // prerelease host can load to the front.
     const versions: PluginVersion[] =
       entry.versions.length > 0
-        ? entry.versions
+        ? orderForHost(entry.versions, host)
         : [
             {
               version: entry.version,

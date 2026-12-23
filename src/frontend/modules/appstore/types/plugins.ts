@@ -130,6 +130,8 @@ export interface PluginVersion {
   sbom_sha256?: string;
   sbom_signature?: string;
   sbom_state?: SbomState;
+  /** Lowest McHarbor release this build runs on, as a version or a range such as `>=2026.12.01`. */
+  min_mcharbor?: string;
 }
 
 // POST /api/appstore/plugins/install body. For local catalog

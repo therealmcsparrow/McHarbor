@@ -112,8 +112,8 @@
     "submit": "Confirmar"
   },
   "panel": {
-    "title": "Sellado de la bóveda",
-    "intro": "Con el sellado activado, la clave maestra nunca se guarda en claro. McHarbor sigue funcionando tras un reinicio, pero los secretos guardados quedan bloqueados hasta que alguien lo deselle.",
+    "title": "Sellado de la bóveda (beta)",
+    "intro": "Con el sellado activado, la clave maestra nunca se guarda en claro. McHarbor sigue funcionando tras un reinicio, pero los secretos guardados quedan bloqueados hasta que alguien lo deselle. Beta: aún no se ha probado con varios servidores detrás de un balanceador de carga.",
     "loadFailed": "No se pudo cargar el estado del sellado de la bóveda",
     "status": "Sellado",
     "mode": "Desbloqueado con",

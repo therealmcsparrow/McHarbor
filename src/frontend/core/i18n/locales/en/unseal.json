@@ -112,8 +112,8 @@
     "submit": "Confirm"
   },
   "panel": {
-    "title": "Vault seal",
-    "intro": "With the seal on, the master key is never stored in plain form. McHarbor still runs after a restart, but stored secrets stay locked until someone unseals it.",
+    "title": "Vault seal (beta)",
+    "intro": "With the seal on, the master key is never stored in plain form. McHarbor still runs after a restart, but stored secrets stay locked until someone unseals it. Beta: not yet tested with several servers behind a load balancer.",
     "loadFailed": "Could not load the vault seal status",
     "status": "Seal",
     "mode": "Unlocked with",
