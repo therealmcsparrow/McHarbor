@@ -24,14 +24,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "identity-generic-oidc"
 name:     "Generic OpenID Connect"
-version:  "2026.11.01"
+version:  "2026.12.01-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Generic OpenID Connect identity provider. OIDC authorization-code flow for any compliant IdP — Auth0, Okta, Keycloak, AWS Cognito, Ping, ForgeRock, LemonLDAP, and others. The plugin discovers endpoints via <issuer>/.well-known/openid-configuration. Install to add 'Generic OpenID Connect' as a provider_type in Settings > Security > Identity Providers."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 # Capabilities the plugin needs from the host.

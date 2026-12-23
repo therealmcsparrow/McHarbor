@@ -44,3 +44,21 @@ func TestRC1AgentClearsTheDecemberFloors(t *testing.T) {
 		}
 	}
 }
+
+// TestThePrereleaseAgentClearsThisReleasesFloors: 2026.12.03-rc.1 sorts below 2026.12.03, so a
+// floor that names the final version would switch the new features off on the agent that is
+// meant to try them out.
+func TestThePrereleaseAgentClearsThisReleasesFloors(t *testing.T) {
+	raw, err := os.ReadFile("../../../../BUILD")
+	if err != nil {
+		t.Fatalf("read repo BUILD: %v", err)
+	}
+	build := strings.TrimSpace(string(raw))
+	conn := &AgentConnection{Version: "2026.12.03-rc.1", Build: build, Capabilities: []string{CapabilityReport, CapabilityBuildx}}
+	if err := (&AgentTransport{conn: conn}).BuildxSyntaxReady(); err != nil {
+		t.Errorf("buildx syntax: %v", err)
+	}
+	if !SupportsComposeStream(conn.Version, conn.Build) {
+		t.Error("compose streaming is refused")
+	}
+}

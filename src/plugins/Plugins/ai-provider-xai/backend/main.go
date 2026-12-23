@@ -14,7 +14,7 @@ const (
 	xaiProviderType = "xai"
 	xaiPluginSlug   = "ai-provider-xai"
 	xaiPluginName   = "xAI Grok"
-	xaiVersion      = "2026.11.01"
+	xaiVersion      = "2026.12.01-rc.1"
 	xaiDescription  = "Routes McHarbor AI chat completions through xAI's OpenAI-compatible /v1/chat/completions endpoint. Models include Grok 4 and Grok 4 Fast."
 )
 

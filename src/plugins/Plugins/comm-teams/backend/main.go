@@ -181,6 +181,6 @@ var Plugin plugin.Plugin = &CommTeamsPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-teams",
 		Name:    "Microsoft Teams",
-		Version: "2026.12.01",
+		Version: "2026.12.01-rc.1",
 	},
 }

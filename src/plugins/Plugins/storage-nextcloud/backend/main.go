@@ -184,6 +184,6 @@ var Plugin plugin.Plugin = &StorageNextcloudPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-nextcloud",
 		Name:    "Nextcloud",
-		Version: "2026.11.01",
+		Version: "2026.12.01-rc.1",
 	},
 }

@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-zammad"
 name:     "Zammad"
-version:  "2026.11.01"
+version:  "2026.12.01-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Opens, notes and closes Zammad tickets from McHarbor alerts through the Zammad REST API, with HMAC-signed trigger webhooks or polling for status."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 permissions:

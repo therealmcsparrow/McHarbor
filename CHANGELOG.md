@@ -2,7 +2,7 @@
 
 All notable changes to McHarbor are documented in this file.
 
-## [2026.12.03] - 2026-12-19
+## [2026.12.03-rc.1] - 2026-12-23
 
 Alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a
 person, so a phone or an integration such as Home Assistant can act with narrow rights. Upgrade migrations give

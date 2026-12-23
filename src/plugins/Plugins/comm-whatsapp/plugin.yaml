@@ -33,14 +33,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "comm-whatsapp"
 name:     "WhatsApp"
-version:  "2026.11.01"
+version:  "2026.12.01-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "WhatsApp notification channel. Delivers workflow and backup events to a phone number via one of four connection methods: Meta Cloud API, self-hosted gateway, WhatsApp Business API platform, or a third-party SaaS provider. Install this plugin to add 'WhatsApp' as a channel_type in Settings > Notifications > Channels."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 # Capabilities the plugin needs from the host.

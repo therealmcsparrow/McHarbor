@@ -30,7 +30,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "logging-loki",
 	Name:    "Loki log store",
-	Version: "2026.12.05",
+	Version: "2026.12.05-rc.1",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Keep container and pod logs after their containers are gone and search them from the Logs page, " +

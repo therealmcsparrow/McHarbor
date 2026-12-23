@@ -256,7 +256,7 @@ var (
 			Schema:  "mcharbor.plugin/v1",
 			Slug:    "storage-sftp",
 			Name:    "SFTP",
-			Version: "2026.11.01",
+			Version: "2026.12.01-rc.1",
 			Perms:   []string{"storage.adapter.register", "audit.emit"},
 		},
 	}

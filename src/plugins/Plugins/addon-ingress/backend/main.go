@@ -34,7 +34,7 @@ var manifest = plugin.Manifest{
 	Schema:  "mcharbor.plugin/v1",
 	Slug:    "addon-ingress",
 	Name:    "Ingress and TLS",
-	Version: "2026.12.05",
+	Version: "2026.12.05-rc.1",
 	Author:  "McSparrow",
 	License: "McHarbor",
 	Desc: "Publish containers under their own hostname with automatic HTTPS. Installs and manages a Caddy " +

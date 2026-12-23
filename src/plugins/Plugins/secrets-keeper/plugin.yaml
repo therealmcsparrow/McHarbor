@@ -5,14 +5,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "secrets-keeper"
 name:     "Keeper Secrets Manager"
-version:  "1.0.0"
+version:  "1.0.0-rc.1"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
   Reads record fields from Keeper Secrets Manager with an application's device configuration,
   so a compose file can reference them as ${secret:ext://<source>/<record-uid>#<field>}.
 
-mcharbor: ">=2026.12.02"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 permissions:

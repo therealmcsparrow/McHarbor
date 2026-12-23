@@ -288,7 +288,7 @@ const BuildxMinBuild = "202612041711"
 
 // BuildxSyntaxMinVersion is the first agent release whose buildx_run accepts BuildxSyntaxArg
 // (set to RailpackFrontendImage), the argument a Railpack build selects its frontend with.
-const BuildxSyntaxMinVersion = "2026.12.03"
+const BuildxSyntaxMinVersion = "2026.12.03-rc.1"
 
 // BuildxSyntaxMinBuild is the build stamp that first accepted BuildxSyntaxArg; an older agent
 // refuses the argument as reserved, so the host refuses Railpack on it before staging anything.
@@ -340,7 +340,7 @@ func SupportsDataRoot(version, build string) bool {
 
 // ComposeStreamMinVersion is the first agent that answers a compose_run with Stream set with
 // compose_output frames and stops a cancelled compose by its whole process group.
-const ComposeStreamMinVersion = "2026.12.03"
+const ComposeStreamMinVersion = "2026.12.03-rc.1"
 
 // ComposeStreamMinBuild is the build stamp within ComposeStreamMinVersion that first carried
 // compose_output; an agent at exactly that version with an older or dev build is not asked.

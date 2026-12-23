@@ -25,14 +25,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "storage-azure-blob"
 name:     "Azure Blob Storage"
-version:  "2026.12.02"
+version:  "2026.12.02-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Azure Blob Storage backup destination. Sign in with a storage account key, a SAS token, a Microsoft Entra ID service principal, a managed identity (beta) or an AKS workload identity (beta). Streams large backups in blocks, supports an endpoint override for sovereign clouds and Azurite, and reports credential, permission, container and network problems separately."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 permissions:

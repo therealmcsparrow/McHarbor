@@ -6,7 +6,7 @@
 package permissions
 
 // SpecVersion is the McHarbor version whose API this CLI was generated from.
-const SpecVersion = "2026.12.03"
+const SpecVersion = "2026.12.03-rc.1"
 
 var byOperation = map[string][]string{
 	"accessreviewCatalogExport":                []string{"permissions.view"},

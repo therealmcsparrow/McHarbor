@@ -161,7 +161,7 @@ var Plugin plugin.Plugin = &ScannerGrypePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "scanner-grype",
 		Name:    "Grype",
-		Version: "2026.11.01",
+		Version: "2026.12.01-rc.1",
 	},
 	client: newGrypeClient(),
 }

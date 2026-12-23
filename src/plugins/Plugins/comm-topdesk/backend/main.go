@@ -86,7 +86,7 @@ var Plugin plugin.Plugin = &TopdeskPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-topdesk",
 		Name:    "TOPdesk",
-		Version: "2026.12.02",
+		Version: "2026.12.02-rc.1",
 		Desc:    "TOPdesk incident channel. Opens, updates and closes TOPdesk incidents for McHarbor alerts and reads their status back through an action sequence or polling.",
 	},
 }

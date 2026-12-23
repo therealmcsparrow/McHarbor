@@ -81,6 +81,6 @@ var Plugin plugin.Plugin = &FreshservicePlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "comm-freshservice",
 		Name:    "Freshservice",
-		Version: "2026.12.01",
+		Version: "2026.12.02-rc.1",
 	},
 }

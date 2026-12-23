@@ -9,6 +9,7 @@ describe('getReleaseItems', () => {
     const release = getReleaseItems('2026.12.01');
     expect(release.length).toBeGreaterThan(0);
     expect(getReleaseItems('2026.12.01-rc.1')).toEqual(release);
+    expect(getReleaseItems('2026.12.03-rc.1')).toEqual(getReleaseItems('2026.12.03'));
   });
 
   it('gives 2026.12.03 its own eight highlights and keeps them out of 2026.12.02', () => {

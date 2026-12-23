@@ -166,6 +166,6 @@ var Plugin plugin.Plugin = &StorageOneDrivePersonalPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "storage-onedrive-personal",
 		Name:    "OneDrive (Personal)",
-		Version: "2026.11.01",
+		Version: "2026.12.01-rc.1",
 	},
 }

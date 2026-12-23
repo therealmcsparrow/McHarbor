@@ -24,14 +24,14 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "identity-entra-id"
 name:     "Microsoft Entra ID"
-version:  "2026.11.01"
+version:  "2026.12.01-rc.1"
 author:   "McSparrow"
 email:    "support@mcsparrow.eu"
 license:  "Apache-2.0"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 description: "Microsoft Entra ID identity provider. OIDC authorization-code flow against the v2.0 endpoints at login.microsoftonline.com plus the Microsoft Graph API for group fetching. Install this plugin to add 'Microsoft Entra ID' as a provider_type in Settings > Security > Identity Providers."
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go:       ">=1.23"
 
 # Capabilities the plugin needs from the host.

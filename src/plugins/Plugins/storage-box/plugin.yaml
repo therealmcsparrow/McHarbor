@@ -1,12 +1,12 @@
 schema: "mcharbor.plugin/v1"
 slug: "storage-box"
 name: "Box"
-version: "2026.11.01"
+version: "2026.12.01-rc.1"
 description: "Backup destination backed by Box (box.com). OAuth 2.0 refresh-token flow + chunked upload session."
 author: "Maintainer Name <maintainer@example.com>"
 homepage: "https://www.mcharbor.eu/docs/plugins"
 
-mcharbor: ">=2026.12.01"
+mcharbor: ">=2026.12.03-rc.1"
 go: ">=1.23"
 
 permissions:
