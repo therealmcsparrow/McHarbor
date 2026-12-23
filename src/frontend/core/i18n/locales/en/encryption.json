@@ -79,7 +79,8 @@
   "blocked": {
     "pendingSwitch": "Switch to the key ring first.",
     "runActive": "A re-encryption run is in progress. Wait for it to finish.",
-    "noRing": "No key ring is loaded on this node."
+    "noRing": "No key ring is loaded on this node.",
+    "previousNeeded": "Stored values still need the previous master key. Wait until that is done."
   },
   "toast": {
     "rotated": "Data key rotated; re-encryption started",
@@ -87,7 +88,11 @@
     "reencryptStarted": "Re-encryption started",
     "reencryptFailed": "Could not start re-encryption",
     "switchStarted": "Switch to the key ring started",
-    "switchFailed": "Could not start the switch"
+    "switchFailed": "Could not start the switch",
+    "masterChanged": "Master key changed",
+    "masterChangeFailed": "Could not change the master key",
+    "masterCancelled": "The old master key stays",
+    "masterCancelFailed": "Could not cancel the change"
   },
   "rotate": {
     "title": "Rotate the data key?",
@@ -100,6 +105,8 @@
     "notConfigured": "ENCRYPTION_KEY_PREVIOUS is not set",
     "needed": "Still needed. Keep ENCRYPTION_KEY_PREVIOUS until the reasons below are gone.",
     "notNeeded": "Not needed any more. You can remove ENCRYPTION_KEY_PREVIOUS.",
+    "managedNeeded": "McHarbor keeps the previous key itself, sealed with the new one. Some stored values still need it.",
+    "managedNotNeeded": "Nothing needs the previous key any more. McHarbor removes it by itself.",
     "reason": {
       "v1_values": "Some stored values are still sealed in the old format with the previous key",
       "legacy_fingerprints": "Some agent or SCIM tokens still use the old fingerprint",
@@ -109,6 +116,36 @@
     "blockingTitle": "Value the previous key still opens",
     "blockingDescription": "The first column holding a value that only the previous master key can open.",
     "blocking": "First column: {{column}}"
+  },
+  "masterKey": {
+    "title": "Master key",
+    "introLive": "The master key protects the data keys. McHarbor keeps it in its data directory and can replace it at once, without a restart.",
+    "introPrepared": "The master key protects the data keys. You keep it outside McHarbor, so McHarbor makes the new key and you put it in place, followed by a restart.",
+    "change": "Change master key",
+    "changeTitle": "Change the master key?",
+    "changeLive": "McHarbor replaces the key file, moves the stored data to the new key and then makes a new data key. Nothing has to be restarted.",
+    "changePrepared": "McHarbor makes a new key, shows it once and prepares the stored data for it. The old key keeps working until you restart with the new one, so you can still cancel.",
+    "changeConfirm": "Change master key",
+    "oldBackups": "Take an instance backup first. Backups made before this change still need the old key.",
+    "acceptOffline": "{{names}} is offline. I will give it the new key before it starts again.",
+    "waitingTitle": "A new master key is waiting",
+    "followTitle": "The servers are moving to the new master key",
+    "place": {
+      "env": "Put the new key in ENCRYPTION_KEY, in place of the old one. You do not need ENCRYPTION_KEY_PREVIOUS.",
+      "file": "Put the new key in your key file, in place of the old one: the Docker secret mcharbor_master_key, /etc/mcharbor/master.key, or the file your settings name. You do not need ENCRYPTION_KEY_PREVIOUS.",
+      "datadir": "On every server, save the new key in a file outside the data directory that only McHarbor can read, and set MCHARBOR_MASTER_KEY_FILE to that file."
+    },
+    "restart": "Restart McHarbor. This message goes away when the new key is in use.",
+    "restartAll": "Restart every server. This message goes away when they all use the new key.",
+    "keepOld": "Keep the old key as long as you keep backups made with it.",
+    "nodeNew": "New key",
+    "nodeOld": "Old key",
+    "cancel": "Cancel the change",
+    "cancelTitle": "Keep the old master key?",
+    "cancelDescription": "The new key is thrown away and nothing changes. Do not restart McHarbor with it afterwards.",
+    "cancelConfirm": "Keep the old key",
+    "showTitle": "Your new master key",
+    "showDescription": "Put this key in place of the old one and restart McHarbor. Without it, a restart after the change cannot open your secrets."
   },
   "legacy": {
     "title": "Old-style fingerprints",

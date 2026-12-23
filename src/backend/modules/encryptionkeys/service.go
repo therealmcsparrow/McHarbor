@@ -59,11 +59,13 @@ func MasterSourceOf(cfg *config.Config) string {
 
 // ServiceDeps is what the encryption routes read and drive.
 type ServiceDeps struct {
-	DB           *sql.DB
-	Enc          *encryption.Service
-	Ring         *Reloader
-	Rekeyer      *Rekeyer
-	Switcher     *Switcher
+	DB       *sql.DB
+	Enc      *encryption.Service
+	Ring     *Reloader
+	Rekeyer  *Rekeyer
+	Switcher *Switcher
+	// Master changes the master key while the vault seal is off; nil in a build without the seal.
+	Master       *MasterChanger
 	DataDir      string
 	MasterSource string
 	// Counters report legacy fingerprints (agent tokens, SCIM bearers); it is read per request because
@@ -184,9 +186,11 @@ func runStatus(r *Run) *RunStatus {
 
 // PreviousMasterStatus says whether ENCRYPTION_KEY_PREVIOUS is still needed, why, and where.
 type PreviousMasterStatus struct {
-	Configured bool     `json:"configured"`
-	Needed     bool     `json:"needed"`
-	Reasons    []string `json:"reasons"`
+	Configured bool `json:"configured"`
+	// Managed means McHarbor keeps that key itself, sealed under the current one: no variable names it.
+	Managed bool     `json:"managed"`
+	Needed  bool     `json:"needed"`
+	Reasons []string `json:"reasons"`
 	// BlockingColumn is the first table.column holding a value only the previous master opens.
 	BlockingColumn string `json:"blockingColumn,omitempty"`
 	// ReencryptAvailable offers "start re-encryption" next to the v1_values reason.
@@ -210,6 +214,7 @@ type Status struct {
 	CanRotate          bool                 `json:"canRotate"`
 	CanReencrypt       bool                 `json:"canReencrypt"`
 	Switch             *SwitchJob           `json:"switch,omitempty"`
+	MasterChange       *MasterChangeStatus  `json:"masterChange"`
 }
 
 // Status assembles the status page's view: ring state, keys, the latest run, legacy fingerprints,
@@ -221,6 +226,9 @@ func (s *Service) Status(ctx context.Context) (*Status, error) {
 		return nil, err
 	}
 	st.Switch = job
+	if st.MasterChange, err = s.d.Master.Status(ctx); err != nil {
+		return nil, err
+	}
 	if s.d.Ring != nil {
 		rs := s.d.Ring.State()
 		st.RingLoaded, st.RingReason, st.PendingSwitch = rs.Loaded, rs.Reason, s.d.Ring.PendingSwitch()
@@ -261,7 +269,7 @@ func (s *Service) Status(ctx context.Context) (*Status, error) {
 	st.CanReencrypt = st.RingLoaded && !st.RunActive
 	st.CanRotate = st.CanReencrypt && !st.PendingSwitch
 	st.PreviousMaster = PreviousMasterStatus{
-		Configured: s.d.Enc.HasPreviousMaster(), Needed: report.Needed, Reasons: report.Reasons,
+		Configured: s.d.Enc.HasPreviousMaster(), Managed: s.d.Enc.HasPreviousMaster() && !previousFromEnv(), Needed: report.Needed, Reasons: report.Reasons,
 		BlockingColumn:     report.BlockingColumn,
 		ReencryptAvailable: st.CanReencrypt && slices.Contains(report.Reasons, ReasonPreviousV1Values),
 	}

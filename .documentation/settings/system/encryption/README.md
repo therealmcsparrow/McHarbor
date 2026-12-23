@@ -131,7 +131,8 @@ The panel shows:
 | Key ring | Each key's id, kind (data key or fingerprint key), state (`active`, `retiring`, `retired`) and its created, activated and retired dates. The wrapped key itself is never shown or returned. |
 | Re-encryption | The latest run: reason (rotation, started by an operator, follow-up, master key change), done of total values, start and finish time, the number of values that failed and the first failing column. |
 | Plugin values | How many plugin values could not be converted yet, and how many tables were skipped. |
-| Previous master key | Whether `ENCRYPTION_KEY_PREVIOUS` is set, whether it is still needed and why. |
+| Master key | **Change master key**, or the change that waits for a restart and the servers that still have to follow. Absent while the vault seal is on. |
+| Previous master key | Whether `ENCRYPTION_KEY_PREVIOUS` is set or McHarbor keeps the previous key itself, whether it is still needed and why. |
 | Old-style fingerprints | Agent and SCIM tokens still matched with the pre-ring fingerprint. |
 | Actions | **Rotate data key**, **Start re-encryption**, and the two switch buttons while the switch is pending. |
 
@@ -188,8 +189,41 @@ The switch route adds `err.encryption.not_pending_switch`, `already_switched`,
 
 ## Change the master key
 
-Use this when the master key itself may have leaked. It is a configuration change, not a
-button.
+Use this when the master key itself may have leaked. Press **Change master key** under
+**Security → Management → Encryption** and confirm with your password or a code. It needs
+`encryption.rotate` and a signed-in person; an API key is refused. Take an instance backup first:
+backups made before the change still need the old key.
+
+**With the vault seal on**, this card is not there. The seal replaces the master key itself, with
+**Replace the master key** in its own panel; see [Vault seal](../vault-seal/README.md).
+
+What happens depends on where the key is:
+
+| Master key source | What McHarbor does |
+|---|---|
+| Key file in the data directory, one server | Replaces the file and moves the stored data at once. No restart. |
+| Environment variable, secret or key file elsewhere, or several servers | Makes the new key, shows it **once**, and prepares the stored data. You put the key in place and restart. |
+
+In the second case the old key keeps working until the restart, and **Cancel the change** drops the
+new key as long as no server runs on it. If you lost the new key, cancel and start again. The panel
+says where the key goes, and lists which servers already use it. Servers may restart one after the
+other. A server that is offline when you start has to be accepted in the dialog: give it the new key
+before it starts again.
+
+McHarbor keeps the old master key itself, sealed under the new one, so
+`ENCRYPTION_KEY_PREVIOUS` is not needed. It is deleted once nothing stored needs it. When every
+running server uses the new key, McHarbor also makes a new data key and re-encrypts the stored
+values.
+
+If McHarbor stops halfway, start it again. Before the key file was replaced it starts on the old key
+and drops the change; after that it starts on the new key and finishes it.
+
+The refusals (409) are `err.encryption.master_pending`, `master_no_pending`, `master_in_use`
+(a server already runs on the new key), `master_previous_in_use` (values still need an earlier key),
+`master_nodes_offline`, `master_seal_on`, `master_demo` and `master_busy`, besides those of a
+rotation.
+
+### Without the interface
 
 1. On every node, keep the old key and add it as `ENCRYPTION_KEY_PREVIOUS` or
    `ENCRYPTION_KEY_PREVIOUS_FILE`, in the same format as `ENCRYPTION_KEY`. Setting both is
@@ -282,6 +316,9 @@ Every action below is audited at warning severity, except a switch with a backup
 | `encryption.switch` | The install switched to the key ring |
 | `encryption.switch_backup_copy` | Where the pre-switch backup was copied, per storage location (warning when a location refused it) |
 | `encryption.master_rewrap` | The data keys were re-wrapped with a new master key |
+| `encryption.master_prepare` | A new master key was made on the Encryption page |
+| `encryption.master_cancel` | That change was cancelled and the old key stays |
+| `encryption.master_changed` | Every running server uses the new master key |
 | `encryption.master_change` | The first ring was created during a master-key change |
 
 No key material appears in the status response, the audit details, the logs or the support
@@ -302,6 +339,8 @@ bundle.
 | `GET /api/encryption/status` | `settings.view` |
 | `POST /api/encryption/rotate` | `encryption.rotate` |
 | `POST /api/encryption/reencrypt` | `encryption.rotate` |
+| `POST /api/encryption/master-key` | `encryption.rotate` and a step-up window (body `{ acceptOffline? }`) |
+| `DELETE /api/encryption/master-key` | `encryption.rotate` and a step-up window |
 | `POST /api/encryption/switch` | `encryption.rotate` (body `{ withBackup, passphrase? }`) |
 
 ## Related

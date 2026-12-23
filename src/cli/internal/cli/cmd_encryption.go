@@ -99,6 +99,7 @@ func addEncryptionCommands(root *cobra.Command, g *globals) {
 				{Header: "LEGACY FINGERPRINTS", Path: "legacyFingerprints", Format: sumCounts},
 				{Header: "PREVIOUS KEY NEEDED", Path: "previousMaster.needed"},
 				{Header: "BLOCKING COLUMN", Path: "previousMaster.blockingColumn"},
+				{Header: "NEW MASTER KEY WAITING", Path: "masterChange.pending"},
 				{Header: "SWITCH", Path: "switch.status"},
 				{Header: "BACKUP COPIES", Path: "switch", Format: backupCopies},
 			})

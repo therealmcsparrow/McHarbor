@@ -31,6 +31,8 @@ export type EncryptionRun = {
 
 export type PreviousMaster = {
   configured: boolean;
+  /** McHarbor keeps the old key itself; no variable names it. */
+  managed?: boolean;
   needed: boolean;
   reasons: string[];
   blockingColumn?: string;
@@ -59,6 +61,19 @@ export type SwitchJob = {
   finishedAt?: string;
 };
 
+export type MasterNode = { id: string; name: string; alive: boolean; done: boolean };
+
+/** Mirrors `MasterChangeStatus` in modules/encryptionkeys/master_change.go. */
+export type MasterChange = {
+  supported: boolean;
+  live: boolean;
+  pending: boolean;
+  startedAt?: string;
+  nodes: MasterNode[];
+};
+
+export type StepUpProof = { password: string; totpCode: string };
+
 /** Mirrors `Status` in modules/encryptionkeys/service.go; it never carries key material. */
 export type EncryptionStatus = {
   ringLoaded: boolean;
@@ -76,6 +91,7 @@ export type EncryptionStatus = {
   canRotate: boolean;
   canReencrypt: boolean;
   switch?: SwitchJob;
+  masterChange?: MasterChange;
 };
 
 export type SwitchInput = { withBackup: boolean; passphrase?: string };
@@ -103,8 +119,18 @@ export function useEncryptionStatus() {
 /** `inline` means the confirm dialog renders the refusal itself, so the cache must not toast it as well. */
 function useEncryptionMutation<TVariables, TData>(
   request: (variables: TVariables) => Promise<TData>,
-  successKey: 'toast.rotated' | 'toast.reencryptStarted' | 'toast.switchStarted',
-  failedKey: 'toast.rotateFailed' | 'toast.reencryptFailed' | 'toast.switchFailed',
+  successKey:
+    | 'toast.rotated'
+    | 'toast.reencryptStarted'
+    | 'toast.switchStarted'
+    | 'toast.masterChanged'
+    | 'toast.masterCancelled',
+  failedKey:
+    | 'toast.rotateFailed'
+    | 'toast.reencryptFailed'
+    | 'toast.switchFailed'
+    | 'toast.masterChangeFailed'
+    | 'toast.masterCancelFailed',
   inline: boolean,
 ) {
   const { t } = useTranslation('encryption');
@@ -139,6 +165,42 @@ export function useSwitchKeyRing() {
     (input: SwitchInput) => api.post<SwitchJob>('/encryption/switch', input).then(assertSuccess),
     'toast.switchStarted',
     'toast.switchFailed',
+    true,
+  );
+}
+
+/** The password and code never reach the master-key route: they open the short window it asks for. */
+async function confirmIdentity({ password, totpCode }: StepUpProof) {
+  const res = await api.post('/auth/sudo', {
+    scope: 'secrets.reveal',
+    password: password || undefined,
+    totpCode: totpCode || undefined,
+  });
+  assertSuccess(res);
+}
+
+export function useChangeMasterKey() {
+  return useEncryptionMutation(
+    async ({ acceptOffline, ...proof }: StepUpProof & { acceptOffline: boolean }) => {
+      await confirmIdentity(proof);
+      return api
+        .post<{ live: boolean; masterKey?: string }>('/encryption/master-key', { acceptOffline })
+        .then(assertSuccess);
+    },
+    'toast.masterChanged',
+    'toast.masterChangeFailed',
+    true,
+  );
+}
+
+export function useCancelMasterKey() {
+  return useEncryptionMutation(
+    async (proof: StepUpProof) => {
+      await confirmIdentity(proof);
+      return api.del<{ cancelled: boolean }>('/encryption/master-key').then(assertSuccess);
+    },
+    'toast.masterCancelled',
+    'toast.masterCancelFailed',
     true,
   );
 }

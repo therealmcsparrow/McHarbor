@@ -82,6 +82,15 @@ func (r *Reloader) Reload(ctx context.Context) error {
 	return r.reloadLocked(ctx)
 }
 
+// AdoptMaster loads the ring after a new master and its previous one were installed in this process,
+// re-wrapping the stored keys the way a boot on the new master does.
+func (r *Reloader) AdoptMaster(ctx context.Context) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, err := r.loadStored(ctx)
+	return err
+}
+
 // Trigger is the reload Decrypt runs on an unknown kid. A reload that finished after the call began
 // already serves it; otherwise it waits out the rest of the one-second gap and reloads, all within
 // reloadTimeout, so a value under a kid rotated twice in a second still opens on first try.

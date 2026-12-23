@@ -205,6 +205,7 @@ const FLOOR: Record<string, number> = {
   'modules/environments/components/EnvironmentHostLogsTab.test.tsx': 5,
   'modules/settings/components/AgentReleaseDeleteDialog.test.tsx': 5,
   'modules/settings/encryption/components/RotateKeyDialog.test.tsx': 5,
+  'modules/settings/encryption/components/MasterKeyDialogs.test.tsx': 15,
   'modules/unseal/pages/UnsealPage.test.tsx': 8,
   'modules/unseal/components/SealBanner.test.tsx': 2,
   'modules/unseal/components/EnableSealDialog.test.tsx': 5,

@@ -338,6 +338,8 @@ var byOperation = map[string][]string{
 	"elevationsListPending":                    []string{"users.manage"},
 	"elevationsSetElevatable":                  []string{"users.manage"},
 	"elevationsWithdraw":                       []string{"account.self.manage"},
+	"encryptionkeysMasterCancel":               []string{"encryption.rotate"},
+	"encryptionkeysMasterChange":               []string{"encryption.rotate"},
 	"encryptionkeysReencrypt":                  []string{"encryption.rotate"},
 	"encryptionkeysRotate":                     []string{"encryption.rotate"},
 	"encryptionkeysStatus":                     []string{"settings.view"},

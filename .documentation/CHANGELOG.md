@@ -19,6 +19,13 @@ convention carry a date only.
   `getting-started/installation/native-linux.md`, `cli/README.md` — point to changing the master key on
   the Encryption page.
 
+## 2026-12-23 22:00 — after McHarbor 2026.12.03 — Changing the master key
+
+### Changed
+
+- `settings/system/encryption/README.md` — the master key can be changed on the Encryption page while
+  the vault seal is off; what happens per key source, with several servers, and after an interruption.
+
 ## 2026-12-23 21:00 — after McHarbor 2026.12.03 — Release process
 
 ### Changed

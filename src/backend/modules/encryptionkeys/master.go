@@ -73,6 +73,11 @@ func PreviousMasterFromEnv() ([]byte, error) {
 	return key, nil
 }
 
+// previousFromEnv reports whether the operator configured a previous master, rather than McHarbor keeping one.
+func previousFromEnv() bool {
+	return strings.TrimSpace(os.Getenv(EnvPreviousKey)) != "" || strings.TrimSpace(os.Getenv(EnvPreviousKeyFile)) != ""
+}
+
 // rewrapFromPrevious re-wraps the rows of keys that only the previous master opens and loads the
 // ring; with no previous master, or one that does not open them, it refuses with ErrMasterKeyMismatch.
 func (r *Reloader) rewrapFromPrevious(ctx context.Context, keys []encryption.WrappedKey) error {

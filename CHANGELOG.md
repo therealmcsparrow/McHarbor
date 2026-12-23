@@ -4,6 +4,10 @@ All notable changes to McHarbor are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Change the master key on the Encryption page, also without the vault seal.** When McHarbor keeps the key in its data directory, it replaces it at once, without a restart. When you keep the key yourself, McHarbor makes a new one, shows it once and prepares your data; the old key keeps working until you restart with the new one, and you can cancel until then. `ENCRYPTION_KEY_PREVIOUS` is no longer needed for this. It asks for your password or a code, and needs `encryption.rotate`. With the vault seal on, nothing changes: you still use **Replace the master key**. Backups made before a change still need the old key.
+
 ### Fixed
 
 - **The McHarbor image is published for ARM64 again.** `latest` and the last three releases were for amd64 only, so a Raspberry Pi or another ARM server could not pull them.

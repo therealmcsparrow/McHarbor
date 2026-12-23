@@ -31,6 +31,7 @@ var sealTables = map[string]bool{"seal_config": true, "seal_envelopes": true}
 // target's are cleared, since they are wrapped with a master key the restore replaces.
 var ringTables = map[string]bool{
 	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "encryption_switch_jobs": true,
+	"encryption_master_changes": true, "encryption_master_nodes": true,
 }
 
 // selectiveExcluded are never copied by a selective restore: the ring tables, which only open
@@ -39,7 +40,7 @@ var ringTables = map[string]bool{
 // HMAC key and would stop the target from starting.
 var selectiveExcluded = map[string]bool{
 	ringKeysTable: true, "encryption_rekey_runs": true, "encryption_rekey_progress": true, "encryption_switch_jobs": true, "cluster_state": true,
-	"seal_config": true, "seal_envelopes": true,
+	"seal_config": true, "seal_envelopes": true, "encryption_master_changes": true, "encryption_master_nodes": true,
 }
 
 // vaultCells names, per vault column, the column holding the secret id its value is bound to.

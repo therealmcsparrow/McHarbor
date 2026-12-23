@@ -16,7 +16,7 @@ import { CreateAutoUnsealDialog, RekeyDialog, ReshareDialog, RevokeAutoUnsealDia
 import { SealSettingsDialog } from './SealSettingsDialog';
 import { HandOverDialog, SealNodesCard } from './SealNodesCard';
 import { SealStatusCard } from './SealStatusCard';
-import { ShowOnceDialog } from './ShowOnceDialog';
+import { ShowOnceDialog } from '@resources/components/ShowOnceDialog';
 import { StepUpDialog } from './StepUpDialog';
 
 type Action =

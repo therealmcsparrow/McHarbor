@@ -2974,10 +2974,39 @@ type EncryptionkeysKeyInfo struct {
 	State       string  `json:"state"`
 }
 
+// EncryptionkeysMasterChangeInput defines model for Encryptionkeys.MasterChangeInput.
+type EncryptionkeysMasterChangeInput struct {
+	AcceptOffline *bool `json:"acceptOffline,omitempty"`
+}
+
+// EncryptionkeysMasterChangeResult defines model for Encryptionkeys.MasterChangeResult.
+type EncryptionkeysMasterChangeResult struct {
+	Live      bool    `json:"live"`
+	MasterKey *string `json:"masterKey,omitempty"`
+}
+
+// EncryptionkeysMasterChangeStatus defines model for Encryptionkeys.MasterChangeStatus.
+type EncryptionkeysMasterChangeStatus struct {
+	Live      bool                       `json:"live"`
+	Nodes     []EncryptionkeysMasterNode `json:"nodes"`
+	Pending   bool                       `json:"pending"`
+	StartedAt *string                    `json:"startedAt,omitempty"`
+	Supported bool                       `json:"supported"`
+}
+
+// EncryptionkeysMasterNode defines model for Encryptionkeys.MasterNode.
+type EncryptionkeysMasterNode struct {
+	Alive bool   `json:"alive"`
+	Done  bool   `json:"done"`
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+}
+
 // EncryptionkeysPreviousMasterStatus defines model for Encryptionkeys.PreviousMasterStatus.
 type EncryptionkeysPreviousMasterStatus struct {
 	BlockingColumn     *string  `json:"blockingColumn,omitempty"`
 	Configured         bool     `json:"configured"`
+	Managed            bool     `json:"managed"`
 	Needed             bool     `json:"needed"`
 	Reasons            []string `json:"reasons"`
 	ReencryptAvailable bool     `json:"reencryptAvailable"`
@@ -3013,6 +3042,7 @@ type EncryptionkeysStatus struct {
 	Keys               []EncryptionkeysKeyInfo            `json:"keys"`
 	LatestRun          *EncryptionkeysRunStatus           `json:"latestRun,omitempty"`
 	LegacyFingerprints map[string]int                     `json:"legacyFingerprints"`
+	MasterChange       *EncryptionkeysMasterChangeStatus  `json:"masterChange,omitempty"`
 	MasterSource       string                             `json:"masterSource"`
 	PendingSwitch      bool                               `json:"pendingSwitch"`
 	PluginUnconverted  int                                `json:"pluginUnconverted"`
@@ -11843,6 +11873,9 @@ type ElevationsSetElevatableJSONRequestBody = ElevationsSetElevatableRequest
 // ElevationsDecideJSONRequestBody defines body for ElevationsDecide for application/json ContentType.
 type ElevationsDecideJSONRequestBody = ElevationsDecideRequest
 
+// EncryptionkeysMasterChangeJSONRequestBody defines body for EncryptionkeysMasterChange for application/json ContentType.
+type EncryptionkeysMasterChangeJSONRequestBody = EncryptionkeysMasterChangeInput
+
 // EncryptionkeysSwitchJSONRequestBody defines body for EncryptionkeysSwitch for application/json ContentType.
 type EncryptionkeysSwitchJSONRequestBody = EncryptionkeysSwitchInput
 
@@ -13921,6 +13954,14 @@ type ClientInterface interface {
 	ElevationsDecideWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ElevationsDecide(ctx context.Context, id string, body ElevationsDecideJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EncryptionkeysMasterCancel request
+	EncryptionkeysMasterCancel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EncryptionkeysMasterChangeWithBody request with any body
+	EncryptionkeysMasterChangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	EncryptionkeysMasterChange(ctx context.Context, body EncryptionkeysMasterChangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EncryptionkeysReencrypt request
 	EncryptionkeysReencrypt(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -22333,6 +22374,42 @@ func (c *Client) ElevationsDecideWithBody(ctx context.Context, id string, conten
 
 func (c *Client) ElevationsDecide(ctx context.Context, id string, body ElevationsDecideJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewElevationsDecideRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EncryptionkeysMasterCancel(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEncryptionkeysMasterCancelRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EncryptionkeysMasterChangeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEncryptionkeysMasterChangeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EncryptionkeysMasterChange(ctx context.Context, body EncryptionkeysMasterChangeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEncryptionkeysMasterChangeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -51029,6 +51106,73 @@ func NewElevationsDecideRequestWithBody(server string, id string, contentType st
 	}
 
 	operationPath := fmt.Sprintf("/api/elevations/%s/decide", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewEncryptionkeysMasterCancelRequest generates requests for EncryptionkeysMasterCancel
+func NewEncryptionkeysMasterCancelRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/encryption/master-key")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEncryptionkeysMasterChangeRequest calls the generic EncryptionkeysMasterChange builder with application/json body
+func NewEncryptionkeysMasterChangeRequest(server string, body EncryptionkeysMasterChangeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEncryptionkeysMasterChangeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewEncryptionkeysMasterChangeRequestWithBody generates requests for EncryptionkeysMasterChange with any type of body
+func NewEncryptionkeysMasterChangeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/encryption/master-key")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -83942,6 +84086,14 @@ type ClientWithResponsesInterface interface {
 
 	ElevationsDecideWithResponse(ctx context.Context, id string, body ElevationsDecideJSONRequestBody, reqEditors ...RequestEditorFn) (*ElevationsDecideResponse, error)
 
+	// EncryptionkeysMasterCancelWithResponse request
+	EncryptionkeysMasterCancelWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterCancelResponse, error)
+
+	// EncryptionkeysMasterChangeWithBodyWithResponse request with any body
+	EncryptionkeysMasterChangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterChangeResponse, error)
+
+	EncryptionkeysMasterChangeWithResponse(ctx context.Context, body EncryptionkeysMasterChangeJSONRequestBody, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterChangeResponse, error)
+
 	// EncryptionkeysReencryptWithResponse request
 	EncryptionkeysReencryptWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EncryptionkeysReencryptResponse, error)
 
@@ -97492,6 +97644,65 @@ func (r ElevationsDecideResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ElevationsDecideResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type EncryptionkeysMasterCancelResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r EncryptionkeysMasterCancelResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EncryptionkeysMasterCancelResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type EncryptionkeysMasterChangeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		Data    *EncryptionkeysMasterChangeResult `json:"data,omitempty"`
+		Message *string                           `json:"message,omitempty"`
+		Success bool                              `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r EncryptionkeysMasterChangeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EncryptionkeysMasterChangeResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -122878,6 +123089,32 @@ func (c *ClientWithResponses) ElevationsDecideWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseElevationsDecideResponse(rsp)
+}
+
+// EncryptionkeysMasterCancelWithResponse request returning *EncryptionkeysMasterCancelResponse
+func (c *ClientWithResponses) EncryptionkeysMasterCancelWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterCancelResponse, error) {
+	rsp, err := c.EncryptionkeysMasterCancel(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEncryptionkeysMasterCancelResponse(rsp)
+}
+
+// EncryptionkeysMasterChangeWithBodyWithResponse request with arbitrary body returning *EncryptionkeysMasterChangeResponse
+func (c *ClientWithResponses) EncryptionkeysMasterChangeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterChangeResponse, error) {
+	rsp, err := c.EncryptionkeysMasterChangeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEncryptionkeysMasterChangeResponse(rsp)
+}
+
+func (c *ClientWithResponses) EncryptionkeysMasterChangeWithResponse(ctx context.Context, body EncryptionkeysMasterChangeJSONRequestBody, reqEditors ...RequestEditorFn) (*EncryptionkeysMasterChangeResponse, error) {
+	rsp, err := c.EncryptionkeysMasterChange(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEncryptionkeysMasterChangeResponse(rsp)
 }
 
 // EncryptionkeysReencryptWithResponse request returning *EncryptionkeysReencryptResponse
@@ -152020,6 +152257,121 @@ func ParseElevationsDecideResponse(rsp *http.Response) (*ElevationsDecideRespons
 		var dest struct {
 			Message *string `json:"message,omitempty"`
 			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEncryptionkeysMasterCancelResponse parses an HTTP response from a EncryptionkeysMasterCancelWithResponse call
+func ParseEncryptionkeysMasterCancelResponse(rsp *http.Response) (*EncryptionkeysMasterCancelResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EncryptionkeysMasterCancelResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEncryptionkeysMasterChangeResponse parses an HTTP response from a EncryptionkeysMasterChangeWithResponse call
+func ParseEncryptionkeysMasterChangeResponse(rsp *http.Response) (*EncryptionkeysMasterChangeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EncryptionkeysMasterChangeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			Data    *EncryptionkeysMasterChangeResult `json:"data,omitempty"`
+			Message *string                           `json:"message,omitempty"`
+			Success bool                              `json:"success"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

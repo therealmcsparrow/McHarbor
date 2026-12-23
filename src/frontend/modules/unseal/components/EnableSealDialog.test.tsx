@@ -9,7 +9,7 @@ import { grantPermissions } from '../../../test/permissions';
 import { renderWithProviders } from '../../../test/render';
 import { server } from '../../../test/server';
 import { EnableSealDialog } from './EnableSealDialog';
-import { ShowOnceDialog } from './ShowOnceDialog';
+import { ShowOnceDialog } from '@resources/components/ShowOnceDialog';
 
 const PASSPHRASE = 'correct horse battery staple';
 
