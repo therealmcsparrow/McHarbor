@@ -12,6 +12,7 @@
 # Production — extra review
 /main/                                             @therealmcsparrow/maintainers @therealmcsparrow/security
 /CHANGELOG.md                                     @therealmcsparrow/maintainers
+/CHANGELOG-archive.md                             @therealmcsparrow/maintainers
 /VERSION                                           @therealmcsparrow/maintainers
 /docker/                                           @therealmcsparrow/maintainers
 

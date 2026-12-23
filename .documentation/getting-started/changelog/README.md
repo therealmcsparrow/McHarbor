@@ -3,7 +3,8 @@
 What changed in each McHarbor release, and what an upgrade will ask of you.
 
 The authoritative file is [`CHANGELOG.md`](../../../CHANGELOG.md) in the repository root;
-it carries each release as a summary of what an operator gets, loses or must act on. This
+it carries each release from 2026.10.01 on as a summary of what an operator gets, loses or must
+act on. Older versions are in [`CHANGELOG-archive.md`](../../../CHANGELOG-archive.md). This
 page is the operator's view of it: the current release with its breaking changes first, then
 a table of every release back to 1.1.0.
 
@@ -38,20 +39,59 @@ backing up the data volume is step 1.
 
 ## Current release
 
-### 2026.12.03 (2026-12-19)
+### 2026.12.03 (2026-12-23)
 
-Acknowledging a firing alert now accepts the new `alerts.acknowledge` permission as well as `alerts.manage`, so a
-phone, an integration or an on-call role can acknowledge alerts without editing, testing or deleting rules. A CI job can
-trade its OIDC token for a short-lived key through a workload identity trust policy; a service principal
-authenticates only with such keys or, once an admin allows it, with approvals-only keys for deciding on behalf of a
-person (the Home Assistant flow); other keys for a principal can no longer be created. A service principal can decide an approval on behalf of a named person with `onBehalfOf`, and `GET /api/auth/me/permissions`
-returns `kind` and `features` so a client such as Home Assistant can tell an older server from a newer one. See
-[Service principals](../../screens/security/service-principals/README.md) and
-[Approvals](../../screens/security/governance/approvals.md).
+**Signing in and approvals.** You can [sign in with a passkey](../../screens/security/passkeys/README.md)
+instead of a password; the password keeps working. The new `alerts.acknowledge` permission lets a phone,
+an integration or an on-call role acknowledge alerts without managing the rules. A CI job can trade its
+OIDC token for a short-lived key, so no API key is stored in CI. A
+[service principal](../../screens/security/service-principals/README.md) can decide an
+[approval](../../screens/security/governance/approvals.md) on behalf of a named person, which is how Home
+Assistant approves from a phone. An API key can require signed requests.
 
-**What an upgrade asks of you:** nothing to do by hand. Upgrade migrations give `alerts.acknowledge` to every role,
-role preset and API key scope that held `alerts.manage`, copy each per-user override and RBAC deny binding on
-`alerts.manage` so a denied user stays denied, and add two columns to `approval_decisions`.
+**Encryption keys.** Encryption and passkeys moved from Settings to the Security page. The
+[vault seal](../../settings/system/vault-seal/README.md), off by default, keeps the master key off the
+disk. With the seal off, you can
+[change the master key on the Encryption page](../../settings/system/encryption/README.md). The master key,
+session secret and database connection string can be read from
+[Docker secret files](../deployment/docker-secrets/README.md). The new built-in role Security may rotate the
+encryption keys without other admin rights.
+
+**Secrets.** A secret delivered as a file lives in a sealed volume that file listings and normal shells cannot
+read. Secrets have folders with their own access, expiry dates, version history and a policy, including a
+reveal that needs two people. The [leak scan](../../screens/security/leak-scan/README.md) finds secrets pasted
+into stacks, containers and logs.
+
+**Virtual machines.** A VM can go back to its first snapshot, and a snapshot with memory resumes the VM.
+**Create and start** starts the new VM, and an import from Hyper-V, VMware or VirtualBox uses the disk that
+has room. The console stays still in a Linux installer.
+
+**Stacks and scanners.** Portainer Swarm and Kubernetes stacks can be imported, stopped. Kubernetes can deploy
+a workload from a template. The [Trivy and Grype plugins](../../plugins/scanners/README.md) (2026.12.02)
+download McHarbor's own, current builds.
+
+**Beta, not yet tested on real hardware:** the TPM-protected folder for sealed secrets, the vault seal with
+several servers behind a load balancer, and the Synology and TrueNAS snapshot plugins. Try them on a test
+server first.
+
+**What an upgrade asks of you:**
+
+- Update McHarbor first, then all plugins and agents together, because every one of them is rebuilt.
+- Compose examples and the HA template read the session secret and master key from files. Before you switch an
+  existing deployment to the new file, put today's values in those files; a missing file stops
+  `docker compose up`. On the HA template, rename `secrets/mcharbor_encryption_key` to
+  `secrets/mcharbor_master_key`. See [Docker secrets](../deployment/docker-secrets/README.md).
+- A deny set for one user now blocks every route and check that uses that permission. Check the users who have
+  one, because they can lose access they had.
+- Editing an API key asks for your password or a code. Automation that edits other keys needs a key that signs
+  its requests.
+- Prereleases no longer install by themselves; the two options for that are gone.
+- Saving an environment's SSH access with an existing vault secret needs `secrets.use` on that secret.
+- Grant the new permissions where wanted: `secrets.mount.view`, `api_keys.workload.manage`, `seal.manage`,
+  `kubernetes.deploy`, `kubernetes.data_root.manage` and `kubernetes.stacks.manage`. Everyone who had
+  `alerts.manage` gets `alerts.acknowledge` automatically.
+
+The full entry is in [`CHANGELOG.md`](../../../CHANGELOG.md).
 
 ### 2026.12.02 (2026-12-06)
 
@@ -186,7 +226,7 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 
 | Version | Date | What landed |
 |---|---|---|
-| **2026.12.03** | 2026-12-19 | New `alerts.acknowledge` permission, OIDC workload identity for CI (service principals act only through runbooks and trust-policy keys), and approvals decided on behalf of a person. |
+| **2026.12.03** | 2026-12-23 | Sign-in with a passkey, the vault seal, changing the master key on the Encryption page, secrets in sealed volumes, OIDC workload identity for CI, the leak scan, `alerts.acknowledge`, approvals on behalf of a person, and fixes for virtual machines and snapshots. |
 | **2026.12.02** | 2026-12-06 | Data root per environment, with a safe move of existing workloads; Podman and Compute follow it; new `data_root.move` permission. |
 | **2026.12.01** | 2026-12-05 | Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages, Podman environments, MCP server; signed generic webhooks and no SOCKS proxy for Git. |
 | **2026.11.03** | 2026-11-09 | Configurable backup temp location with startup, hourly and on-demand cleanup; `mcharbor backup temp status` and `clean`; every plugin rebuilt and requiring 2026.11.03. |
@@ -233,13 +273,10 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 | 1.1.1 to 1.1.15 | 2026-05-23 to 05-24 | The self-update series: detection, restart, watchdog and cgroup v2 handling for McHarbor updating its own container, plus a confirmation dialog for **Reinstall All**. |
 | **1.1.0** | 2026-05-23 | Generic OIDC authentication. |
 
-## A note on the source file
+## Where older versions are
 
-The root `CHANGELOG.md` grew by appending, and the section below the 1.1.0 entry repeats
-several releases: `2.0.0`, `2.0.2`, `1.6.5` and `1.6.6` each appear more than once, and an
-`[Unreleased]` block sits among them. The first occurrence of each version, reading from
-the top, is the current one; that is what this page is built from. The duplicates are
-historical noise, not a second set of changes.
+The root `CHANGELOG.md` starts at 2026.10.01. Versions 1.1.0 to 2.0.8 are in
+[`CHANGELOG-archive.md`](../../../CHANGELOG-archive.md), each listed once, newest first.
 
 ## Related
 
@@ -248,4 +285,5 @@ historical noise, not a second set of changes.
 - [Settings → Updates → Agents](../../settings/updates/agents/README.md): pushing the matching agent binary
 - [Settings → System → About](../../settings/system/about/README.md): the running version
 - [`CHANGELOG.md`](../../../CHANGELOG.md): the authoritative, full-detail release notes
+- [`CHANGELOG-archive.md`](../../../CHANGELOG-archive.md): the versions before 2026.10.01
 - [Documentation changelog](../../CHANGELOG.md): what changed in these pages

@@ -10,7 +10,22 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
-## 2026-12-23 23:00 — after McHarbor 2026.12.03 — Scanner downloads
+## 2026-12-23 21:32 — McHarbor 2026.12.03 — Changelog page
+
+### Changed
+
+- `getting-started/changelog/README.md` — 2026.12.03 has its release date, all its main changes and the steps
+  an upgrade asks for; it named three features and said there was nothing to do. Versions before
+  2026.10.01 are now in `CHANGELOG-archive.md`.
+
+## 2026-12-23 20:08 — McHarbor 2026.12.03 — Changing the master key
+
+### Changed
+
+- `settings/system/encryption/README.md` — the master key can be changed on the Encryption page while
+  the vault seal is off; what happens per key source, with several servers, and after an interruption.
+
+## 2026-12-23 19:32 — McHarbor 2026.12.03 — Scanner downloads
 
 ### Changed
 
@@ -19,14 +34,7 @@ convention carry a date only.
   `getting-started/installation/native-linux.md`, `cli/README.md` — point to changing the master key on
   the Encryption page.
 
-## 2026-12-23 22:00 — after McHarbor 2026.12.03 — Changing the master key
-
-### Changed
-
-- `settings/system/encryption/README.md` — the master key can be changed on the Encryption page while
-  the vault seal is off; what happens per key source, with several servers, and after an interruption.
-
-## 2026-12-23 21:00 — after McHarbor 2026.12.03 — Release process
+## 2026-12-23 18:43 — McHarbor 2026.12.03 — Release process
 
 ### Changed
 
@@ -38,44 +46,44 @@ convention carry a date only.
 - `getting-started/deployment/compatibility.md` — the current release, and active/active as it works
   now: possible once the readiness gates pass.
 
-## 2026-12-23 20:00 — McHarbor 2026.12.03 — Checked against the release
+## 2026-12-23 18:15 — McHarbor 2026.12.03 — When audit rows are sealed
+
+### Changed
+- `compliance/evidence-integrity/README.md`, `compliance/soc2/README.md`, `screens/audit/integrity.md` — audit rows are sealed with a generated secret when `MCHARBOR_SECRET` is unset. They are unsealed only while `audit.hash_chain.enabled` is off.
+
+## 2026-12-23 17:19 — McHarbor 2026.12.03 — Checked against the release
 
 ### Changed
 - `plugins/**` — every plugin page names the version and host range of its released manifest; a test keeps them equal.
 - `screens/security/https.md`, `screens/security/install-root-ca.md`, `getting-started/first-run/README.md`, `getting-started/deployment/security-posture/README.md`, `agents/configuration/README.md`, `oncall/install.md` — HTTPS is under Security → HTTPS, not under Settings.
 - `virtual-machines/backups.md` — where the backup encryption key is set.
 
-## 2026-12-23 19:00 — McHarbor 2026.12.03 — Where an imported disk waits
+## 2026-12-23 15:22 — McHarbor 2026.12.03 — Where an imported disk waits
 
 ### Changed
 - `virtual-machines/README.md` — an upload waits on the disk with the most room, and what space an import needs.
 
-## 2026-12-23 18:15 — McHarbor 2026.12.03 — When audit rows are sealed
-
-### Changed
-- `compliance/evidence-integrity/README.md`, `compliance/soc2/README.md`, `screens/audit/integrity.md` — audit rows are sealed with a generated secret when `MCHARBOR_SECRET` is unset. They are unsealed only while `audit.hash_chain.enabled` is off.
-
-## 2026-12-23 18:00 — McHarbor 2026.12.03 — The encryption switch after a restart
+## 2026-12-23 13:01 — McHarbor 2026.12.03 — The encryption switch after a restart
 
 ### Changed
 - `settings/system/encryption/README.md` — the status page keeps the switch's result for a week and says when a restart cut it off.
 
-## 2026-12-23 17:00 — McHarbor 2026.12.03 — Security role
+## 2026-12-23 12:31 — McHarbor 2026.12.03 — Security role
 
 ### Changed
 - `settings/system/encryption/README.md`, `screens/security/governance/role-templates.md` — the new built-in role Security may rotate the encryption keys, and old keys are kept for good.
 
-## 2026-12-23 13:00 — McHarbor 2026.12.03 — Encryption and passkeys on the Security page
+## 2026-12-23 12:00 — McHarbor 2026.12.03 — Encryption and passkeys on the Security page
 
 ### Changed
 - `screens/security/README.md`, `settings/system/README.md`, `settings/system/encryption/README.md`, `settings/system/vault-seal/README.md`, `screens/security/passkeys/README.md` and the pages that link there — Settings → Security is now Security → Management → Encryption, passkeys are under Security → Authentication, and Authentication is the new name of the Password tab.
 
-## 2026-12-23 11:30 — McHarbor 2026.12.03 — Features marked as beta
+## 2026-12-23 11:26 — McHarbor 2026.12.03 — Features marked as beta
 
 ### Changed
 - `settings/system/vault-seal/README.md`, `secrets/README.md`, `plugins/snapshots/synology/README.md`, `plugins/snapshots/truenas/README.md` — the seal with several servers, the TPM-protected folder and both snapshot plugins are beta until they are tested on real hardware.
 
-## 2026-12-23 04:00 — McHarbor 2026.12.03 — VM snapshots with memory, on ZFS and on LVM
+## 2026-12-23 03:13 — McHarbor 2026.12.03 — VM snapshots with memory, on ZFS and on LVM
 
 ### Changed
 - `virtual-machines/README.md` — continuing from a snapshot's memory, and what each storage keeps.
