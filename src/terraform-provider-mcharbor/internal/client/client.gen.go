@@ -3006,6 +3006,7 @@ type EncryptionkeysMasterNode struct {
 type EncryptionkeysPreviousMasterStatus struct {
 	BlockingColumn     *string  `json:"blockingColumn,omitempty"`
 	Configured         bool     `json:"configured"`
+	Managed            bool     `json:"managed"`
 	Needed             bool     `json:"needed"`
 	Reasons            []string `json:"reasons"`
 	ReencryptAvailable bool     `json:"reencryptAvailable"`

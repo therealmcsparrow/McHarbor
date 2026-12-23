@@ -60,7 +60,7 @@ export function MasterKeyCard({ enc }: { enc: EncryptionStatus }) {
   const change = enc.masterChange;
   if (!change?.supported) return null;
   const blockKey = blockKeyFor(enc) ?? (enc.previousMaster.needed ? ('blocked.previousNeeded' as const) : null);
-  const setOpen = (kind: 'change' | 'cancel') => (open: boolean) => setDialog(open ? kind : null);
+  const setOpen = (kind: 'change' | 'cancel') => (next: boolean) => setDialog(next ? kind : null);
   return (
     <section aria-labelledby="encryption-master-title" className="space-y-3">
       <h3 id="encryption-master-title" className="text-sm font-semibold text-foreground">

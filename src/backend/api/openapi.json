@@ -9953,6 +9953,9 @@
           "configured": {
             "type": "boolean"
           },
+          "managed": {
+            "type": "boolean"
+          },
           "needed": {
             "type": "boolean"
           },
@@ -9968,6 +9971,7 @@
         },
         "required": [
           "configured",
+          "managed",
           "needed",
           "reasons",
           "reencryptAvailable"
