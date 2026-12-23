@@ -63,7 +63,7 @@ func addSealCommands(root *cobra.Command, g *globals) {
 	seal.AddCommand(&cobra.Command{
 		Use: "status", Short: "Show whether this node is sealed and how many shares were entered",
 		Long: "status needs no API key. Turning the seal on or off, new shares, a rekey and auto-unseal keys are in the web\n" +
-			"interface under Settings, Security: they need a fresh password or one-time code, which an API key cannot give.",
+			"interface under Security, Management, Encryption: they need a fresh password or one-time code, which an API key cannot give.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return g.runGet(cmd, "sealStatus", func(ctx context.Context, a *API) (*http.Response, error) {

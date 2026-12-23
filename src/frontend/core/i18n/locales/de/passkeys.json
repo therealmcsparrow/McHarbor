@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Melden Sie sich mit Fingerabdruck, Gesicht, PIN oder einem Sicherheitsschlüssel statt mit Ihrem Passwort an. Ihr Passwort funktioniert weiterhin.",
     "empty": "Sie haben noch keine Passkeys.",
-    "unavailable": "Passkeys funktionieren unter dieser Adresse nicht. Sie brauchen https und die Webadresse, die ein Administrator unter Einstellungen → Sicherheit festgelegt hat."
+    "unavailable": "Passkeys funktionieren unter dieser Adresse nicht. Sie brauchen https und die Webadresse, die ein Administrator unter Sicherheit → Authentifizierung festgelegt hat."
   },
   "add": {
     "action": "Passkey hinzufügen",

@@ -1,6 +1,6 @@
 # Vault seal
 
-**Settings → System → Security** · `?tab=security`
+**Security → Management → Encryption** · `/security?tab=encryption`
 
 With the vault seal on, the master key is never stored in plain form. After every restart someone (or a file you
 place) must unseal McHarbor before it can use stored secrets. The seal is optional and off by default.

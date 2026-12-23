@@ -16,6 +16,9 @@ What McHarbor is running as.
 | [Configuration as code](../../config-as-code/README.md) | Export update policies, alert rules, stacks, custom roles and environments as YAML, review an import plan, apply it | `config_sync.view` / `config_sync.manage`, plus each kind's own keys |
 | [About](./about/README.md) | Version, dependencies, update checking, and factory reset | `settings.manage` to act |
 
+Encryption and the vault seal are on the Security page, under **Management → Encryption**. Links to the old
+`/settings?tab=security` open it.
+
 ## The two that can disconnect you
 
 **Database** migration restarts McHarbor into the new database, and **About → Update now**

@@ -11,7 +11,8 @@
     "scim": "SCIM",
     "apiKeys": "API-sleutels",
     "elevations": "Verhogingen",
-    "access": "Effectieve toegang"
+    "access": "Effectieve toegang",
+    "encryption": "Versleuteling"
   },
   "columns": {
     "id": "ID",
@@ -625,7 +626,7 @@
     "management": "Beheer",
     "identity": "Identiteit",
     "scanning": "Scannen",
-    "password": "Wachtwoord",
+    "password": "Authenticatie",
     "secrets": "Geheimen",
     "governance": "Governance"
   },
@@ -1208,9 +1209,10 @@
     "secretSources": "Lees geheimen uit Vault, OpenBao, Infisical, Bitwarden, 1Password of Keeper en verwijs ernaar als ${secret:ext://bron/pad#veld}.",
     "secretSettings": "Kluisinstellingen voor de hele installatie, zoals of beheerders mogen tonen zonder tweede persoon.",
     "scim":"SCIM 2.0-endpoints voor provisioning door identityproviders en synchronisatiegeschiedenis",
-    "password": "Regels voor het wachtwoordbeleid en de geldigheidsduur van herstellinks",
+    "password": "Wachtwoorden, passkeys, tweestapsverificatie, herstellinks en automatisch uitloggen",
     "secrets": "Sla inloggegevens één keer op, verwijs ernaar als ${secret:NAME} en laat McHarbor ze invullen bij het uitrollen.",
-    "access": "Bekijk wat elke gebruiker kan doen, per omgeving en stack, en waar elke machtiging vandaan komt. Exporteer de machtigingscatalogus voor een beveiligingsreview."
+    "access": "Bekijk wat elke gebruiker kan doen, per omgeving en stack, en waar elke machtiging vandaan komt. Exporteer de machtigingscatalogus voor een beveiligingsreview.",
+    "encryption": "Hoofdsleutel, datasleutels en opnieuw versleutelen van de geheimen die McHarbor bewaart."
   },
   "elevations": {
     "requestTitle": "Verhoogde toegang aanvragen",

@@ -160,11 +160,11 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		h.app.Logger.Info("users: password reset requested but user has no email; manual delivery required",
 			"userId", userID)
 	case !emailSettings.Configured():
-		// No channel picked in Security -> Password. Same shape of
+		// No channel picked in Security -> Authentication. Same shape of
 		// problem as the line above: the token is valid, nothing can
 		// carry it, and only an admin can fix that.
 		h.app.Logger.Warn("users: password reset requested but no email channel is configured; "+
-			"pick one in Security > Password", "userId", userID)
+			"pick one in Security > Authentication", "userId", userID)
 	default:
 		recipient := resetRecipient{Username: username, Email: *email}
 		if displayName != nil {

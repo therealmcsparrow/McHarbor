@@ -10,6 +10,9 @@ import { UpdateCheckBanner } from './components/UpdateCheckBanner';
 import { DemoModeShellBanner, LicenseShellBanner } from './shellBanners';
 
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const EncryptionPanel = lazy(() =>
+  import('./encryption/components/EncryptionPanel').then((m) => ({ default: m.EncryptionPanel })),
+);
 const DatabaseSetupPage = lazy(() => import('./database/pages/DatabaseSetupPage'));
 
 export default defineModule({
@@ -70,6 +73,9 @@ export default defineModule({
   ],
   nav: [{ section: 'dock', order: 40, to: '/settings', labelKey: 'nav.settings', icon: IconSettings }],
   slots: {
+    'security.encryption': [
+      { id: 'encryption-keys', order: 5, component: EncryptionPanel, permission: PERM.SETTINGS_VIEW },
+    ],
     'app.afterHeader': [{ id: 'update-check', order: 10, component: UpdateCheckBanner }],
     'app.banner': [
       { id: 'license', order: 10, component: LicenseShellBanner },

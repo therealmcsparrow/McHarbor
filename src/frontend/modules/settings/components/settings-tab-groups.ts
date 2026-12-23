@@ -24,7 +24,8 @@
 // one exception: it was a single System section stacking three unrelated
 // audiences (container images, remote agents, McHarbor itself), so it became a
 // group with one section per audience. `?tab=updates` still resolves — the
-// settings page aliases it to `updates-mcharbor`.
+// settings page aliases it to `updates-mcharbor`. `security` moved to the Security page; the
+// settings page forwards `?tab=security` there.
 
 import {
   IconAlertTriangle,
@@ -52,7 +53,6 @@ import {
   IconServer2,
   IconServerCog,
   IconSettings,
-  IconShieldLock,
   IconSparkles,
   IconWebhook,
   type TablerIcon,
@@ -91,7 +91,6 @@ export const settingsTabIDs = [
   'database',
   'instance-backup',
   'config-sync',
-  'security',
   'agent',
   'license',
   'about',
@@ -140,7 +139,6 @@ export const SETTINGS_TAB_PERMISSIONS: Partial<Record<SettingsTabId, string>> = 
   database: PERM.DATABASE_VIEW,
   'instance-backup': PERM.INSTANCE_BACKUP_VIEW,
   'config-sync': PERM.CONFIG_SYNC_VIEW,
-  security: PERM.SETTINGS_VIEW,
   license: PERM.LICENSE_VIEW,
 };
 
@@ -159,7 +157,6 @@ export const SETTINGS_GROUPS: Record<SettingsGroupId, readonly SettingsTabId[]> 
     'database',
     'instance-backup',
     'config-sync',
-    'security',
     'agent',
     'license',
     'about',
@@ -215,7 +212,6 @@ export const settingsTabIcons: Record<SettingsTabId, TablerIcon> = {
   database: IconServer2,
   'instance-backup': IconArchive,
   'config-sync': IconFileCode,
-  security: IconShieldLock,
   demo: IconFlask2,
   agent: IconRobot,
   license: IconCertificate,

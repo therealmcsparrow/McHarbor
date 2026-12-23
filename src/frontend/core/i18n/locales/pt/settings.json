@@ -27,8 +27,7 @@
     "contact": "Fale conosco",
     "updates-host": "SO do host",
     "host-services": "Serviços",
-    "config-sync": "Configuração como código",
-    "security": "Segurança"
+    "config-sync": "Configuração como código"
   },
   "groups": {
     "general": "Geral",
@@ -1431,8 +1430,7 @@
     "contact": "Como falar com os mantenedores do McHarbor.",
     "updates-host": "Atualizações de pacotes do sistema operacional em que o host Docker roda.",
     "host-services": "Serviços systemd da máquina em que o próprio McHarbor está instalado.",
-    "config-sync": "Exporte a configuração como arquivos YAML e importe-a de volta por meio de um plano revisado.",
-    "security": "Chave mestra, chaves de dados e recriptografia dos segredos que o McHarbor guarda."
+    "config-sync": "Exporte a configuração como arquivos YAML e importe-a de volta por meio de um plano revisado."
   },
   "theme": {
     "oklch": {

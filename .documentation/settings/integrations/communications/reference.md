@@ -20,7 +20,7 @@ as plain configuration, and should be treated as sensitive anyway.
 |---|---|---|
 | No channel types are offered | No communication plugin installed | Install one from the App Store |
 | A channel tests green but alerts never arrive | The rule does not name it as a destination | Destinations are per alert rule |
-| Password reset emails are never sent | No email channel selected under Security → Password | Configuring the channel here is only half the job |
+| Password reset emails are never sent | No email channel selected under Security → Authentication | Configuring the channel here is only half the job |
 | Deleting a channel broke an alert | The rule still references it | "N destinations no longer exist and are ignored"; repoint the rule |
 
 ## Related

@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Meld je aan met je vingerafdruk, gezicht, pincode of een beveiligingssleutel in plaats van je wachtwoord. Je wachtwoord blijft werken.",
     "empty": "Je hebt nog geen passkeys.",
-    "unavailable": "Passkeys werken niet op dit adres. Ze vereisen https en het webadres dat een beheerder heeft ingesteld onder Instellingen → Beveiliging."
+    "unavailable": "Passkeys werken niet op dit adres. Ze vereisen https en het webadres dat een beheerder heeft ingesteld onder Beveiliging → Authenticatie."
   },
   "add": {
     "action": "Passkey toevoegen",

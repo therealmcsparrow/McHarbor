@@ -3,7 +3,7 @@
     "title": "Passkeys",
     "description": "Sign in with your fingerprint, face, PIN or a security key instead of your password. Your password keeps working.",
     "empty": "You have no passkeys yet.",
-    "unavailable": "Passkeys do not work on this address. They need https and the web address an administrator set under Settings → Security."
+    "unavailable": "Passkeys do not work on this address. They need https and the web address an administrator set under Security → Authentication."
   },
   "add": {
     "action": "Add passkey",

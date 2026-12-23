@@ -20,7 +20,7 @@ function hostOf(address: string): string {
   }
 }
 
-/** Settings → Security: the web address passkeys are tied to. Empty turns them off. */
+/** Security → Authentication: the web address passkeys are tied to. Empty turns them off. */
 export function PasskeyAddressCard() {
   const { t } = useTranslation('passkeys');
   const { data: settings, isPending, isError, error, refetch } = usePasskeySettings();
@@ -42,7 +42,7 @@ export function PasskeyAddressCard() {
   };
 
   return (
-    <form className="mc-glass mt-6 flex flex-col gap-4 rounded-lg p-6" onSubmit={submit}>
+    <form className="mc-glass flex flex-col gap-4 rounded-lg p-6" onSubmit={submit}>
       <div>
         <h3 className="text-sm font-medium text-foreground">{t('address.title')}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{t('address.description')}</p>
