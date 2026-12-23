@@ -82,6 +82,10 @@ async function openHostPicker(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Host Path' }));
 }
 
+// The popover wraps its list in a presentation element too; a group header holds no other.
+const groupHeaders = (nodes: HTMLElement[]) =>
+  nodes.filter((node) => !node.querySelector('[role="presentation"]')).map((node) => node.textContent);
+
 describe('DeviceMappingFields', () => {
   const requests = vi.fn();
 
@@ -103,7 +107,7 @@ describe('DeviceMappingFields', () => {
     const user = userEvent.setup();
     renderWithProviders(<Harness spy={vi.fn()} />);
     await openHostPicker(user);
-    const headers = (await screen.findAllByRole('presentation')).map((node) => node.textContent);
+    const headers = groupHeaders(await screen.findAllByRole('presentation'));
     expect(headers).toEqual(['Serial', 'GPU', 'Block']);
     const rows = screen.getAllByRole('button').map((node) => node.textContent ?? '');
     const serial = rows.findIndex((text) => text.includes('CP2102'));
