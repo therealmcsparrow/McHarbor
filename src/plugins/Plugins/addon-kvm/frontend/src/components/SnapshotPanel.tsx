@@ -172,7 +172,7 @@ export function SnapshotPanel({ vm }: { vm: VM }) {
                 id: vm.id,
                 snapshotId,
                 stopFirst: vm.state === 'running',
-                restartAfter: vm.state === 'running' && restartAfter,
+                restartAfter: (vm.state === 'running' || reverting.withMemory) && restartAfter,
               },
               { onError: (_error) => setReverting_(null) },
             );

@@ -650,6 +650,9 @@ func (m *Monitor) SaveMemoryState(ctx context.Context, path string) error {
 	}
 }
 
+// MemoryStateSource is the migrate-incoming URI that reads back what SaveMemoryState wrote.
+func MemoryStateSource(path string) string { return "exec:cat < " + shellSingleQuote(path) }
+
 // shellSingleQuote wraps a path for the shell QEMU's `exec:` migration spawns.
 //
 // The path is McHarbor's own — a runtime directory joined with a validated

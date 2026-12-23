@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 04:00 — McHarbor 2026.12.03 — VM snapshots with memory, on ZFS and on LVM
+
+### Changed
+- `virtual-machines/README.md` — continuing from a snapshot's memory, and what each storage keeps.
+
 ## 2026-12-23 02:00 — McHarbor 2026.12.03 — Compute images, VM snapshots, snapshot plugins
 
 ### Changed

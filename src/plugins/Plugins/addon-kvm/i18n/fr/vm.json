@@ -427,6 +427,8 @@
       "branchKept": "Les instantanés pris après celui-ci sont conservés comme une branche à part. Seul ce que la machine a écrit depuis cet instantané est supprimé.",
       "willStop": "Cet invité est en cours d'exécution. Il sera arrêté avant le retour arrière des disques, car revenir en arrière sous un QEMU actif corrompt au lieu de restaurer.",
       "restartAfter": "Le redémarrer ensuite",
+      "resumeAfter": "Reprendre là où en était la machine",
+      "resumeAfterHint": "Charge la mémoire enregistrée avec cet instantané. Si l’option est désactivée, ou si le matériel a changé depuis, la machine démarre normalement.",
       "running": "Retour arrière en cours"
     },
     "delete": {

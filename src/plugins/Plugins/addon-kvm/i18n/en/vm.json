@@ -427,6 +427,8 @@
       "branchKept": "The snapshots taken after this one are kept as their own branch. Only what the machine has written since this snapshot is discarded.",
       "willStop": "This guest is running. It will be shut down before the disks are rolled back, because reverting under a live QEMU corrupts rather than reverts.",
       "restartAfter": "Start it again afterwards",
+      "resumeAfter": "Continue where the machine was",
+      "resumeAfterHint": "Loads the memory saved with this snapshot. If you leave this off, or the hardware changed since, the machine starts up normally.",
       "running": "Reverting"
     },
     "delete": {

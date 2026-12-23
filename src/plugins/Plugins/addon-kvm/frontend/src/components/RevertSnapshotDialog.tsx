@@ -74,14 +74,20 @@ export function RevertDialog({
             </div>
           )}
 
-          {running && (
-            <>
-              <Alert variant="warning" description={t('snapshots.revert.willStop')} />
+          {running && <Alert variant="warning" description={t('snapshots.revert.willStop')} />}
+
+          {(running || snapshot.withMemory) && (
+            <div className="space-y-1">
               <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="revert-restart">{t('snapshots.revert.restartAfter')}</Label>
+                <Label htmlFor="revert-restart">
+                  {t(snapshot.withMemory ? 'snapshots.revert.resumeAfter' : 'snapshots.revert.restartAfter')}
+                </Label>
                 <Switch id="revert-restart" checked={restartAfter} onCheckedChange={onRestartAfterChange} />
               </div>
-            </>
+              {snapshot.withMemory && (
+                <p className="text-xs text-muted-foreground">{t('snapshots.revert.resumeAfterHint')}</p>
+              )}
+            </div>
           )}
 
           <div>

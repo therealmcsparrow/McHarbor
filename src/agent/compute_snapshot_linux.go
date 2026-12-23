@@ -51,7 +51,8 @@ import (
 // which is no use to a guest whose disks are on ZFS or LVM. Migrating to a file
 // is the supported equivalent and is backend-agnostic, so that is what a
 // memory-state snapshot is: the guest is paused, its state is written beside
-// the manifest, and a revert restarts QEMU with `-incoming` pointed at it.
+// the manifest, and the start that ends a revert loads it back (see
+// compute_snapshot_memory_linux.go).
 
 // snapshotDirName is the subdirectory of a guest's runtime directory where its
 // manifests and memory-state files live.
@@ -116,13 +117,15 @@ type snapshotDisk struct {
 // server's model stays simple and the agent stays the only thing that has to
 // know how each backend names its own snapshots.
 type snapshotManifest struct {
-	Name        string         `json:"name"`
-	VMID        string         `json:"vmId"`
-	CreatedAt   time.Time      `json:"createdAt"`
-	WithMemory  bool           `json:"withMemory"`
-	MemoryFile  string         `json:"memoryFile,omitempty"`
-	Consistency string         `json:"consistency"`
-	Disks       []snapshotDisk `json:"disks"`
+	Name        string    `json:"name"`
+	VMID        string    `json:"vmId"`
+	CreatedAt   time.Time `json:"createdAt"`
+	WithMemory  bool      `json:"withMemory"`
+	MemoryFile  string    `json:"memoryFile,omitempty"`
+	Consistency string    `json:"consistency"`
+	// Machine is set with MemoryFile; absent from a snapshot taken before it was recorded.
+	Machine *machineShape  `json:"machine,omitempty"`
+	Disks   []snapshotDisk `json:"disks"`
 }
 
 // snapshotRoot is where one guest's manifests live.
@@ -415,6 +418,8 @@ func (rt *computeRuntime) snapshotRunningGuest(ctx context.Context, name string,
 			return fmt.Errorf("compute: saving the guest's memory: %w", err)
 		}
 		manifest.MemoryFile = memoryFile
+		shape := runningShape(req.VMID)
+		manifest.Machine = &shape
 		// A snapshot that carries the machine's state is consistent by
 		// construction, whatever the guest agent could or could not do.
 		manifest.Consistency = "application"
@@ -638,6 +643,7 @@ func (rt *computeRuntime) revertVMSnapshot(ctx context.Context, name string, req
 	}
 
 	reply.SnapshotName = name
+	reply.DiscardedSnapshots = rt.dropDestroyedSnapshots(ctx, req.VMID, name)
 	if !manifest.WithMemory || manifest.MemoryFile == "" {
 		return nil
 	}
@@ -648,9 +654,66 @@ func (rt *computeRuntime) revertVMSnapshot(ctx context.Context, name string, req
 		rt.logger.Warn("compute: this snapshot's memory state is missing; "+
 			"the guest will boot rather than resume",
 			"vm", req.VMID, "snapshot", name, "error", err)
-		reply.ErrorCode = "memory_state_missing"
+		reply.ErrorCode = memoryStateMissing
 	}
 	return nil
+}
+
+// snapshotChecker is a storage driver whose rollback destroys newer snapshots, so what is
+// left has to be asked afterwards.
+type snapshotChecker interface {
+	SnapshotExists(ctx context.Context, handle string) (bool, error)
+}
+
+// dropDestroyedSnapshots forgets the snapshots a rollback took with it and names them.
+//
+// ZFS cannot roll back past a newer snapshot without destroying it. Left on record, such a
+// snapshot would offer a revert to something that no longer exists. A check that fails keeps
+// the snapshot: listing one too many is the cheaper mistake.
+func (rt *computeRuntime) dropDestroyedSnapshots(ctx context.Context, vmID, kept string) []string {
+	var dropped []string
+	for _, name := range otherManifestNames(vmID, kept) {
+		manifest, err := readManifest(vmID, name)
+		if err != nil {
+			continue
+		}
+		if !rt.lostADisk(ctx, manifest) {
+			continue
+		}
+		if manifest.MemoryFile != "" {
+			if err := os.Remove(manifest.MemoryFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+				rt.logger.Warn("compute: removing a lost snapshot's memory failed", "file", manifest.MemoryFile, "error", err)
+			}
+		}
+		if err := os.Remove(manifestPath(vmID, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			rt.logger.Warn("compute: removing a lost snapshot's manifest failed", "vm", vmID, "snapshot", name, "error", err)
+			continue
+		}
+		dropped = append(dropped, name)
+	}
+	return dropped
+}
+
+func (rt *computeRuntime) lostADisk(ctx context.Context, manifest snapshotManifest) bool {
+	for _, disk := range manifest.Disks {
+		driver, err := rt.pools.Get(disk.PoolBackend)
+		if err != nil {
+			continue
+		}
+		checker, ok := driver.(snapshotChecker)
+		if !ok {
+			continue
+		}
+		exists, err := checker.SnapshotExists(ctx, disk.Handle)
+		if err != nil {
+			rt.logger.Warn("compute: checking a snapshot after a rollback failed", "handle", disk.Handle, "error", err)
+			continue
+		}
+		if !exists {
+			return true
+		}
+	}
+	return false
 }
 
 // liveDiskPaths maps each slot to the file the guest writes to now.

@@ -427,6 +427,8 @@
       "branchKept": "De snapshots die na deze zijn gemaakt, blijven als eigen vertakking behouden. Alleen wat de machine sinds deze snapshot heeft geschreven, wordt verwijderd.",
       "willStop": "Deze gast draait. Hij wordt afgesloten voordat de schijven worden teruggedraaid, omdat terugzetten onder een draaiende QEMU corrumpeert in plaats van herstelt.",
       "restartAfter": "Daarna opnieuw starten",
+      "resumeAfter": "Verdergaan waar de machine was",
+      "resumeAfterHint": "Laadt het geheugen dat bij deze snapshot is bewaard. Zet je dit uit, of is de hardware sindsdien veranderd, dan start de machine normaal op.",
       "running": "Terugzetten"
     },
     "delete": {
