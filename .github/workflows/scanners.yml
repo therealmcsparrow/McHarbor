@@ -1,0 +1,124 @@
+# Copyright (c) 2026 McSparrow. All rights reserved.
+# McHarbor is licensed under the McHarbor License. See LICENSE for details.
+name: Scanners
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the archives as a release of McHarbor-Catalog; off only builds and scans them
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scanners
+  cancel-in-progress: false
+
+env:
+  CATALOG_REPO: therealmcsparrow/McHarbor-Catalog
+  TRIVY_IMAGE: aquasec/trivy@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436
+
+jobs:
+  build:
+    name: Build and scan (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+
+      - name: Build the scanners
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          docker buildx build --platform "linux/$ARCH" --target scannersexport -f docker/Dockerfile \
+            --output "type=local,dest=$RUNNER_TEMP/scanners" .
+
+      - name: Scan the binaries
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$RUNNER_TEMP/scanners:/scan:ro" "$TRIVY_IMAGE" rootfs \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /scan
+
+      - name: Pack the archives
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash scripts/release/pack-scanners.sh "$RUNNER_TEMP/scanners" "$ARCH" "$RUNNER_TEMP/archives"
+
+      - name: Upload the archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: scanners-${{ matrix.arch }}
+          path: ${{ runner.temp }}/archives/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    name: Publish the archives
+    needs: build
+    if: inputs.publish == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Download the archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: scanners-*
+          merge-multiple: true
+          path: archives
+
+      - name: Write the checksums
+        working-directory: archives
+        run: |
+          set -euo pipefail
+          [ "$(find . -name '*.tar.gz' | wc -l)" -eq 4 ] || { echo "::error::Expected four archives."; exit 1; }
+          sha256sum -- *.tar.gz > SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: archives/*.tar.gz
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.CATALOG_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$GH_TOKEN" ] || { echo "::error::Secret CATALOG_REPO_TOKEN is required."; exit 1; }
+          arg() { sed -n "s/^ARG $1=v\{0,1\}\([0-9.]*\).*/\1/p" docker/Dockerfile; }
+          trivy="$(arg TRIVY_VERSION)"; grype="$(arg GRYPE_VERSION)"; xnet="$(arg SCANNER_XNET_VERSION)"
+          tag="scanners-trivy${trivy}-grype${grype}-xnet${xnet}"
+          if gh release view "$tag" --repo "$CATALOG_REPO" >/dev/null 2>&1; then
+            echo "::error::$tag is already published. Plugins pin its checksums, so it is never replaced."
+            exit 1
+          fi
+          {
+            echo "Trivy $trivy and Grype $grype for McHarbor, built from the unmodified upstream sources with golang.org/x/net $xnet."
+            echo
+            echo "The scanner plugins download these archives and check them against the checksums they pin."
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" archives/*.tar.gz archives/SHA256SUMS --repo "$CATALOG_REPO" \
+            --title "Scanners: Trivy $trivy, Grype $grype" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
