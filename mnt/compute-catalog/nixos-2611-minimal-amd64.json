@@ -1,0 +1,13 @@
+{
+  "id": "img-nixos-2611-minimal-amd64",
+  "kind": "iso",
+  "distro": "nixos",
+  "release": "26.11",
+  "arch": "x86_64",
+  "variant": "minimal",
+  "displayName": "NixOS 26.11 (minimal server installer)",
+  "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-x86_64-linux.iso",
+  "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-x86_64-linux.iso.sha256",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 1767964672
+}

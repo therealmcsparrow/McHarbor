@@ -1,7 +1,11 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconHelpCircle } from '@tabler/icons-react';
+import { ProviderFormOutlet } from '@core/plugins/ProviderFormOutlet';
+import { usePluginForms } from '@core/plugins/loader';
 import {
   Dialog,
   DialogBody,
@@ -51,6 +55,12 @@ export function SnapshotConfigDialog({ open: isOpen, config, presetDriver, onOpe
     pickAdapter,
     handleSubmit,
   } = useSnapshotConfigForm({ open: isOpen, config, presetDriver, onSave });
+
+  const [helpOpen, setHelpOpen] = useState(false);
+  const hasGuide = usePluginForms().some(
+    (item) => item.resource === 'snapshot_config' && item.kind === 'setup_guide' && item.key === form.driver,
+  );
+  const mode = config ? 'edit' : 'create';
 
   const schemaFields = selectedAdapter?.ConfigSchema ?? [];
   // The API never returns a secret value, only its key in secretsSet. A blank secret
@@ -103,26 +113,51 @@ export function SnapshotConfigDialog({ open: isOpen, config, presetDriver, onOpe
                 stores the values inside the row's `config` JSON
                 column keyed by field.key. An adapter with no fields
                 sends null rather than [], so the list is normalised
-                before it is measured. */}
-            {schemaFields.length > 0 && (
-              <div className="space-y-3 rounded-lg border border-border p-3">
-                <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {t('snapshots.configs.pluginFieldsLabel')}
-                </p>
-                {schemaFields.map((field) => (
-                  <SchemaFormField
-                    key={field.key}
-                    field={
-                      field.type === 'secret' && storedSecrets.has(field.key)
-                        ? { ...field, placeholder: t('logging.secretStored') }
-                        : field
-                    }
-                    i18nNs={selectedAdapter?.Slug}
-                    value={schemaValues[field.key] ?? ''}
-                    onChange={(value) => setSchemaValues((prev) => ({ ...prev, [field.key]: value }))}
-                  />
-                ))}
-              </div>
+                before it is measured. A plugin that ships its own form
+                replaces these fields. */}
+            <ProviderFormOutlet
+              resource="snapshot_config"
+              kind="config_form"
+              keyName={form.driver}
+              value={schemaValues}
+              onChange={setSchemaValues}
+              mode={mode}
+            >
+              {schemaFields.length > 0 ? (
+                <div className="space-y-3 rounded-lg border border-border p-3">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    {t('snapshots.configs.pluginFieldsLabel')}
+                  </p>
+                  {schemaFields.map((field) => (
+                    <SchemaFormField
+                      key={field.key}
+                      field={
+                        field.type === 'secret' && storedSecrets.has(field.key)
+                          ? { ...field, placeholder: t('logging.secretStored') }
+                          : field
+                      }
+                      i18nNs={selectedAdapter?.Slug}
+                      value={schemaValues[field.key] ?? ''}
+                      onChange={(value) => setSchemaValues((prev) => ({ ...prev, [field.key]: value }))}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </ProviderFormOutlet>
+            {hasGuide && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setHelpOpen((shown) => !shown)}
+                aria-expanded={helpOpen}
+              >
+                <IconHelpCircle className="size-4" aria-hidden="true" />
+                {helpOpen ? t('storage.hideSetupGuide') : t('storage.showSetupGuide')}
+              </Button>
+            )}
+            {hasGuide && helpOpen && (
+              <ProviderFormOutlet resource="snapshot_config" kind="setup_guide" keyName={form.driver} />
             )}
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
               <div>

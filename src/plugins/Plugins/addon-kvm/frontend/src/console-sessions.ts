@@ -3,7 +3,8 @@
 
 import RFBModule from '@novnc/novnc/lib/rfb.js';
 import { AGENT_MOVED_REOPEN_DELAY_MS, shouldReopenAfterMove } from '@resources/utils/agentMoved';
-import { followsWindow, type ConsoleDisplayMode } from './console-resize';
+import type { ConsoleDisplayMode } from './console-resize';
+import type { Size } from './vnc-resize';
 
 // `lib/rfb.js` is Babel-transpiled CommonJS and esbuild's node-mode interop
 // puts the whole exports object on `.default`, so the import lands one level
@@ -149,7 +150,7 @@ export function startConsole(vmId: string, url: string, viewers: number, reopen?
       socketClose = evt;
     });
     const rfb = new RFB(current.container, socket, {});
-    applyMode(rfb, current.mode);
+    applyScale(rfb);
     rfb.addEventListener('connect', () => {
       if (current.generation !== generation) return;
       current.reopens = 0;
@@ -235,15 +236,13 @@ function teardown(current: Session): Promise<void> {
 }
 
 /**
- * The two noVNC switches a display mode sets.
- *
- * Scaling stays on in both modes: while a guest is still changing resolution,
- * or when it never will, the picture fits rather than overflowing. Only the
- * resize mode asks the guest to change (ExtendedDesktopSize / SetDesktopSize).
+ * Scaling is on in both modes, so the picture always fits. noVNC's own resizing stays off: it
+ * asks again after every answer and every window event, which a text console cannot keep up
+ * with, so requestGuestSize is the only thing that asks (see vnc-resize.ts).
  */
-function applyMode(rfb: RFBInstance, mode: ConsoleDisplayMode): void {
+function applyScale(rfb: RFBInstance): void {
   rfb.scaleViewport = true;
-  rfb.resizeSession = mode === 'resize';
+  rfb.resizeSession = false;
 }
 
 /** Sets how one console fits its window; a live session switches at once. */
@@ -255,17 +254,48 @@ export function setConsoleDisplayMode(vmId: string, mode: ConsoleDisplayMode): v
 }
 
 /**
- * Whether the guest's framebuffer is the size of its window, or null when
- * there is no live picture to compare. noVNC sizes its canvas to the
+ * The guest's resolution, or null without a live picture. noVNC sizes its canvas to the
  * framebuffer and scales it with CSS, so the canvas attributes are the guest's.
  */
-export function consoleFollowsWindow(vmId: string): boolean | null {
+export function consolePicture(vmId: string): Size | null {
   const current = sessions.get(vmId);
   if (!current?.rfb || current.snapshot.status !== 'connected') return null;
   const canvas = current.container.querySelector('canvas');
-  const box = current.container.getBoundingClientRect();
-  if (!canvas || box.width <= 0 || box.height <= 0) return null;
-  return followsWindow(canvas.width, canvas.height, box.width, box.height);
+  return canvas && canvas.width > 0 && canvas.height > 0 ? { width: canvas.width, height: canvas.height } : null;
+}
+
+/** The box the console is drawn in, or null while it has no size. */
+export function consoleBox(vmId: string): Size | null {
+  const box = sessions.get(vmId)?.container.getBoundingClientRect();
+  return box && box.width > 0 && box.height > 0
+    ? { width: Math.floor(box.width), height: Math.floor(box.height) }
+    : null;
+}
+
+/** Calls back whenever the guest changes resolution. */
+export function observeConsolePicture(vmId: string, onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(session(vmId).container, { subtree: true, attributes: true, attributeFilter: ['width', 'height'] });
+  return () => observer.disconnect();
+}
+
+/**
+ * Asks the guest for one resolution, once.
+ *
+ * noVNC (pinned in package.json) only ever asks for the size of its own element, through
+ * _screenSize, and does so when resizeSession is switched on. The size is swapped in for that
+ * one call, so a guest can also be put back on a size that is not the window's.
+ */
+export function requestGuestSize(vmId: string, size: Size): void {
+  const rfb = sessions.get(vmId)?.rfb as (RFBInstance & { _screenSize?: () => { w: number; h: number } }) | null;
+  if (!rfb || consoleSnapshot(vmId).status !== 'connected') return;
+  rfb._screenSize = () => ({ w: size.width, h: size.height });
+  try {
+    rfb.resizeSession = true;
+  } finally {
+    delete rfb._screenSize;
+    rfb.resizeSession = false;
+  }
 }
 
 /**
@@ -286,7 +316,7 @@ export function nudgeConsole(vmId: string): void {
   requestAnimationFrame(() => {
     if (current.rfb !== rfb) return;
     try {
-      applyMode(rfb, current.mode);
+      applyScale(rfb);
     } catch {
       // noVNC throws when the session closed between the frame request and here; the next connect re-applies both.
     }

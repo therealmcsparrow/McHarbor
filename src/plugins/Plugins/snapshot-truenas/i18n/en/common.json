@@ -24,28 +24,28 @@
   "setup": {
     "title": "Before you start",
     "intro": "snapshot-truenas talks to the TrueNAS middleware API over HTTPS. Confirm the API is reachable from the host, then fill in the form.",
-    "steps": [
-      {
+    "steps": {
+      "1": {
         "title": "Confirm the TrueNAS middleware is reachable",
         "body": "From the host where McHarbor runs, verify HTTPS connectivity. Replace nas.local with your TrueNAS hostname:",
         "code": "curl -k https://nas.local/api/v2.0/zfs/snapshot"
       },
-      {
+      "2": {
         "title": "Create a dedicated user (recommended)",
         "body": "Credentials → Local Users → Add. Grant only the datasets that should be snapshotted. Service-account isolation makes the API key safe to revoke later."
       },
-      {
+      "3": {
         "title": "Generate an API key",
         "body": "Credentials → Local Users → <user> → API Keys → Add. Copy the generated key — TrueNAS only shows it once. Paste it into the API key field on the form."
       },
-      {
+      "4": {
         "title": "Identify or create the dataset",
         "body": "Storage → Pools → ⋮ → Add Dataset. Use a dedicated dataset (e.g. tank/backups) so snapshot churn doesn't bloat the dataset list. Note the exact path — it is case-sensitive."
       },
-      {
+      "5": {
         "title": "Test the connection",
         "body": "After saving the configuration, click 'Test Connection' in the Snapshots tab. A green probe result confirms the API key works and the dataset exists on the TrueNAS side."
       }
-    ]
+    }
   }
 }

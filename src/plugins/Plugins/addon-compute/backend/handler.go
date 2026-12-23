@@ -70,6 +70,7 @@ const (
 	codeInvalidTarget         = "err.compute.invalid_target"
 	codeModeImmutable         = "err.compute.mode_immutable"
 	codeUnverifiedImage       = "err.compute.image_unverified"
+	codeHeldImageChanged      = "err.compute.image_hold_changed"
 	codeBuiltinImage          = "err.compute.image_builtin"
 	codeLibraryClosed         = "err.compute.library_unavailable"
 	codeUploadEmpty           = "err.compute.upload_empty"
@@ -254,6 +255,8 @@ func (h *Handler) classify(operation string, err error) (status int, code, detai
 		return http.StatusBadRequest, codeModeImmutable, ""
 	case errors.Is(err, ErrUnverifiedRefused):
 		return http.StatusBadRequest, codeUnverifiedImage, ""
+	case errors.Is(err, ErrHeldChanged):
+		return http.StatusConflict, codeHeldImageChanged, ""
 	case errors.Is(err, ErrUploadEmpty):
 		return http.StatusBadRequest, codeUploadEmpty, ""
 	case errors.Is(err, ErrUploadTooLarge):
@@ -1012,6 +1015,7 @@ func (h *Handler) HandleFetchImage(w http.ResponseWriter, r *http.Request) {
 		// the row a reviewer looks at when asking why an unverified image is
 		// backing a production guest.
 		"acknowledgedUnverified": req.AcknowledgeUnverified,
+		"acceptedChecksum":       req.AcceptChecksum,
 	})
 	writeJSON(w, http.StatusOK, apiEnvelope{Success: true, Data: cache, Code: msgImageFetched})
 }

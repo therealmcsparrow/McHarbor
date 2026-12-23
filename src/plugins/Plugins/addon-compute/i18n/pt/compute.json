@@ -482,7 +482,8 @@
       "pending": "Aguardando",
       "downloading": "Baixando",
       "ready": "Pronta",
-      "failed": "Falhou"
+      "failed": "Falhou",
+      "held": "Falta a sua decisão"
     },
     "verified": "Checksum verificado",
     "signed": "Assinatura verificada",
@@ -516,6 +517,18 @@
       "body": "Não há como saber se o que chega é o que o publicador pretendia. Esta imagem se torna o disco de boot de um convidado, então trate-a como trataria um programa sem assinatura.",
       "acknowledge": "Baixar mesmo assim",
       "recorded": "Sua decisão é registrada no log de auditoria."
+    },
+    "held": {
+      "decide": "Decidir sobre esta imagem",
+      "mismatchTitle": "A soma de verificação não corresponde",
+      "mismatchBody": "A transferência não é o ficheiro que o editor indica. Pode ser uma transferência danificada ou uma soma desatualizada, mas também um ficheiro alterado. Fica à parte no host e não é usada até decidir.",
+      "missingTitle": "Nenhuma soma de verificação válida",
+      "missingBody": "Não foi possível ler a soma de verificação do editor para esta imagem, por isso não há forma de saber se o que chega é o que foi publicado. Ainda nada foi transferido.",
+      "expected": "Soma publicada",
+      "actual": "Soma da transferência",
+      "reason": "O que correu mal",
+      "keep": "Usar mesmo assim",
+      "discard": "Não usar"
     },
     "evict": {
       "title": "Remover {{name}} deste host?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "Um pool LVM thin mantém seus volumes como dispositivos de bloco, então não tem arquivos para navegar.",
       "invalid_target": "Esse local não pode ser usado para um pool de armazenamento.",
       "image_unverified": "Esta fonte não publica checksum, então o download foi recusado.",
+      "image_hold_changed": "A imagem no host mudou desde a pergunta. Veja-a novamente e decida outra vez.",
       "image_builtin": "As entradas integradas do catálogo não podem ser excluídas.",
       "not_ready": "Esta seção ainda está iniciando. Tente novamente em instantes.",
       "library_unavailable": "Não é possível gravar no diretório da biblioteca de imagens. Os detalhes estão no log do servidor.",

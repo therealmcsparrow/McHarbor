@@ -11,7 +11,7 @@ import { useImageFetchWatcher, useImages } from './useCompute';
 export type KindFacet = ImageKind | 'all';
 
 /** Fetches the catalog and owns the search, OS and kind filters the Images page narrows it with. */
-export function useImageCatalogView(environmentId: string) {
+export function useImageCatalogView(environmentId: string, onHeld?: (image: ComputeImage) => void) {
   const { t } = useTranslation('compute');
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState<SearchMode>('contains');
@@ -19,7 +19,7 @@ export function useImageCatalogView(environmentId: string) {
   const [distro, setDistro] = useState('all');
 
   const { data, isLoading, isFetching, isError, refetch } = useImages(environmentId || undefined, undefined);
-  useImageFetchWatcher(data);
+  useImageFetchWatcher(data, onHeld);
 
   const all = useMemo(() => data ?? [], [data]);
 

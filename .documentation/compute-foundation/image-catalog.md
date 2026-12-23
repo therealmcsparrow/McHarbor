@@ -66,11 +66,25 @@ catalog holds *descriptions* of images McHarbor can fetch, the library holds
 | `initSystem` | no | `systemd` or `openrc`. Picks the container profile for a `rootfs`. |
 | `netConfigFormat` | no | `systemd-networkd` or `interfaces`. Picks the writer that gives a guest a static address. |
 
-**A checksum is not optional in practice.** A built-in entry's verification
-cannot be waived at download time, so an entry with neither `checksumUrl` nor
-`checksum` is refused when the file is read; it would be permanently
-undownloadable. Prefer `checksumUrl`: a point release moves the artifact, and a
-pinned digest then fails verification with nothing to say why.
+**Give a checksum wherever the publisher has one.** Prefer `checksumUrl`: a point release moves
+the artifact, and a pinned digest then no longer matches. The agent reads the `<digest>  <file>`
+form, the BSD `SHA256 (<file>) = <digest>` form, and a file that belongs to one image
+(`<sourceUrl>.sha256`, `.sha512`) and holds a single digest.
+
+## An image without a valid checksum
+
+McHarbor asks instead of failing:
+
+| What happened | What is asked |
+|---|---|
+| The publisher lists no checksum | Before the download, whether to download it anyway |
+| The checksum file cannot be read, or does not list the image | Before the download, whether to download it anyway |
+| The download does not match | Both checksums are shown. The file is kept apart on the host, unused, for up to seven days |
+
+**Keep using it** installs exactly the file that was shown, marked as not verified. **Do not use
+it** removes it. The choice is written to the audit log. A signature that fails is always refused.
+From the CLI: `mcharbor compute image fetch <id> --environment <env> --acknowledge-unverified`,
+with `--accept-checksum <checksum>` for a download that did not match.
 
 ## What happens when the catalog is read
 

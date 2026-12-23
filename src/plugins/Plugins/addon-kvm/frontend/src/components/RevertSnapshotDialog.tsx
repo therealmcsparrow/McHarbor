@@ -23,13 +23,13 @@ import type { Snapshot, VM } from '../types';
 /**
  * Confirm a revert.
  *
- * Nothing is discarded any more — the branch the guest is leaving stays where
- * it is — but everything written since the snapshot goes, which is why the
+ * The branch the guest is leaving stays where it is, except on ZFS, but everything written since the snapshot goes, which is why the
  * guest's name is still typed out.
  */
 export function RevertDialog({
   vm,
   snapshot,
+  snapshots,
   pending,
   restartAfter,
   onRestartAfterChange,
@@ -38,6 +38,7 @@ export function RevertDialog({
 }: {
   vm: VM;
   snapshot: Snapshot;
+  snapshots: Snapshot[];
   pending: boolean;
   restartAfter: boolean;
   onRestartAfterChange: (value: boolean) => void;
@@ -47,6 +48,8 @@ export function RevertDialog({
   const { t } = useTranslation('vm');
   const [typedName, setTypedName] = useState('');
   const running = vm.state === 'running';
+  // ZFS cannot roll back past a newer snapshot, so the agent's rollback destroys those.
+  const lost = snapshot.mechanism === 'zfs' ? snapshots.filter((other) => other.createdAt > snapshot.createdAt) : [];
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -57,9 +60,19 @@ export function RevertDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-md bg-muted p-3">
-            <p className="text-sm text-muted-foreground">{t('snapshots.revert.branchKept')}</p>
-          </div>
+          {lost.length > 0 ? (
+            <Alert
+              variant="warning"
+              description={t('snapshots.revert.discards', {
+                count: lost.length,
+                names: lost.map((other) => other.name).join(', '),
+              })}
+            />
+          ) : (
+            <div className="rounded-md bg-muted p-3">
+              <p className="text-sm text-muted-foreground">{t('snapshots.revert.branchKept')}</p>
+            </div>
+          )}
 
           {running && (
             <>

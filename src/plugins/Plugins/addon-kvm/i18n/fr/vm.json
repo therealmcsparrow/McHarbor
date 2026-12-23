@@ -438,7 +438,6 @@
       "now": "Maintenant",
       "branches": "{{count}} branches",
       "branchedHint": "Cet instantané a plus d'une branche en dessous. Le supprimer réécrirait ce que lit l'autre branche ; supprimez donc d'abord l'une des branches.",
-      "revertCurrentHint": "L'invité est déjà sur cet instantané.",
       "revertOfflineHint": "L'hôte est injoignable.",
       "expand": "Afficher ce qui se trouve sous {{name}}",
       "collapse": "Masquer ce qui se trouve sous {{name}}",

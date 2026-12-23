@@ -438,7 +438,6 @@
       "now": "Jetzt",
       "branches": "{{count}} Zweige",
       "branchedHint": "Unter diesem Snapshot liegt mehr als ein Zweig. Sein Entfernen würde umschreiben, was der andere Zweig liest; löschen Sie daher zuerst einen der Zweige.",
-      "revertCurrentHint": "Der Gast befindet sich bereits auf diesem Snapshot.",
       "revertOfflineHint": "Der Host ist nicht erreichbar.",
       "expand": "Anzeigen, was unter {{name}} liegt",
       "collapse": "Ausblenden, was unter {{name}} liegt",

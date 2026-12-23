@@ -482,7 +482,8 @@
       "pending": "En espera",
       "downloading": "Descargando",
       "ready": "Listo",
-      "failed": "Fallido"
+      "failed": "Fallido",
+      "held": "Falta tu decisión"
     },
     "verified": "Suma de comprobación verificada",
     "signed": "Firma verificada",
@@ -516,6 +517,18 @@
       "body": "No hay forma de saber si lo que llega es lo que pretendía el editor. Esta imagen se convierte en el disco de arranque de un invitado, así que trátela como trataría un programa sin firmar.",
       "acknowledge": "Descargar de todos modos",
       "recorded": "Su decisión queda registrada en el registro de auditoría."
+    },
+    "held": {
+      "decide": "Decidir sobre esta imagen",
+      "mismatchTitle": "La suma de verificación no coincide",
+      "mismatchBody": "La descarga no es el archivo que indica el editor. Puede ser una descarga dañada o una suma desactualizada, pero también un archivo modificado. Queda apartada en el host y no se usa hasta que decidas.",
+      "missingTitle": "No se encontró una suma de verificación válida",
+      "missingBody": "No se pudo leer la suma de verificación del editor para esta imagen, así que no hay forma de saber si lo que llega es lo que se publicó. Todavía no se ha descargado nada.",
+      "expected": "Suma publicada",
+      "actual": "Suma de la descarga",
+      "reason": "Qué falló",
+      "keep": "Usarla de todos modos",
+      "discard": "No usarla"
     },
     "evict": {
       "title": "¿Quitar {{name}} de este host?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "Un pool LVM thin guarda sus volúmenes como dispositivos de bloque, por lo que no tiene archivos que explorar.",
       "invalid_target": "Esa ubicación no se puede usar para un pool de almacenamiento.",
       "image_unverified": "Este origen no publica ninguna suma de comprobación, por lo que se rechazó la descarga.",
+      "image_hold_changed": "La imagen del host ha cambiado desde la pregunta. Mírala de nuevo y vuelve a decidir.",
       "image_builtin": "Las entradas integradas del catálogo no se pueden eliminar.",
       "not_ready": "Esta sección aún se está iniciando. Inténtelo de nuevo en un momento.",
       "library_unavailable": "No se puede escribir en el directorio de la biblioteca de imágenes. Los detalles están en el registro del servidor.",

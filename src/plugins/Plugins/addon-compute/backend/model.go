@@ -195,9 +195,13 @@ type ImageCache struct {
 	// decompressing, installing. The percentage counts bytes off the wire and
 	// sits at 100 through the last three, which on a compressed image is most
 	// of the wait.
-	Phase      string     `json:"phase,omitempty"`
-	LastError  string     `json:"lastError,omitempty"`
-	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	Phase     string `json:"phase,omitempty"`
+	LastError string `json:"lastError,omitempty"`
+	// HoldReason is checksum_missing or checksum_mismatch while State is held.
+	HoldReason       string     `json:"holdReason,omitempty"`
+	ExpectedChecksum string     `json:"expectedChecksum,omitempty"`
+	ActualChecksum   string     `json:"actualChecksum,omitempty"`
+	LastUsedAt       *time.Time `json:"lastUsedAt,omitempty"`
 }
 
 // Image cache states.
@@ -206,6 +210,9 @@ const (
 	CacheStateDownloading = "downloading"
 	CacheStateReady       = "ready"
 	CacheStateFailed      = "failed"
+	// CacheStateHeld is an image without a valid checksum that waits for the operator to
+	// keep it or not.
+	CacheStateHeld = "held"
 )
 
 // Object states shared by pools and networks.
@@ -328,10 +335,12 @@ type ImageUploadRequest struct {
 type ImageFetchRequest struct {
 	EnvironmentID string `json:"environmentId"`
 	// AcknowledgeUnverified is the operator's explicit acceptance that this
-	// source publishes no checksum. It is honoured only for a non-builtin
-	// entry, and the acknowledgement is written into the audit row so the
-	// decision is attributable later.
+	// image has no valid checksum. The acknowledgement is written into the
+	// audit row so the decision is attributable later.
 	AcknowledgeUnverified bool `json:"acknowledgeUnverified,omitempty"`
+	// AcceptChecksum names the bytes being accepted when the held image did not match its
+	// published checksum, so a decision never covers a different download.
+	AcceptChecksum string `json:"acceptChecksum,omitempty"`
 }
 
 // EnvironmentUpdateRequest turns compute on or off for a host.

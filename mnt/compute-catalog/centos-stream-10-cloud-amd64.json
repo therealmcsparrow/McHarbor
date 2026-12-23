@@ -9,7 +9,7 @@
   "sourceUrl": "https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2",
   "checksumUrl": "https://cloud.centos.org/centos/10-stream/x86_64/images/CHECKSUM",
   "checksumAlgo": "sha256",
-  "sizeBytes": 1044840448,
+  "sizeBytes": 1095696384,
   "initSystem": "systemd",
   "netConfigFormat": "systemd-networkd"
 }

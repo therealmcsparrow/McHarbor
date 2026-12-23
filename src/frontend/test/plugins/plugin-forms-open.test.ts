@@ -30,13 +30,11 @@ function flatten(node: unknown, prefix = ''): Values {
   return out;
 }
 
-// snapshot_config is left out: no McHarbor screen opens that slot yet.
 function declaredSlots(): [string, string][] {
   return readdirSync(PLUGINS).flatMap((slug) => {
     const manifest = join(PLUGINS, slug, 'plugin.yaml');
     if (!existsSync(manifest)) return [];
     const text = readFileSync(manifest, 'utf8');
-    if (/resource:\s*"?snapshot_config/.test(text)) return [];
     const kinds = new Set([...text.matchAll(/kind:\s*"?(config_form|setup_guide)/g)].map((m) => m[1]!));
     return [...kinds].map((kind): [string, string] => [slug, kind]);
   });

@@ -86,7 +86,7 @@ func TestRealDistributionSignaturesVerify(t *testing.T) {
 		t.Fatal("a tampered SHA256SUMS verified")
 	}
 
-	for _, name := range []string{"fedora-41-CHECKSUM", "fedora-44-CHECKSUM"} {
+	for _, name := range []string{"fedora-41-CHECKSUM", "fedora-44-CHECKSUM", "fedora-45-CHECKSUM"} {
 		text, err := ring.VerifyClearsigned(fixture(t, name))
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

@@ -23,6 +23,8 @@
   "sizeBytes": 9,
   "verified": true,
   "signed": true,
+  "holdReason": "HoldReason",
+  "expectedChecksum": "ExpectedChecksum",
   "cached": [
     {
       "imageId": "ImageID",

@@ -60,6 +60,12 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **A VM can go back to its first snapshot.** The button was switched off for the snapshot a VM currently builds on, which is always the case after the first one. Two reverts within one second can no longer remove the VM's disk, and on ZFS the dialog names the newer snapshots it will remove.
+- **The VM console stays still in a Linux installer.** McHarbor kept asking a text screen for a size it cannot take, which made the menu jump and cut it off. It now stops asking and scales the picture.
+- **Images from Fedora, Rocky, CentOS, Alpine, NixOS and openSUSE Tumbleweed pass their checksum check.** The agent now reads every format these publishers use, and knows the Fedora 45 signing key.
+- **The Synology and TrueNAS snapshot plugins show their own form and setup guide** under Settings, Integrations, Snapshots.
+- **An image without a valid checksum no longer simply fails.** McHarbor shows what is wrong and asks whether to keep using it. A failed signature is still refused.
+- **Compute images refreshed:** Ubuntu Server and Desktop 26.04 and 26.10, NixOS 26.11, Fedora 45 and newer versions of eight others.
 - **FTP, SFTP and Samba destinations can be set up again.** Choosing one of these storage types showed an error instead of its form and setup guide. A port typed in a plugin form is now saved, and a Samba domain reaches the plugin.
 - **CPU usage of a host no longer jumps to a nonsense value** when the system's counters step back.
 - **Opening many pages no longer blocks signing in.** Every page load counted towards the limit of ten sign-in requests a minute per address. Reading the sign-in status and the password rules now has its own, larger allowance; the sign-in limit itself is unchanged.

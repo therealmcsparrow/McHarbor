@@ -146,7 +146,12 @@ export function useFetchImage() {
   const { t } = useTranslation('compute');
   return useMutation({
     meta: { success: t('msg.compute.fetch_started') },
-    mutationFn: async (input: { imageId: string; environmentId: string; acknowledgeUnverified?: boolean }) => {
+    mutationFn: async (input: {
+      imageId: string;
+      environmentId: string;
+      acknowledgeUnverified?: boolean;
+      acceptChecksum?: string;
+    }) => {
       const { imageId, ...body } = input;
       return unwrap(await api.post<unknown>(`/compute/images/${imageId}/fetch`, body));
     },
@@ -160,8 +165,9 @@ export function useFetchImage() {
 /**
  * Toasts only when a download it watched in flight lands. A cache that was already
  * ready or failed when the page opened stays quiet, so a reload does not replay old toasts.
+ * One that ends up without a valid checksum is handed to onHeld, which asks the operator.
  */
-export function useImageFetchWatcher(images: ComputeImage[] | undefined) {
+export function useImageFetchWatcher(images: ComputeImage[] | undefined, onHeld?: (image: ComputeImage) => void) {
   const { t } = useTranslation('compute');
   const seen = useRef(new Map<string, string>());
 
@@ -183,10 +189,12 @@ export function useImageFetchWatcher(images: ComputeImage[] | undefined) {
             ? t('err.compute.image_fetch_failed', { error: cache.lastError })
             : t('err.compute.image_fetch_failed_unknown'),
         );
+      } else if (cache.state === 'held') {
+        onHeld?.(image);
       }
     }
     seen.current = next;
-  }, [images, t]);
+  }, [images, t, onHeld]);
 }
 
 export function useEvictImage() {

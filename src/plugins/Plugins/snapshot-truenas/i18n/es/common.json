@@ -24,28 +24,28 @@
   "setup": {
     "title": "Antes de empezar",
     "intro": "snapshot-truenas se comunica con la API de middleware de TrueNAS mediante HTTPS. Confirme que la API es accesible desde el host y luego rellene el formulario.",
-    "steps": [
-      {
+    "steps": {
+      "1": {
         "title": "Confirme que el middleware de TrueNAS es accesible",
         "body": "Desde el host donde se ejecuta McHarbor, verifique la conectividad HTTPS. Sustituya nas.local por el nombre de host de su TrueNAS:",
         "code": "curl -k https://nas.local/api/v2.0/zfs/snapshot"
       },
-      {
+      "2": {
         "title": "Cree un usuario dedicado (recomendado)",
         "body": "Credentials → Local Users → Add. Conceda solo los datasets de los que deban tomarse instantáneas. Aislar la cuenta de servicio permite revocar la clave de API con seguridad más adelante."
       },
-      {
+      "3": {
         "title": "Genere una clave de API",
         "body": "Credentials → Local Users → <user> → API Keys → Add. Copie la clave generada: TrueNAS solo la muestra una vez. Péguela en el campo Clave de API del formulario."
       },
-      {
+      "4": {
         "title": "Identifique o cree el dataset",
         "body": "Storage → Pools → ⋮ → Add Dataset. Use un dataset dedicado (p. ej. tank/backups) para que el movimiento de instantáneas no engorde la lista de datasets. Anote la ruta exacta: distingue mayúsculas de minúsculas."
       },
-      {
+      "5": {
         "title": "Pruebe la conexión",
         "body": "Tras guardar la configuración, haga clic en 'Probar la conexión' en la pestaña Instantáneas. Un resultado verde de la sonda confirma que la clave de API funciona y que el dataset existe en TrueNAS."
       }
-    ]
+    }
   }
 }

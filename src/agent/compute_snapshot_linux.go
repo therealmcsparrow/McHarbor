@@ -610,7 +610,9 @@ func (rt *computeRuntime) revertVMSnapshot(ctx context.Context, name string, req
 			if err != nil {
 				return fmt.Errorf("compute: reopening slot %d on the snapshot: %w", disk.Slot, err)
 			}
-			rt.discardStaleOverlay(current, protected)
+			if branch != current {
+				rt.discardStaleOverlay(current, protected)
+			}
 			reply.Disks = append(reply.Disks, VMDiskSpec{
 				DiskID: disk.DiskID, Slot: disk.Slot,
 				VolumePath: branch, Format: "qcow2",
@@ -726,11 +728,15 @@ func isDirPath(path string) bool {
 
 // newOverlayOver opens a fresh branch on top of a frozen snapshot file.
 //
-// The branch is named from the frozen file plus a timestamp, so reverting to
-// the same snapshot twice produces two branches rather than colliding on one
-// path that the first branch's descendants are still backed by.
+// The branch is named from the frozen file plus the time in nanoseconds, so reverting to
+// the same snapshot twice produces two branches. Whole seconds were not enough: a second
+// revert within one reused the guest's own path, and discarding the old overlay then took
+// the new disk with it.
 func newOverlayOver(ctx context.Context, frozenPath string) (string, error) {
-	branch := fmt.Sprintf("%s%d.qcow2", frozenPath+liveOverlaySuffix, time.Now().Unix())
+	branch := fmt.Sprintf("%s%d.qcow2", frozenPath+liveOverlaySuffix, time.Now().UnixNano())
+	if _, err := os.Lstat(branch); err == nil {
+		return "", fmt.Errorf("compute: %s already exists", branch)
+	}
 	if err := storage.CreateOverlay(ctx, frozenPath, branch); err != nil {
 		return "", err
 	}

@@ -75,9 +75,9 @@ describe('addon-kvm console resize', () => {
     vi.unstubAllGlobals();
   });
 
-  it('asks noVNC to resize the guest in resize mode, and only to scale in scale mode', () => {
+  it('scales in both modes and never lets noVNC ask the guest on its own', () => {
     startConsole('vm-resize', 'wss://example.invalid/a', 1);
-    expect(rfbInstances[0]).toMatchObject({ resizeSession: true, scaleViewport: true });
+    expect(rfbInstances[0]).toMatchObject({ resizeSession: false, scaleViewport: true });
     stopConsole('vm-resize');
 
     setConsoleDisplayMode('vm-scale', 'scale');

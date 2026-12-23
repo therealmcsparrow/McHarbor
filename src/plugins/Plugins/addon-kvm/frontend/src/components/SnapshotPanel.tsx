@@ -158,6 +158,7 @@ export function SnapshotPanel({ vm }: { vm: VM }) {
         <RevertDialog
           vm={vm}
           snapshot={reverting}
+          snapshots={snapshots}
           pending={revert.isPending}
           restartAfter={restartAfter}
           onRestartAfterChange={setRestartAfter}

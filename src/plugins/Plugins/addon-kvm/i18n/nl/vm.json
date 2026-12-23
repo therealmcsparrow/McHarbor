@@ -438,7 +438,6 @@
       "now": "Nu",
       "branches": "{{count}} vertakkingen",
       "branchedHint": "Deze snapshot heeft meer dan één vertakking eronder. Als je hem verwijdert, wordt herschreven wat de andere vertakking leest, dus verwijder eerst een van de vertakkingen.",
-      "revertCurrentHint": "De gast staat al op deze snapshot.",
       "revertOfflineHint": "De host is niet bereikbaar.",
       "expand": "Toon wat onder {{name}} staat",
       "collapse": "Verberg wat onder {{name}} staat",

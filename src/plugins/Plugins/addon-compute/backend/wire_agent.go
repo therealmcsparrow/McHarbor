@@ -265,15 +265,17 @@ type agentImagePayload struct {
 	LibraryURL      string `json:"libraryUrl,omitempty"`
 	LibraryToken    string `json:"libraryToken,omitempty"`
 
-	LocalPath  string             `json:"localPath,omitempty"`
-	BytesDone  int64              `json:"bytesDone,omitempty"`
-	BytesTotal int64              `json:"bytesTotal,omitempty"`
-	Percent    int                `json:"percent,omitempty"`
-	Phase      string             `json:"phase,omitempty"`
-	SizeBytes  int64              `json:"sizeBytes,omitempty"`
-	Verified   bool               `json:"verified,omitempty"`
-	Signed     bool               `json:"signed,omitempty"`
-	Cached     []agentCachedImage `json:"cached,omitempty"`
+	LocalPath        string             `json:"localPath,omitempty"`
+	BytesDone        int64              `json:"bytesDone,omitempty"`
+	BytesTotal       int64              `json:"bytesTotal,omitempty"`
+	Percent          int                `json:"percent,omitempty"`
+	Phase            string             `json:"phase,omitempty"`
+	SizeBytes        int64              `json:"sizeBytes,omitempty"`
+	Verified         bool               `json:"verified,omitempty"`
+	Signed           bool               `json:"signed,omitempty"`
+	HoldReason       string             `json:"holdReason,omitempty"`
+	ExpectedChecksum string             `json:"expectedChecksum,omitempty"`
+	Cached           []agentCachedImage `json:"cached,omitempty"`
 }
 
 type agentCachedImage struct {

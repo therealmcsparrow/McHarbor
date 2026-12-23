@@ -24,28 +24,28 @@
   "setup": {
     "title": "Voordat je begint",
     "intro": "snapshot-truenas praat via HTTPS met de TrueNAS-middleware-API. Controleer of de API vanaf de host bereikbaar is en vul daarna het formulier in.",
-    "steps": [
-      {
+    "steps": {
+      "1": {
         "title": "Controleer of de TrueNAS-middleware bereikbaar is",
         "body": "Controleer vanaf de host waarop McHarbor draait de HTTPS-connectiviteit. Vervang nas.local door je TrueNAS-hostnaam:",
         "code": "curl -k https://nas.local/api/v2.0/zfs/snapshot"
       },
-      {
+      "2": {
         "title": "Maak een aparte gebruiker aan (aanbevolen)",
         "body": "Credentials → Local Users → Add. Geef alleen toegang tot de datasets waarvan een snapshot moet worden gemaakt. Door het serviceaccount te isoleren kan de API-sleutel later veilig worden ingetrokken."
       },
-      {
+      "3": {
         "title": "Genereer een API-sleutel",
         "body": "Credentials → Local Users → <user> → API Keys → Add. Kopieer de gegenereerde sleutel — TrueNAS toont hem maar één keer. Plak hem in het veld API-sleutel op het formulier."
       },
-      {
+      "4": {
         "title": "Bepaal of maak de dataset",
         "body": "Storage → Pools → ⋮ → Add Dataset. Gebruik een aparte dataset (bijv. tank/backups) zodat de snapshotdruk de datasetlijst niet opblaast. Noteer het exacte pad — het is hoofdlettergevoelig."
       },
-      {
+      "5": {
         "title": "Test de verbinding",
         "body": "Klik na het opslaan van de configuratie op 'Verbinding testen' op het tabblad Snapshots. Een groen proefresultaat bevestigt dat de API-sleutel werkt en dat de dataset aan de TrueNAS-kant bestaat."
       }
-    ]
+    }
   }
 }

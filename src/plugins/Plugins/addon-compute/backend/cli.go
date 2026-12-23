@@ -722,14 +722,15 @@ func computeImageCommands() []plugin.CLICommand {
 			Body:   plugin.BodyFlags,
 			Flags: []plugin.CLIFlag{
 				{Name: "environment", Type: plugin.FlagString, Target: plugin.TargetBody, Field: "environmentId", Required: true, Help: "host to download onto"},
-				{Name: "acknowledge-unverified", Type: plugin.FlagBool, Target: plugin.TargetBody, Field: "acknowledgeUnverified", Help: "accept a source that publishes no checksum"},
+				{Name: "acknowledge-unverified", Type: plugin.FlagBool, Target: plugin.TargetBody, Field: "acknowledgeUnverified", Help: "accept an image without a valid checksum"},
+				{Name: "accept-checksum", Type: plugin.FlagString, Target: plugin.TargetBody, Field: "acceptChecksum", Help: "the checksum of the held download being accepted"},
 			},
 			Needs: "compute.manage",
 			Risk:  plugin.RiskSafe,
 			Short: "Download a catalog image onto one host",
 			// The environment is a body field, not ?env=: the handler reads
 			// req.EnvironmentID and rejects an empty one.
-			Long:    "The host is named by --environment, not by --env: this route takes it in the body. --acknowledge-unverified is written into the audit row, so the decision stays attributable.",
+			Long:    "The host is named by --environment, not by --env: this route takes it in the body. An image without a valid checksum is held on the host until you decide: fetch it again with --acknowledge-unverified, and with --accept-checksum when it did not match, or remove it with `image evict`. The decision is written into the audit row.",
 			Example: "mcharbor compute image fetch img_7c02 --environment env_2f81",
 		},
 		{

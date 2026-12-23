@@ -45,6 +45,7 @@ export function ImagesPage({ uploadRequested = false, onUploadRequestDone }: Ima
   // own picker, which quietly overrode the global one.
   const environmentId = useHostEnvironment();
   const { viewMode, setViewMode } = useComputeView('images');
+  const [held, setHeld] = useState<ComputeImage | null>(null);
   const {
     isLoading,
     isFetching,
@@ -62,7 +63,7 @@ export function ImagesPage({ uploadRequested = false, onUploadRequestDone }: Ima
     byDistro,
     images,
     searchFields,
-  } = useImageCatalogView(environmentId);
+  } = useImageCatalogView(environmentId, setHeld);
 
   const [unverified, setUnverified] = useState<ComputeImage | null>(null);
   const [evicting, setEvicting] = useState<ComputeImage | null>(null);
@@ -83,6 +84,10 @@ export function ImagesPage({ uploadRequested = false, onUploadRequestDone }: Ima
 
   const download = useCallback(
     (image: ComputeImage) => {
+      if (image.cache?.state === 'held') {
+        setHeld(image);
+        return;
+      }
       // An image with no published checksum needs an explicit acknowledgement,
       // and the backend records it on the audit row. Asking here rather than
       // letting the request fail keeps the decision where the operator is.
@@ -222,6 +227,8 @@ export function ImagesPage({ uploadRequested = false, onUploadRequestDone }: Ima
         }}
         unverified={unverified}
         onCloseUnverified={() => setUnverified(null)}
+        held={held}
+        onCloseHeld={() => setHeld(null)}
         evicting={evicting}
         onCloseEvict={() => setEvicting(null)}
         fetchImage={fetchImage}

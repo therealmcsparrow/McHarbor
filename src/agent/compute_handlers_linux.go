@@ -886,6 +886,13 @@ func (rt *computeRuntime) handleImage(ctx context.Context, msg WSMessage) {
 		})
 		if err != nil {
 			reply.Error = err.Error()
+			var held *imagefetch.HeldError
+			if errors.As(err, &held) {
+				reply.HoldReason = held.Reason
+				reply.Checksum = held.Actual
+				reply.ExpectedChecksum = held.Expected
+				reply.SizeBytes = held.Size
+			}
 			break
 		}
 		reply.LocalPath = result.LocalPath

@@ -9,7 +9,7 @@
   "sourceUrl": "https://repo.almalinux.org/almalinux/10/cloud/aarch64/images/AlmaLinux-10-GenericCloud-latest.aarch64.qcow2",
   "checksumUrl": "https://repo.almalinux.org/almalinux/10/cloud/aarch64/images/CHECKSUM",
   "checksumAlgo": "sha256",
-  "sizeBytes": 442433536,
+  "sizeBytes": 464650240,
   "initSystem": "systemd",
   "netConfigFormat": "systemd-networkd"
 }

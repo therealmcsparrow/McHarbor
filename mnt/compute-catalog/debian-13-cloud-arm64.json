@@ -9,7 +9,7 @@
   "sourceUrl": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-arm64.qcow2",
   "checksumUrl": "https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS",
   "checksumAlgo": "sha512",
-  "sizeBytes": 336723968,
+  "sizeBytes": 339214336,
   "initSystem": "systemd",
   "netConfigFormat": "interfaces"
 }

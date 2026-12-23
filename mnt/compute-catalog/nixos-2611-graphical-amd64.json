@@ -1,0 +1,13 @@
+{
+  "id": "img-nixos-2611-graphical-amd64",
+  "kind": "iso",
+  "distro": "nixos",
+  "release": "26.11",
+  "arch": "x86_64",
+  "variant": "graphical",
+  "displayName": "NixOS 26.11 (graphical installer)",
+  "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-x86_64-linux.iso",
+  "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-x86_64-linux.iso.sha256",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 4014735360
+}

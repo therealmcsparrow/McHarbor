@@ -1,0 +1,13 @@
+{
+  "id": "img-mxlinux-254-xfce-amd64",
+  "kind": "iso",
+  "distro": "mxlinux",
+  "release": "25.4",
+  "arch": "x86_64",
+  "variant": "xfce",
+  "displayName": "MX Linux 25.4 Xfce (installer)",
+  "sourceUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.4_Xfce_x64.iso",
+  "checksumUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.4_Xfce_x64.iso.sha256",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 2795870208
+}

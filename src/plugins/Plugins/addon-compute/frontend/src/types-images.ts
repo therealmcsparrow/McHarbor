@@ -11,10 +11,14 @@ export interface ImageCache {
   sizeBytes?: number;
   verified: boolean;
   signed: boolean;
-  state: 'pending' | 'downloading' | 'ready' | 'failed';
+  state: 'pending' | 'downloading' | 'ready' | 'failed' | 'held';
   progressPct: number;
   phase?: string;
   lastError?: string;
+  /** Why a held image waits for a decision. */
+  holdReason?: 'checksum_missing' | 'checksum_mismatch';
+  expectedChecksum?: string;
+  actualChecksum?: string;
   lastUsedAt?: string;
 }
 

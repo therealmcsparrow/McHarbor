@@ -10,6 +10,12 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 02:00 — McHarbor 2026.12.03 — Compute images, VM snapshots, snapshot plugins
+
+### Changed
+- `compute-foundation/image-catalog.md` — checksum formats the agent reads, and the question for an image without a valid checksum.
+- `settings/integrations/snapshots/README.md` — the plugin's own form and setup guide in the dialog.
+
 ## 2026-12-22 20:26 — McHarbor 2026.12.03 — Passkeys
 
 ### Added

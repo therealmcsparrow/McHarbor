@@ -482,7 +482,8 @@
       "pending": "Wachten",
       "downloading": "Downloaden",
       "ready": "Klaar",
-      "failed": "Mislukt"
+      "failed": "Mislukt",
+      "held": "Jouw keuze nodig"
     },
     "verified": "Checksum geverifieerd",
     "signed": "Handtekening geverifieerd",
@@ -516,6 +517,18 @@
       "body": "Er is geen manier om te zien of wat binnenkomt is wat de uitgever bedoelde. Deze image wordt de opstartschijf van een gast, dus behandel hem zoals je een niet-ondertekend programma zou behandelen.",
       "acknowledge": "Toch downloaden",
       "recorded": "Je beslissing wordt vastgelegd in het auditlog."
+    },
+    "held": {
+      "decide": "Beslis over deze image",
+      "mismatchTitle": "De checksum klopt niet",
+      "mismatchBody": "De download is niet het bestand dat de uitgever vermeldt. Dat kan een beschadigde download of een verouderde checksum zijn, maar ook een gewijzigd bestand. Hij staat apart op de host en wordt niet gebruikt tot je beslist.",
+      "missingTitle": "Geen geldige checksum gevonden",
+      "missingBody": "De checksum van de uitgever kon voor deze image niet worden gelezen. Er is dus niet te zien of wat binnenkomt ook is wat is gepubliceerd. Er is nog niets gedownload.",
+      "expected": "Gepubliceerde checksum",
+      "actual": "Checksum van de download",
+      "reason": "Wat er misging",
+      "keep": "Toch gebruiken",
+      "discard": "Niet gebruiken"
     },
     "evict": {
       "title": "{{name}} van deze host verwijderen?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "Een LVM-thin-pool bewaart zijn volumes als blokapparaten, dus er zijn geen bestanden om te doorbladeren.",
       "invalid_target": "Die locatie kan niet voor een opslagpool worden gebruikt.",
       "image_unverified": "Deze bron publiceert geen checksum, dus de download is geweigerd.",
+      "image_hold_changed": "De image op de host is veranderd sinds de vraag. Bekijk hem opnieuw en beslis nog een keer.",
       "image_builtin": "Ingebouwde catalogusvermeldingen kunnen niet worden verwijderd.",
       "not_ready": "Dit onderdeel is nog aan het opstarten. Probeer het zo meteen opnieuw.",
       "library_unavailable": "Er kan niet naar de imagebibliotheekmap worden geschreven. De details staan in het serverlog.",

@@ -1,0 +1,13 @@
+{
+  "id": "img-haos-184-amd64",
+  "kind": "cloud_image",
+  "distro": "homeassistant",
+  "release": "18.4",
+  "arch": "x86_64",
+  "variant": "ova",
+  "displayName": "Home Assistant OS 18.4 (KVM/QEMU)",
+  "sourceUrl": "https://github.com/home-assistant/operating-system/releases/download/18.4/haos_ova-18.4.qcow2.xz",
+  "checksum": "756ec485b1b153099ca53e88a5eebd63a801d56b791afe5c6d63ef94a35dc02d",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 508539728
+}

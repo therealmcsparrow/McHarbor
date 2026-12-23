@@ -4,14 +4,14 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnDef } from '@resources/components/table-features';
-import { IconCloudDownload, IconDownload, IconTransfer, IconTrash } from '@tabler/icons-react';
+import { IconCloudDownload, IconDownload, IconHelpCircle, IconTransfer, IconTrash } from '@tabler/icons-react';
 import { Badge } from '@resources/components/ui/Badge';
 import { Button } from '@resources/components/ui/Button';
 import { ProgressBar } from '@resources/components/ui/ProgressBar';
 import { StatusError } from '@resources/components/ui/StatusError';
 import { COMPUTE_PERM } from '../permissions';
 import { DistroLogo } from './DistroLogo';
-import { ImageSize, ImageStateBadge, ImageTrustBadges, sourceHost } from './ImageBadges';
+import { ImageSize, ImageStateBadge, ImageTrustBadges, downloadLabel, sourceHost } from './ImageBadges';
 import type { ComputeImage } from '../types';
 
 interface UseImageColumnsOptions {
@@ -138,13 +138,15 @@ export function useImageColumns({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={image.origin === 'upload' ? t('images.origin.send') : t('actions.download')}
-                title={image.origin === 'upload' ? t('images.origin.send') : t('actions.download')}
+                aria-label={downloadLabel(image, t)}
+                title={downloadLabel(image, t)}
                 permission={COMPUTE_PERM.MANAGE}
                 disabled={!canDownload || downloading || image.cache?.state === 'downloading'}
                 onClick={() => onDownload(image)}
               >
-                {image.origin === 'upload' ? (
+                {image.cache?.state === 'held' ? (
+                  <IconHelpCircle className="h-4 w-4 text-warning" aria-hidden="true" />
+                ) : image.origin === 'upload' ? (
                   <IconTransfer className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <IconDownload className="h-4 w-4" aria-hidden="true" />

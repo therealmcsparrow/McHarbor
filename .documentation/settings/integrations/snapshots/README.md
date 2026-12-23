@@ -33,6 +33,12 @@ An empty result is explained rather than left blank: "The host offers no snapsho
 filesystem or tool McHarbor recognises." ZFS, Btrfs and LVM are what a Linux host typically
 offers; an ext4 volume offers nothing, which is a property of the filesystem.
 
+## Setting up an appliance
+
+For a driver that comes from a plugin, such as Synology or TrueNAS, the dialog opens the plugin's
+own form, and **Setup guide** shows its preparation steps beside it. A driver without its own form
+gets the fields it declares.
+
 ## Why this matters
 
 A backup plan’s **Consistency** setting is where snapshots are used. Without a
