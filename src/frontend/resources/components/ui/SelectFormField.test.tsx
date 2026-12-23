@@ -17,6 +17,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+// The popover wraps its list in a presentation element too; a group header holds no other.
+const groupHeaders = (nodes: HTMLElement[]) =>
+  nodes.filter((node) => !node.querySelector('[role="presentation"]')).map((node) => node.textContent);
+
 describe('FormField', () => {
   it('renders label, children, and description', () => {
     render(
@@ -134,7 +138,7 @@ describe('Select', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Device' }));
     expect(await screen.findAllByText('Serial')).toHaveLength(1);
     expect(screen.getAllByText('GPU')).toHaveLength(1);
-    expect(screen.getAllByRole('presentation').map((node) => node.textContent)).toEqual(['Serial', 'GPU']);
+    expect(groupHeaders(screen.getAllByRole('presentation'))).toEqual(['Serial', 'GPU']);
 
     fireEvent.change(screen.getByPlaceholderText('Search options'), { target: { value: 'card' } });
     expect(screen.queryByText('Serial')).not.toBeInTheDocument();
