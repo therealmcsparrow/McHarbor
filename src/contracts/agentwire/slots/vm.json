@@ -154,6 +154,9 @@
   "snapshotName": "SnapshotName",
   "childSnapshot": "ChildSnapshot",
   "withMemory": true,
+  "discardedSnapshots": [
+    "DiscardedSnapshots"
+  ],
   "consistency": "Consistency",
   "pauseGuest": true,
   "clone": {

@@ -39,8 +39,8 @@ describe('going back to a snapshot', () => {
     expect(onRevert).toHaveBeenCalledWith(first);
   });
 
-  const dialog = (mechanism: string) => {
-    const first = snapshot('first', { mechanism });
+  const dialog = (mechanism: string, withMemory = false) => {
+    const first = snapshot('first', { mechanism, withMemory });
     const later = snapshot('later', { mechanism, createdAt: '2026-12-23T11:00:00Z' });
     render(
       <TooltipProvider>
@@ -61,6 +61,17 @@ describe('going back to a snapshot', () => {
   it('names the newer snapshots ZFS will remove', () => {
     dialog('zfs');
     expect(screen.getByText(/later/)).toBeInTheDocument();
+  });
+
+  it('offers to continue a stopped guest only when the snapshot holds its memory', () => {
+    dialog('dir', true);
+    expect(screen.getByRole('switch')).toBeInTheDocument();
+    expect(screen.getByText('Continue where the machine was')).toBeInTheDocument();
+  });
+
+  it('has nothing to restart for a stopped guest without memory', () => {
+    dialog('dir');
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('does not warn on storage that keeps them', () => {

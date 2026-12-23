@@ -1054,7 +1054,7 @@ func (rt *computeRuntime) handleVM(ctx context.Context, msg WSMessage) {
 	case MsgVMDefine:
 		err = rt.defineVM(ctx, req)
 	case MsgVMStart:
-		err = rt.startVM(ctx, req, reply)
+		err = rt.startVMRequest(ctx, req, reply)
 	case MsgVMShutdown:
 		var escalated bool
 		escalated, err = rt.vms.Shutdown(ctx, req.VMID, time.Duration(req.GraceSeconds)*time.Second)

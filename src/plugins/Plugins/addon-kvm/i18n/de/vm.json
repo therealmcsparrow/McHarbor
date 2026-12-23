@@ -427,6 +427,8 @@
       "branchKept": "Die nach diesem erstellten Snapshots bleiben als eigener Zweig erhalten. Verworfen wird nur, was die Maschine seit diesem Snapshot geschrieben hat.",
       "willStop": "Dieser Gast läuft. Er wird heruntergefahren, bevor die Datenträger zurückgesetzt werden, da ein Zurücksetzen unter einem laufenden QEMU Daten beschädigt statt zurücksetzt.",
       "restartAfter": "Danach erneut starten",
+      "resumeAfter": "Dort weitermachen, wo die Maschine war",
+      "resumeAfterHint": "Lädt den mit diesem Snapshot gespeicherten Arbeitsspeicher. Ist dies aus oder hat sich die Hardware seitdem geändert, startet die Maschine normal.",
       "running": "Wird zurückgesetzt"
     },
     "delete": {

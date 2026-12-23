@@ -427,6 +427,8 @@
       "branchKept": "Las instantáneas tomadas después de esta se conservan como su propia rama. Solo se descarta lo que la máquina ha escrito desde esta instantánea.",
       "willStop": "Este invitado está en ejecución. Se apagará antes de revertir los discos, porque revertir bajo un QEMU activo corrompe en lugar de revertir.",
       "restartAfter": "Volver a iniciarlo después",
+      "resumeAfter": "Continuar donde estaba la máquina",
+      "resumeAfterHint": "Carga la memoria guardada con esta instantánea. Si lo desactivas, o si el hardware ha cambiado desde entonces, la máquina arranca normalmente.",
       "running": "Revirtiendo"
     },
     "delete": {

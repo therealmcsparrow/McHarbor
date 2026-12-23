@@ -174,6 +174,9 @@ type Spec struct {
 	// A guest started this way is paused when the load completes; the caller
 	// resumes it.
 	IncomingURI string
+	// KeepSeed attaches the cloud-init seed to a guest that waits for a state, because the
+	// guest whose memory is loaded had it.
+	KeepSeed bool
 
 	// SPICE adds a SPICE server on a unix socket beside the VNC one. Set by the
 	// agent from its own probe, never from the protocol: a QEMU built without

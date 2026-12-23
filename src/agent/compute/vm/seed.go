@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 )
 
 // SeedSlot is the disk slot reserved for the cloud-init seed CD-ROM. It sits
@@ -23,14 +24,14 @@ const SeedSlot = 99
 // migration for the same reason. No boot index, so it can never take the boot
 // from the disk or an installer disc.
 func AttachSeed(spec *Spec, paths Paths) bool {
-	if spec.IncomingURI != "" {
+	if spec.IncomingURI != "" && !spec.KeepSeed {
 		return false
 	}
 	info, err := os.Stat(paths.SeedISO)
 	if err != nil || !info.Mode().IsRegular() {
 		return false
 	}
-	if _, err := os.Stat(paths.SeedMarker); err == nil {
+	if _, err := os.Stat(paths.SeedMarker); err == nil && !spec.KeepSeed {
 		return false
 	}
 	spec.Disks = append(spec.Disks, Disk{
@@ -62,4 +63,13 @@ func ResetSeedDelivery(paths Paths) error {
 		return fmt.Errorf("vm: reset seed delivery: %w", err)
 	}
 	return nil
+}
+
+// HasSeed reports whether the guest whose args.json this is was started with its seed.
+func HasSeed(argsFile string) bool {
+	raw, err := os.ReadFile(argsFile)
+	if err != nil {
+		return false
+	}
+	return strings.Contains(string(raw), fmt.Sprintf("blk%d", SeedSlot))
 }

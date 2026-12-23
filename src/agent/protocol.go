@@ -1863,8 +1863,12 @@ type VMPayload struct {
 	// the agent folds the deleted layer into that branch's file rather than
 	// into whatever the guest happens to be writing to now.
 	ChildSnapshot string `json:"childSnapshot,omitempty"`
-	WithMemory    bool   `json:"withMemory,omitempty"`
-	Consistency   string `json:"consistency,omitempty"` // crash | filesystem | application
+	// WithMemory saves the guest's memory with a snapshot. On a start, beside SnapshotName, it
+	// resumes the guest from that snapshot's memory; only the end of a revert may ask for it.
+	WithMemory bool `json:"withMemory,omitempty"`
+	// DiscardedSnapshots answers a revert with the snapshots the storage destroyed with it.
+	DiscardedSnapshots []string `json:"discardedSnapshots,omitempty"`
+	Consistency        string   `json:"consistency,omitempty"` // crash | filesystem | application
 	// PauseGuest stops the guest's vCPUs for the duration of the snapshot.
 	// Without a guest agent there is nothing to quiesce the filesystems, and a
 	// paused guest at least cannot be writing while its disks are frozen.

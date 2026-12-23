@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -429,12 +430,15 @@ type agentPayload struct {
 	// so the path stored here stops being the one the guest actually uses;
 	// persisting what comes back is what stops the next start opening a frozen
 	// snapshot instead of the live disk.
-	Disks        []agentDisk        `json:"disks,omitempty"`
-	ImportResult *agentImportResult `json:"importResult,omitempty"`
-	State        *agentState        `json:"state,omitempty"`
-	Guest        *agentGuest        `json:"guest,omitempty"`
-	Stats        *agentStats        `json:"stats,omitempty"`
-	HostDevices  []HostDevice       `json:"hostDevices,omitempty"`
+	Disks []agentDisk `json:"disks,omitempty"`
+	// DiscardedSnapshots names what the storage destroyed with a revert: ZFS cannot go back
+	// past a newer snapshot and keep it.
+	DiscardedSnapshots []string           `json:"discardedSnapshots,omitempty"`
+	ImportResult       *agentImportResult `json:"importResult,omitempty"`
+	State              *agentState        `json:"state,omitempty"`
+	Guest              *agentGuest        `json:"guest,omitempty"`
+	Stats              *agentStats        `json:"stats,omitempty"`
+	HostDevices        []HostDevice       `json:"hostDevices,omitempty"`
 	// QEMUCapability answers vm_qemu_capability. It is absent from every other
 	// reply, and absent from this one on an agent too old to know the message
 	// — which reads as "no features", the safe direction.
@@ -1733,6 +1737,15 @@ func (s *Service) cloudInitSpec(ctx context.Context, vmID string, cloudInit Clou
 
 // Start boots a guest.
 func (s *Service) Start(ctx context.Context, id string) error {
+	return s.startFrom(ctx, id, "")
+}
+
+// startFrom starts a guest; memoryOf names the snapshot whose saved memory it continues from.
+//
+// Only the end of a revert may name one: the memory fits the disks at that moment and no
+// other. A host that cannot use it boots the guest and says so, which is kept on the guest
+// for the operator to read.
+func (s *Service) startFrom(ctx context.Context, id, memoryOf string) error {
 	vm, err := s.Get(ctx, id)
 	if err != nil {
 		return err
@@ -1748,19 +1761,25 @@ func (s *Service) Start(ctx context.Context, id string) error {
 
 	intent := s.beginIntent(ctx, vm, intentStart)
 	reply, err := s.call(ctx, vm.EnvironmentID, msgVMStart, agentPayload{
-		VMID: id,
-		Spec: s.buildSpec(ctx, vm),
+		VMID:         id,
+		SnapshotName: memoryOf,
+		WithMemory:   memoryOf != "",
+		Spec:         s.buildSpec(ctx, vm),
 	})
 	s.finishIntent(ctx, intent, err)
 	if err != nil {
 		return err
 	}
+	notice := ""
 	if reply != nil {
 		s.recordNICAddrs(ctx, reply.NICAddrs)
+		if memoryOf != "" && reply.ErrorCode != "" {
+			notice = memoryNotUsed
+		}
 	}
 	// The one caller that watched it start, so the one that may set the clock.
 	// The next reconcile replaces this with the host's own figure.
-	return s.setStateAt(ctx, id, StateRunning, "", time.Now().UTC())
+	return s.setStateAt(ctx, id, StateRunning, notice, time.Now().UTC())
 }
 
 // Shutdown asks the guest to power down, reporting whether it had to escalate.
@@ -2931,9 +2950,13 @@ func (s *Service) RevertSnapshot(ctx context.Context, vmID, snapshotID string, r
 	// starts it again, and holding an HTTP request open for all of that is what
 	// made this fail at exactly sixty seconds with "context deadline exceeded".
 	s.recordRevertProgress(vmID, 5, "starting")
-	go s.runRevert(vmID, snapshotID, target.Handle, target.ID, req, intentOriginFrom(ctx))
+	go s.runRevert(vmID, *target, req, intentOriginFrom(ctx))
 	return nil
 }
+
+// memoryNotUsed is kept on a guest that booted although its snapshot held its memory.
+const memoryNotUsed = "the machine was started normally: the memory saved with the snapshot could not be loaded, " +
+	"for example because its hardware changed since"
 
 // revertTimeout bounds the whole sequence: stop, swap, start. Generous, because
 // the stop alone is the guest's grace plus however long it takes to flush.
@@ -2943,7 +2966,7 @@ const revertTimeout = 30 * time.Minute
 //
 // Progress is recorded at each step rather than returned, because by the time
 // anything interesting happens the request that asked for it is long answered.
-func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req RevertRequest, origin intentOrigin) {
+func (s *Service) runRevert(vmID string, target Snapshot, req RevertRequest, origin intentOrigin) {
 	// The caller's identity rides along so the stop and start this performs are
 	// recorded as theirs, marked as part of a revert.
 	ctx, cancel := context.WithTimeout(
@@ -2964,7 +2987,8 @@ func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req Rever
 		return
 	}
 
-	restart := false
+	// A snapshot with memory can continue a guest that was off, too.
+	restart := target.WithMemory && req.RestartAfter
 	if vm.Running() {
 		s.recordRevertProgress(vmID, 20, "stopping")
 		// The same shutdown the Stop button performs, escalation included: a
@@ -2983,7 +3007,7 @@ func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req Rever
 
 	s.recordRevertProgress(vmID, 50, "reverting")
 	reply, err := s.call(ctx, vm.EnvironmentID, msgVMSnapshotRevert, agentPayload{
-		VMID: vmID, SnapshotID: snapshotID, SnapshotName: handle,
+		VMID: vmID, SnapshotID: target.ID, SnapshotName: target.Handle,
 		Spec: s.buildSpec(ctx, vm),
 	})
 	if err != nil {
@@ -2994,9 +3018,13 @@ func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req Rever
 	// file, so the stored path changes again.
 	s.persistMovedDisks(ctx, vmID, reply.Disks)
 
-	if err := s.setCurrentSnapshot(ctx, vmID, targetID); err != nil {
+	if err := s.setCurrentSnapshot(ctx, vmID, target.ID); err != nil {
 		fail(err)
 		return
+	}
+	if err := s.forgetSnapshots(ctx, vmID, reply.DiscardedSnapshots); err != nil {
+		// The guest is where it was asked to be; only the list shows too much.
+		s.logger.Error("kvm: removing destroyed snapshots from the list failed", "vm", vmID, "error", err)
 	}
 	if !restart {
 		return
@@ -3005,7 +3033,11 @@ func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req Rever
 	// The disks are already back, so a failure to boot is reported as itself
 	// rather than as a failed revert.
 	s.recordRevertProgress(vmID, 80, "starting_guest")
-	if err := s.Start(ctx, vmID); err != nil {
+	memoryOf := ""
+	if target.WithMemory {
+		memoryOf = target.Handle
+	}
+	if err := s.startFrom(ctx, vmID, memoryOf); err != nil {
 		s.logger.Error("kvm: the guest could not be started after its revert",
 			"vm", vmID, "error", err)
 		if stateErr := s.setState(ctx, vmID, StateStopped,
@@ -3013,6 +3045,34 @@ func (s *Service) runRevert(vmID, snapshotID, handle, targetID string, req Rever
 			s.logger.Warn("kvm: recording a failed start after a revert", "vm", vmID, "error", stateErr)
 		}
 	}
+}
+
+// forgetSnapshots removes snapshots the storage destroyed from the list. What hung below one
+// moves up to its parent, as when an operator deletes it.
+func (s *Service) forgetSnapshots(ctx context.Context, vmID string, handles []string) error {
+	if len(handles) == 0 {
+		return nil
+	}
+	for _, handle := range handles {
+		snapshots, err := s.Snapshots(ctx, vmID)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(snapshots, func(snapshot Snapshot) bool { return snapshot.Handle == handle })
+		if i < 0 {
+			continue
+		}
+		if _, err := s.db.Exec(ctx,
+			`UPDATE plugin_addon_kvm_snapshots SET parent_id = ? WHERE vm_id = ? AND parent_id = ?`,
+			nullIfEmpty(snapshots[i].ParentID), vmID, snapshots[i].ID); err != nil {
+			return fmt.Errorf("re-parenting below a destroyed snapshot: %w", err)
+		}
+		if _, err := s.db.Exec(ctx,
+			`DELETE FROM plugin_addon_kvm_snapshots WHERE id = ?`, snapshots[i].ID); err != nil {
+			return fmt.Errorf("forgetting a destroyed snapshot: %w", err)
+		}
+	}
+	return s.reindexChainDepth(ctx, vmID)
 }
 
 // DeleteSnapshot drops a snapshot and folds its data into the branch below it.

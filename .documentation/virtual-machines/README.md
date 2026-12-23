@@ -127,6 +127,11 @@ to a guest you can log into, follow
 - **The list row and the card carry the detail page's actions**: diagnose, console, start,
   shutdown, resume, pause, reset, hard stop and delete, so the two surfaces no longer
   disagree about what you can do from where.
+- **Going back to a snapshot with memory continues the guest where it was**, running or not, when
+  **Continue where the machine was** is on. QEMU only accepts a memory for the same hardware: if
+  that changed since, the guest starts normally and says why. Turned off, the guest boots as usual.
+- **ZFS cannot keep newer snapshots.** Going back removes the ones taken later; the dialog names
+  them first and they leave the list. Directory, Btrfs and LVM thin storage keep them all.
 - **A guest owns a directory.** Its disks, snapshots, overlays, sockets, NVRAM, TPM state and
   manifests live under `<pool target>/<guestId>/`, keyed by the guest's id rather than its
   name, and every qcow2 backing reference is written relatively, which is what makes moving a

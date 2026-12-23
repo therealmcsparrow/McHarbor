@@ -427,6 +427,8 @@
       "branchKept": "Os snapshots criados depois deste são mantidos como um ramo próprio. Apenas o que a máquina gravou desde este snapshot é descartado.",
       "willStop": "Este convidado está em execução. Ele será desligado antes de os discos serem revertidos, porque reverter sob um QEMU ativo corrompe em vez de reverter.",
       "restartAfter": "Iniciá-lo novamente depois",
+      "resumeAfter": "Continuar onde a máquina estava",
+      "resumeAfterHint": "Carrega a memória guardada com este snapshot. Se desligar esta opção, ou se o hardware mudou entretanto, a máquina arranca normalmente.",
       "running": "Revertendo"
     },
     "delete": {

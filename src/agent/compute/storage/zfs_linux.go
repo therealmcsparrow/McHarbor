@@ -528,6 +528,19 @@ func (z *zfsDriver) RevertSnapshot(ctx context.Context, pool Pool, _ string, sna
 	return nil
 }
 
+// SnapshotExists reports whether a snapshot survived, which after a rollback the newer ones
+// of its dataset did not.
+func (z *zfsDriver) SnapshotExists(ctx context.Context, handle string) (bool, error) {
+	out, err := runZFS(ctx, zfsTimeout, "list", "-H", "-t", "snapshot", "-o", "name", handle)
+	if err == nil {
+		return true, nil
+	}
+	if strings.Contains(out, "does not exist") {
+		return false, nil
+	}
+	return false, fmt.Errorf("storage: looking up snapshot %s: %w (%s)", handle, err, firstLine(out))
+}
+
 func (z *zfsDriver) DeleteSnapshot(ctx context.Context, pool Pool, _ string, snap Snapshot) error {
 	if err := assertWithinDataset(pool, snap.Handle); err != nil {
 		return err

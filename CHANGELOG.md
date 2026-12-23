@@ -60,6 +60,9 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **A VM snapshot with memory resumes the VM.** Going back used to start it from scratch, although the memory was saved. If the VM's hardware changed since, it starts normally and says why.
+- **VM snapshots on LVM can be used more than once.** Going back used the snapshot up. Newer snapshots now stay as well.
+- **VM snapshots that ZFS removes leave the list.** Going back on ZFS takes newer snapshots with it, but McHarbor kept offering them.
 - **A VM can go back to its first snapshot.** The button was switched off for the snapshot a VM currently builds on, which is always the case after the first one. Two reverts within one second can no longer remove the VM's disk, and on ZFS the dialog names the newer snapshots it will remove.
 - **The VM console stays still in a Linux installer.** McHarbor kept asking a text screen for a size it cannot take, which made the menu jump and cut it off. It now stops asking and scales the picture.
 - **Images from Fedora, Rocky, CentOS, Alpine, NixOS and openSUSE Tumbleweed pass their checksum check.** The agent now reads every format these publishers use, and knows the Fedora 45 signing key.

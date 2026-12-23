@@ -501,19 +501,55 @@ func (l *lvmDriver) Snapshot(ctx context.Context, pool Pool, path, name string) 
 	return Snapshot{Handle: vg + "/" + snapName, SizeBytes: size, Mechanism: BackendLVM}, nil
 }
 
-// RevertSnapshot merges a thin snapshot back into its origin.
+// RevertSnapshot puts a writable copy of the snapshot in the volume's place.
 //
-// lvconvert --merge is deferred while the origin is open, and takes effect on
-// its next activation. The caller therefore reverts only a stopped guest, which
-// is also what makes the operation safe — merging under a running guest would
-// change the disk beneath it.
-func (l *lvmDriver) RevertSnapshot(ctx context.Context, pool Pool, _ string, snap Snapshot) error {
+// lvconvert --merge would be shorter, but it uses the snapshot up: a second revert then has
+// nothing to go back to, and every newer snapshot still listed would read as intact. A thin
+// snapshot is a volume of its own, so copying it is instant and leaves all the others alone.
+//
+// The current volume is set aside by name first and removed last, so a failure part-way puts
+// the guest back on the disk it had.
+func (l *lvmDriver) RevertSnapshot(ctx context.Context, pool Pool, path string, snap Snapshot) error {
 	if err := assertWithinVG(pool, snap.Handle); err != nil {
 		return err
 	}
-	if out, err := runLVM(ctx, lvmLongTimeout, "lvconvert", "--merge", snap.Handle); err != nil {
-		return fmt.Errorf("storage: merge snapshot %s: %w (%s)", snap.Handle, err, firstLine(out))
+	vg, _, err := splitPoolTarget(pool.Target)
+	if err != nil {
+		return err
 	}
+	volume := lvNameFromPath(path)
+	next, retired := volume+"_revert", volume+"_retired"
+	for _, name := range []string{volume, next, retired} {
+		if err := validateLVMName(name); err != nil {
+			return err
+		}
+	}
+
+	// Leftovers of an earlier revert may only go while the volume itself is there: without
+	// it, the one set aside is the guest's disk.
+	if _, err := l.volumeSize(ctx, vg, volume); err != nil {
+		return fmt.Errorf("storage: the disk to revert: %w", err)
+	}
+	bestEffort(runLVM(ctx, lvmTimeout, "lvremove", "-f", vg+"/"+next))
+	bestEffort(runLVM(ctx, lvmTimeout, "lvremove", "-f", vg+"/"+retired))
+	if out, err := runLVM(ctx, lvmTimeout, "lvcreate", "-s", "-kn", "-n", next, snap.Handle); err != nil {
+		return fmt.Errorf("storage: copy snapshot %s: %w (%s)", snap.Handle, err, firstLine(out))
+	}
+	if out, err := runLVM(ctx, lvmTimeout, "lvrename", vg, volume, retired); err != nil {
+		bestEffort(runLVM(ctx, lvmTimeout, "lvremove", "-f", vg+"/"+next))
+		return fmt.Errorf("storage: set %s aside: %w (%s)", volume, err, firstLine(out))
+	}
+	if out, err := runLVM(ctx, lvmTimeout, "lvrename", vg, next, volume); err != nil {
+		if back, backErr := runLVM(ctx, lvmTimeout, "lvrename", vg, retired, volume); backErr != nil {
+			return fmt.Errorf("storage: install revert %s: %w (%s); the disk is now %s/%s: %w (%s)",
+				volume, err, firstLine(out), vg, retired, backErr, firstLine(back))
+		}
+		return fmt.Errorf("storage: install revert %s: %w (%s)", volume, err, firstLine(out))
+	}
+	if out, err := runLVM(ctx, lvmTimeout, "lvchange", "-ay", vg+"/"+volume); err != nil {
+		return fmt.Errorf("storage: activate %s: %w (%s)", volume, err, firstLine(out))
+	}
+	bestEffort(runLVM(ctx, lvmLongTimeout, "lvremove", "-f", vg+"/"+retired))
 	return nil
 }
 
