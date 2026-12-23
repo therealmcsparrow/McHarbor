@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Roteer versleutelingssleutels",
-                                                           "description":  "Instellingen → Systeem → Beveiliging toont de sleutelring en een knop Datasleutel roteren die elk opgeslagen geheim op de achtergrond opnieuw versleutelt. Wijzig de hoofdsleutel met ENCRYPTION_KEY_PREVIOUS. Roteren vraagt de nieuwe permissie encryption.rotate."
+                                                           "description":  "Beveiliging → Beheer → Versleuteling toont de sleutelring en een knop Datasleutel roteren die elk opgeslagen geheim op de achtergrond opnieuw versleutelt. Je kunt daar ook de hoofdsleutel wijzigen. Roteren vraagt de nieuwe permissie encryption.rotate."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Overschakelen naar het nieuwe sleutelformaat",

@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Rode as chaves de cifragem",
-                                                           "description":  "Definições → Sistema → Segurança mostra o anel de chaves e um botão Girar chave de dados que volta a cifrar em segundo plano cada segredo guardado. Altere a chave mestra com ENCRYPTION_KEY_PREVIOUS. Rodar exige a nova permissão encryption.rotate."
+                                                           "description":  "Segurança → Gerenciamento → Criptografia mostra o anel de chaves e um botão Girar chave de dados que volta a cifrar em segundo plano cada segredo guardado. Também pode alterar aí a chave mestra. Rodar exige a nova permissão encryption.rotate."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Mude para o novo formato de chaves",

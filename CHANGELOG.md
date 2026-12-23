@@ -13,6 +13,14 @@ All notable changes to McHarbor are documented in this file.
 - **The McHarbor image is published for ARM64 again.** `latest` and the last three releases were for amd64 only, so a Raspberry Pi or another ARM server could not pull them.
 - **A new plugin catalog no longer waits for its signature.** The index and its signed timestamp are now published together. Before, a new installation could not load the plugin list until the timestamp followed; during 2026.12.03 that took 28 minutes.
 
+### Changed
+
+- **McHarbor's program file is 22 MB smaller**, on disk and in the download.
+
+### Security
+
+- **The Trivy and Grype plugins download McHarbor's own, current builds.** On an installation without Docker they fetched the official Trivy 0.75.0 and Grype 0.120.0, whose libraries have known vulnerabilities. They now fetch Trivy 0.77.0 and Grype 0.124.0, the same programs the container image has. Update both plugins (2026.12.02) to get them.
+
 ### Internal
 
 - **The release page gets its text again.** The three workflows that write it share one tested script, and the text goes through a file instead of a shell command.

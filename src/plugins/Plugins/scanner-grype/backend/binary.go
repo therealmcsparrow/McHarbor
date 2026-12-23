@@ -23,17 +23,20 @@ import (
 
 // pinnedGrypeVersion is the release this plugin build downloads when no grype is on PATH. Moving
 // it means moving every checksum below in the same change.
-const pinnedGrypeVersion = "0.120.0"
+const pinnedGrypeVersion = "0.124.0"
 
-// grypeArchives pins the SHA-256 of each release archive, from the release's own checksums
-// file, so a download that does not match is refused rather than run.
+// scannerBuild is the release of McHarbor's own scanner builds the archives come from: the upstream source,
+// built with a current Go and golang.org/x/net, because the official binaries carry known vulnerabilities.
+const scannerBuild = "scanners-trivy0.77.0-grype0.124.0-xnet0.65.0"
+
+// grypeArchives pins the SHA-256 of each release archive, from that release's SHA256SUMS, so a download that does not match is refused rather than run.
 var grypeArchives = map[string]struct{ name, sha256 string }{
-	"amd64": {"grype_" + pinnedGrypeVersion + "_linux_amd64.tar.gz", "a5a1218dce63acdac152a6b3b5bb366e7267e36f4069848cf455543b3fa5700e"},
-	"arm64": {"grype_" + pinnedGrypeVersion + "_linux_arm64.tar.gz", "bc0e52b1a0de37e2ff021c4924d689dce7dcff2e7d74b39aea16c0453e69be18"},
+	"amd64": {"grype_" + pinnedGrypeVersion + "_linux_amd64.tar.gz", "70da1538d9a2af5e5dabe1167a5a9311ddc6d628c1b57ccc9bb76ea8c96778ce"},
+	"arm64": {"grype_" + pinnedGrypeVersion + "_linux_arm64.tar.gz", "1cd2e2dd5052225fe013692f6b84ed56509fee16129870404355129dc30ee2c7"},
 }
 
 // grypeReleaseURL is a variable so tests can point it at a local server.
-var grypeReleaseURL = "https://github.com/anchore/grype/releases/download/v" + pinnedGrypeVersion + "/"
+var grypeReleaseURL = "https://github.com/therealmcsparrow/McHarbor-Catalog/releases/download/" + scannerBuild + "/"
 
 // maxArchiveBytes bounds a download; the real archives are about 30 MiB.
 const maxArchiveBytes = 300 << 20

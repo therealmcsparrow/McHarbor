@@ -48,7 +48,9 @@ base64 file and a hex variable for one key agree. This is what lets you add the 
 remove the variable.
 
 When the master key is not the one the database was written with, the existing key check stops
-the start as it always has (see [Encryption](../../../settings/system/encryption/README.md)).
+the start as it always has (see [Encryption](../../../settings/system/encryption/README.md)). To replace
+the master key, let McHarbor make the new one first:
+[Change the master key](../../../settings/system/encryption/README.md#change-the-master-key).
 
 ## The deprecation warning
 

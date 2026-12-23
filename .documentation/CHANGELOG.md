@@ -10,6 +10,15 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 23:00 — after McHarbor 2026.12.03 — Scanner downloads
+
+### Changed
+
+- `plugins/scanners/README.md` — the scanner plugins download McHarbor's own Trivy and Grype builds.
+- `settings/system/vault-seal/README.md`, `getting-started/deployment/docker-secrets/README.md`,
+  `getting-started/installation/native-linux.md`, `cli/README.md` — point to changing the master key on
+  the Encryption page.
+
 ## 2026-12-23 22:00 — after McHarbor 2026.12.03 — Changing the master key
 
 ### Changed

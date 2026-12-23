@@ -172,7 +172,7 @@ var Plugin plugin.Plugin = &ScannerTrivyPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "scanner-trivy",
 		Name:    "Trivy",
-		Version: "2026.12.01",
+		Version: "2026.12.02",
 	},
 	client: newTrivyClient(),
 }

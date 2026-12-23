@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Rota las claves de cifrado",
-                                                           "description":  "Ajustes → Sistema → Seguridad muestra el anillo de claves y un botón Rotar clave de datos que vuelve a cifrar en segundo plano cada secreto guardado. Cambia la clave maestra con ENCRYPTION_KEY_PREVIOUS. Rotar requiere el nuevo permiso encryption.rotate."
+                                                           "description":  "Seguridad → Gestión → Cifrado muestra el anillo de claves y un botón Rotar clave de datos que vuelve a cifrar en segundo plano cada secreto guardado. Allí también puede cambiar la clave maestra. Rotar requiere el nuevo permiso encryption.rotate."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Cambia al nuevo formato de claves",

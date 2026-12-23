@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Verschlüsselungsschlüssel rotieren",
-                                                           "description":  "Unter Einstellungen → System → Sicherheit zeigt McHarbor den Schlüsselring und die Schaltfläche Datenschlüssel rotieren, die jedes gespeicherte Geheimnis im Hintergrund neu verschlüsselt. Den Hauptschlüssel ändern Sie mit ENCRYPTION_KEY_PREVIOUS. Das Rotieren braucht die neue Berechtigung encryption.rotate."
+                                                           "description":  "Unter Sicherheit → Verwaltung → Verschlüsselung zeigt McHarbor den Schlüsselring und die Schaltfläche Datenschlüssel rotieren, die jedes gespeicherte Geheimnis im Hintergrund neu verschlüsselt. Dort können Sie auch den Hauptschlüssel ändern. Das Rotieren braucht die neue Berechtigung encryption.rotate."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Zum neuen Schlüsselformat wechseln",

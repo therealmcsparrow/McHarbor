@@ -128,6 +128,10 @@ it again changes nothing. It never generates a key while one exists, and if
 stored secrets cannot be decrypted. Re-running `install.sh` on an older native install is what
 clears the "data encryption key was generated into DATA_DIR/.encryption_key" warning.
 
+To replace the key, use **Change master key** on the Encryption page, put the new key in
+`/etc/mcharbor/master.key` and restart; see
+[Change the master key](../../settings/system/encryption/README.md#change-the-master-key).
+
 ## 5. Upgrading
 
 **Settings → Updates → McHarbor → Update now**, or an automatic install, downloads this
