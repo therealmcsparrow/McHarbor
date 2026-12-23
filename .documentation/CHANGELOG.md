@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 17:00 — McHarbor 2026.12.03 — Security role
+
+### Changed
+- `settings/system/encryption/README.md`, `screens/security/governance/role-templates.md` — the new built-in role Security may rotate the encryption keys, and old keys are kept for good.
+
 ## 2026-12-23 13:00 — McHarbor 2026.12.03 — Encryption and passkeys on the Security page
 
 ### Changed

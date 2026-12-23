@@ -40,8 +40,9 @@ To keep the master key off the disk altogether, see [Vault seal](../vault-seal/R
 | `settings.view` | Read the encryption status (`GET /api/encryption/status`) |
 | `encryption.rotate` | Rotate the data key, start a re-encryption, switch to the key ring |
 
-`encryption.rotate` is global scope. Administrators hold it through the wildcard grant. No
-role preset includes it, so grant it to a custom role where you want it. A control you lack
+`encryption.rotate` is global scope. Administrators hold it through the wildcard grant, and the
+built-in role **Security** holds it together with `settings.view`. No role preset includes it, so
+grant it to a custom role where you want it. A control you lack
 the key for renders disabled with a tooltip naming it.
 
 ## Upgrading to the key ring
