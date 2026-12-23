@@ -49,8 +49,8 @@ The plugin's own `go.mod` adds `github.com/Azure/azure-sdk-for-go/sdk/storage/az
 | Field | Value |
 |---|---|
 | `slug` | `storage-azure-blob` |
-| `version` | 2026.12.01 |
-| `mcharbor` | `>=2026.12.01` |
+| `version` | 2026.12.02 |
+| `mcharbor` | `>=2026.12.03` |
 | `go` | `>=1.23` |
 | `license` | Apache-2.0 |
 | `permissions` | `storage.adapter.register`, `audit.emit` |

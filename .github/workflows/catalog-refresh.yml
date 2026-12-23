@@ -6,9 +6,6 @@ on:
   schedule:
     - cron: '17 4 * * 1'
   workflow_dispatch:
-  workflow_run:
-    workflows: [Catalog, Prod, Prerelease]
-    types: [completed]
 
 permissions:
   contents: read
@@ -22,7 +19,6 @@ env:
 
 jobs:
   refresh:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: catalog-timestamp
@@ -54,33 +50,7 @@ jobs:
           CATALOG_ROOT_PUBKEY_PEM: ${{ vars.CATALOG_ROOT_PUBKEY_PEM }}
         run: |
           set -euo pipefail
-          if [ ! -f "${CATALOG_DIR}/root/1.json" ] || [ ! -f "${CATALOG_DIR}/snapshot.json" ]; then
-            echo "Catalog trust metadata is not published yet; nothing to refresh." >> "$GITHUB_STEP_SUMMARY"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ -z "$CATALOG_TIMESTAMP_KEY" ]; then
-            echo "::error::Secret CATALOG_TIMESTAMP_KEY (base64 of the 32-byte timestamp key) is required in the catalog-timestamp environment."
-            exit 1
-          fi
-          umask 077
-          key="${RUNNER_TEMP}/timestamp.key"
-          trap 'rm -f "$key"' EXIT
-          printf '%s' "$CATALOG_TIMESTAMP_KEY" | base64 -d > "$key"
-          if [ "$(wc -c < "$key")" -ne 32 ]; then
-            echo "::error::CATALOG_TIMESTAMP_KEY must be the base64 of a 32-byte ed25519 seed."
-            exit 1
-          fi
-          if [ ! -f src/backend/modules/appstore/plugins/trust/root.json ]; then
-            if [ -z "$CATALOG_ROOT_PUBKEY_PEM" ]; then
-              echo "::error::No catalog root is pinned (catalog.sh pin) and the repository variable CATALOG_ROOT_PUBKEY_PEM is empty: the published root/1.json cannot be trusted on its own, so the timestamp is not re-signed."
-              exit 1
-            fi
-            printf '%s\n' "$CATALOG_ROOT_PUBKEY_PEM" > "${RUNNER_TEMP}/catalog-root.pub"
-            export MCHARBOR_CATALOG_ROOT_PUBKEY="${RUNNER_TEMP}/catalog-root.pub"
-          fi
-          MCHARBOR_PLUGIN_OUTPUT_DIR="$CATALOG_DIR" NO_COLOR=1 bash scripts/development/catalog.sh refresh --timestamp-key "$key" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
+          bash scripts/release/sign-catalog-timestamp.sh "$CATALOG_DIR" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Push timestamp.json alone
         if: ${{ steps.sign.outputs.skip != 'true' }}

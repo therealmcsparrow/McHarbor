@@ -387,7 +387,7 @@ cmd_index() {
     if [ -z "${TIMESTAMP_KEY}" ]; then
         printf '%s  timestamp.json NOT re-signed (no --timestamp-key): until it names this snapshot,%s\n' "${C_YEL}${C_BOLD}" "${C_RESET}"
         printf '  hosts keep serving their last accepted copy. Run catalog.sh refresh --timestamp-key <path>,\n'
-        printf '  or let the catalog-refresh workflow follow the Catalog run, before or right after publishing.\n'
+        printf '  before publishing (the Catalog and Prerelease workflows sign it in a job of their own).\n'
         return 0
     fi
     info "signing timestamp.json (timestamp key)"

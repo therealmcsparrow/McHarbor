@@ -13,6 +13,11 @@ on:
         description: Plugins to build and publish as prereleases, space-separated slugs; empty skips the plugin path
         default: ''
         type: string
+      plugin_machines:
+        description: Machines that build the plugins at the same time - 1 is the normal way
+        type: choice
+        options: ['1', '4', '8']
+        default: '1'
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ jobs:
     outputs:
       version: ${{ steps.channel.outputs.version }}
       build: ${{ steps.channel.outputs.build }}
+      plugin_parts: ${{ steps.parts.outputs.plugin_parts }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -54,6 +60,18 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
+
+      - name: Divide the plugins over the build machines
+        id: parts
+        if: inputs.plugin_slugs != ''
+        shell: bash
+        env:
+          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+          PLUGIN_MACHINES: ${{ inputs.plugin_machines }}
+        run: |
+          set -euo pipefail
+          parts="$(bash scripts/release/plugin-shards.sh "${PLUGIN_MACHINES:-1}" "$PLUGIN_SLUGS")"
+          echo "plugin_parts=$parts" >> "$GITHUB_OUTPUT"
 
       - name: Verify version lockstep
         shell: bash
@@ -609,18 +627,13 @@ jobs:
           set -euo pipefail
           build="$(tr -d '[:space:]' < BUILD)"
           printf '%s\n' "$build" > "$RUNNER_TEMP/BUILD"
-          notes="$(awk -v ver="## [${VERSION}]" '
-            index($0, ver) == 1 {flag=1; next}
-            flag && /^## \[/ {flag=0}
-            flag {print}
-          ' CHANGELOG.md)"
-          if [[ -z "$notes" ]]; then
-            notes="Prerelease ${VERSION}"
-          fi
-          notes="**For testing only, not for production use.**"$'\n\n'"$notes"
+          {
+            printf '**For testing only, not for production use.**\n\n'
+            bash scripts/release/changelog-section.sh "$VERSION"
+          } > "$RUNNER_TEMP/notes.md"
           gh release create "v${VERSION}" "$RUNNER_TEMP/BUILD" dist/packages/* \
             --title "Prerelease ${VERSION}" \
-            --notes "$notes" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --target "$GITHUB_SHA" \
             --prerelease --latest=false
 
@@ -695,13 +708,23 @@ jobs:
     runs-on: ubuntu-latest
     needs: [verify, build-plugin-frontends]
     if: inputs.plugin_slugs != ''
+    strategy:
+      matrix:
+        part: ${{ fromJSON(needs.verify.outputs.plugin_parts || '[{"index":0,"slugs":""}]') }}
     timeout-minutes: 340
     permissions:
       contents: read
       id-token: write
       attestations: write
     outputs:
-      sums: ${{ steps.sums.outputs.sums }}
+      sums_0: ${{ steps.sums.outputs.sums_0 }}
+      sums_1: ${{ steps.sums.outputs.sums_1 }}
+      sums_2: ${{ steps.sums.outputs.sums_2 }}
+      sums_3: ${{ steps.sums.outputs.sums_3 }}
+      sums_4: ${{ steps.sums.outputs.sums_4 }}
+      sums_5: ${{ steps.sums.outputs.sums_5 }}
+      sums_6: ${{ steps.sums.outputs.sums_6 }}
+      sums_7: ${{ steps.sums.outputs.sums_7 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -715,7 +738,7 @@ jobs:
       - name: Check the requested plugins are prereleases
         shell: bash
         env:
-          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+          PLUGIN_SLUGS: ${{ matrix.part.slugs }}
         run: |
           set -euo pipefail
           read -r -a slugs <<< "$PLUGIN_SLUGS"
@@ -782,7 +805,7 @@ jobs:
           MCHARBOR_PLUGIN_STAGE: build
           MCHARBOR_PLUGIN_STAGE_DIR: ${{ env.PLUGIN_STAGE_DIR }}
           MCHARBOR_PREBUILT_FRONTEND: '1'
-          PLUGIN_SLUGS: ${{ inputs.plugin_slugs }}
+          PLUGIN_SLUGS: ${{ matrix.part.slugs }}
         run: |
           set -euo pipefail
           read -r -a slugs <<< "$PLUGIN_SLUGS"
@@ -793,10 +816,12 @@ jobs:
       - name: Hash the unsigned tarballs
         id: sums
         shell: bash
+        env:
+          PART: ${{ matrix.part.index }}
         run: |
           set -euo pipefail
           cd "$PLUGIN_STAGE_DIR"
-          echo "sums=$(sha256sum ./*.tar.gz ./*.build | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "sums_${PART}=$(find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum | base64 -w0)" >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance of the unsigned tarballs
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
@@ -806,7 +831,7 @@ jobs:
       - name: Upload the unsigned plugins
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: plugin-prereleases-unsigned
+          name: plugin-prereleases-unsigned-${{ matrix.part.index }}
           path: ${{ env.PLUGIN_STAGE_DIR }}/
           retention-days: 7
           compression-level: 0
@@ -855,25 +880,16 @@ jobs:
       - name: Download the unsigned plugins
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: plugin-prereleases-unsigned
+          pattern: plugin-prereleases-unsigned-*
+          merge-multiple: true
           path: ${{ env.PLUGIN_STAGE_DIR }}
 
-      - name: Check the tarballs against the build job's outputs
+      - name: Check the tarballs against the build jobs' outputs
         shell: bash
         env:
-          SUMS: ${{ needs.build-plugin-prereleases.outputs.sums }}
-        run: |
-          set -euo pipefail
-          [ -n "$SUMS" ] || { echo "::error::The build job published no tarball hashes."; exit 1; }
-          cd "$PLUGIN_STAGE_DIR"
-          printf '%s' "$SUMS" | base64 -d > "$RUNNER_TEMP/plugin-tarballs.sha256"
-          sha256sum -c --strict "$RUNNER_TEMP/plugin-tarballs.sha256"
-          listed="$(awk '{print $2}' "$RUNNER_TEMP/plugin-tarballs.sha256" | sed 's/^\*//' | grep -c '\.tar\.gz$')"
-          found="$(find . -maxdepth 1 -name '*.tar.gz' | wc -l)"
-          if [ "$listed" != "$found" ]; then
-            echo "::error::The stage holds $found tarballs but the build job hashed $listed."
-            exit 1
-          fi
+          SUMS_JSON: ${{ toJSON(needs.build-plugin-prereleases.outputs) }}
+          PLUGIN_PARTS: ${{ needs.verify.outputs.plugin_parts }}
+        run: bash scripts/release/check-plugin-stage.sh "$PLUGIN_STAGE_DIR" "$PLUGIN_PARTS"
 
       - name: Seed from the published catalog
         run: |
@@ -973,6 +989,18 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+      - name: Upload the index for the timestamp job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: catalog-plugin-prereleases-trust
+          path: |
+            ${{ env.PLUGIN_CATALOG_DIR }}/index.json
+            ${{ env.PLUGIN_CATALOG_DIR }}/snapshot.json
+            ${{ env.PLUGIN_CATALOG_DIR }}/timestamp.json
+            ${{ env.PLUGIN_CATALOG_DIR }}/root/
+          retention-days: 7
+          if-no-files-found: error
+
       - name: Upload the seed tree
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -981,10 +1009,53 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  timestamp-plugin-prereleases:
+    name: Sign the catalog timestamp
+    needs: sign-plugin-prereleases
+    if: inputs.plugin_slugs != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: catalog-timestamp
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - name: Download the signed index
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: catalog-plugin-prereleases-trust
+          path: ${{ runner.temp }}/trust
+
+      - name: Sign timestamp.json for the new index
+        env:
+          CATALOG_TIMESTAMP_KEY: ${{ secrets.CATALOG_TIMESTAMP_KEY }}
+          CATALOG_ROOT_PUBKEY_PEM: ${{ vars.CATALOG_ROOT_PUBKEY_PEM }}
+        run: |
+          set -euo pipefail
+          bash scripts/release/sign-catalog-timestamp.sh "$RUNNER_TEMP/trust" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the signed trust files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: catalog-plugin-prereleases-stamped
+          path: ${{ runner.temp }}/trust/
+          retention-days: 7
+          if-no-files-found: error
+
   publish-plugin-prereleases:
     name: Publish plugin prereleases to the catalog
     runs-on: ubuntu-latest
-    needs: sign-plugin-prereleases
+    needs: [sign-plugin-prereleases, timestamp-plugin-prereleases]
     if: inputs.plugin_slugs != ''
     timeout-minutes: 60
     permissions:
@@ -998,6 +1069,24 @@ jobs:
         with:
           name: catalog-plugin-prereleases
           path: .artifacts/plugins
+
+      - name: Download the signed timestamp
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: catalog-plugin-prereleases-stamped
+          path: .artifacts/stamped
+
+      - name: Place the timestamp beside the index it names
+        run: |
+          set -euo pipefail
+          for name in index.json snapshot.json; do
+            if [ -f ".artifacts/plugins/$name" ] || [ -f ".artifacts/stamped/$name" ]; then
+              cmp ".artifacts/plugins/$name" ".artifacts/stamped/$name"
+            fi
+          done
+          if [ -f .artifacts/stamped/timestamp.json ]; then
+            cp .artifacts/stamped/timestamp.json ".artifacts/plugins/timestamp.json"
+          fi
 
       - name: Download the seed tree
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333

@@ -2,6 +2,18 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **The McHarbor image is published for ARM64 again.** `latest` and the last three releases were for amd64 only, so a Raspberry Pi or another ARM server could not pull them.
+- **A new plugin catalog no longer waits for its signature.** The index and its signed timestamp are now published together. Before, a new installation could not load the plugin list until the timestamp followed; during 2026.12.03 that took 28 minutes.
+
+### Internal
+
+- **The release page gets its text again.** The three workflows that write it share one tested script, and the text goes through a file instead of a shell command.
+- **Plugins can be built on 4 or 8 GitHub machines at once.** It is a choice in the Catalog and Prerelease workflows; one machine stays the default, and signing stays one job.
+
 ## [2026.12.03] - 2026-12-23
 
 Alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a

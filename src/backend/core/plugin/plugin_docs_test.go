@@ -15,6 +15,7 @@ import (
 var (
 	docsSlugLine  = regexp.MustCompile("\\*\\*Slug\\*\\* `([a-z0-9-]+)`, \\*\\*version\\*\\* ([0-9.]+)")
 	docsHostRange = regexp.MustCompile("\\*\\*Host range\\*\\* `([^`]+)`")
+	docsTableRow  = regexp.MustCompile("(?m)^\\| (?:\\[[^\\]]+\\]\\([^)]+\\) \\| )?`([a-z0-9-]+)` \\|(?: [A-Z][^|]* \\|)? `?([0-9]+\\.[0-9]+\\.[0-9]+)`? \\|")
 	yamlVersion   = regexp.MustCompile(`(?m)^version:\s*"?([^"\s]+)`)
 	yamlHostRange = regexp.MustCompile(`(?m)^mcharbor:\s*"?([^"\r\n]+)`)
 )
@@ -59,5 +60,34 @@ func TestPluginPagesNameTheReleasedVersion(t *testing.T) {
 	}
 	if pages < 60 {
 		t.Fatalf("only %d plugin pages found; the pages were not read as expected", pages)
+	}
+}
+
+// TestPluginTablesNameEveryPlugin: the catalog page listed 78 plugins, most at 1.0.0, while 83 were released.
+func TestPluginTablesNameEveryPlugin(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	manifests, err := filepath.Glob(filepath.Join(root, "src", "plugins", "Plugins", "*", "plugin.yaml"))
+	if err != nil || len(manifests) < 80 {
+		t.Fatalf("found %d manifests: %v", len(manifests), err)
+	}
+	for _, name := range []string{"catalog.md", "compatibility.md"} {
+		page, err := os.ReadFile(filepath.Join(root, ".documentation", "plugins", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed := map[string]string{}
+		for _, row := range docsTableRow.FindAllSubmatch(page, -1) {
+			listed[string(row[1])] = string(row[2])
+		}
+		for _, path := range manifests {
+			manifest, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			slug, version := filepath.Base(filepath.Dir(path)), string(yamlVersion.FindSubmatch(manifest)[1])
+			if got := listed[slug]; got != version && !strings.Contains(version, "-") {
+				t.Errorf("%s lists %s as %q, plugin.yaml says %s", name, slug, got, version)
+			}
+		}
 	}
 }

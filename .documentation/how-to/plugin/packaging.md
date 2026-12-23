@@ -245,3 +245,17 @@ created.
 - [ABI and libc](./abi-and-libc.md): the build-context rules behind the mismatch above
 - [App store and plugin endpoints](../../api/endpoints/store.md): the install API
 - [Plugin architecture](../../development/plugins/architecture.md): what the loader does with the tarball
+
+## Building many plugins in CI
+
+The **Catalog** and **Prerelease** workflows have a `plugin_machines` choice: `1` (the default), `4`
+or `8`. With more than one, the requested plugins are divided over that many GitHub machines and built
+at the same time (`scripts/release/plugin-shards.sh`). Nothing else changes:
+
+- every machine attests the provenance of its own tarballs and passes their hashes on as job outputs;
+- signing stays a single job behind the `plugin-signing` approval;
+- before signing, `scripts/release/check-plugin-stage.sh` refuses a stage in which a machine reported
+  no hashes, a file changed, a file was not hashed, a plugin was built twice, or a requested plugin
+  or its SBOM is missing.
+
+A failed machine fails the run before anything is signed; **Re-run failed jobs** repeats that machine only.

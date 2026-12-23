@@ -154,13 +154,18 @@ workflow runs the same check right after it seeds.
 unless the `allow_unpinned` input or the `CATALOG_ALLOW_UNPINNED` repository variable is set for a
 deliberately unverified build.
 
-The scheduled **Catalog refresh** workflow (`.github/workflows/catalog-refresh.yml`) re-signs
-`timestamp.json` weekly, after every successful **Catalog**, **Prod** (which calls Catalog) and
-**Prerelease** run, and on demand. It runs in the
-`catalog-timestamp` environment with `CATALOG_TIMESTAMP_KEY` and `CATALOG_DEPLOY_KEY`, an SSH deploy key with write access to the catalog
-repository, and pushes `Plugins/timestamp.json` only. A Catalog run in CI signs `snapshot.json` with
-the release key but holds no timestamp key, so until the refresh follows it hosts keep their
-previous copy (`index_mismatch`).
+In CI the timestamp is signed **before** anything is published. The **Catalog** and **Prerelease**
+workflows sign the plugins and `snapshot.json` in the `plugin-signing` environment, hand
+`index.json`, `snapshot.json`, `timestamp.json` and `root/` to a job in the `catalog-timestamp`
+environment, and then push the index and its timestamp in one commit. Hosts therefore never see an
+index without a matching timestamp, however long an approval takes. The publish job stops when the
+index that was stamped is not the index it is about to publish.
+
+The scheduled **Catalog refresh** workflow (`.github/workflows/catalog-refresh.yml`) only extends the
+expiry: it re-signs `timestamp.json` weekly and on demand, and pushes that file alone. It needs
+`CATALOG_TIMESTAMP_KEY` and `CATALOG_DEPLOY_KEY`, an SSH deploy key with write access to the catalog
+repository, in the `catalog-timestamp` environment. All three workflows sign through
+`scripts/release/sign-catalog-timestamp.sh`.
 
 ### Rotating a key
 
