@@ -970,6 +970,7 @@
       "import_extension": "That file is not a disk image McHarbor can import.",
       "import_state": "That import is not ready for this step yet.",
       "import_staging": "The import staging directory cannot be written to. The details are in the server log.",
+      "import_no_space": "The disk that holds McHarbor's own data is full. The upload passes through it first. Free up space there and upload again.",
       "volume_path": "That disk is not inside the chosen storage pool.",
       "volume_unavailable": "That disk is no longer free. Refresh and pick another one.",
       "snapshot_branched": "This snapshot has more than one branch below it. Remove one of the branches first.",

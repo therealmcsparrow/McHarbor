@@ -48,9 +48,8 @@ import (
 // equivalent, and any snapshot chain inside the source. A converted disk is the
 // guest's current state, flattened.
 
-// importStagingDir is where a pulled or unpacked source lives while it is being
-// worked on. Under the compute root so it shares the guest volumes' disk rather
-// than filling /tmp or /var with something that can be hundreds of gigabytes.
+// importStagingDir is the compute root's folder for a pulled or unpacked source while it is being
+// worked on. importRoots adds one per pool; the disk with the most room is used.
 const importStagingDir = "imports"
 
 // importPullTimeout bounds fetching a staged upload from McHarbor.
@@ -111,11 +110,6 @@ var (
 // qemuImgProgress matches the `(52.31/100%)` qemu-img prints with -p.
 var qemuImgProgress = regexp.MustCompile(`\(([0-9.]+)/100%\)`)
 
-// importRoot is where this host stages imports.
-func importRoot() string {
-	return filepath.Join(computeRoot, importStagingDir)
-}
-
 // handleVMImport answers the four vm_import_* messages.
 func (rt *computeRuntime) handleVMImport(ctx context.Context, messageType string, req *VMPayload, reply *VMPayload) error {
 	if req.Import == nil {
@@ -165,10 +159,14 @@ func (rt *computeRuntime) resolveImportSource(ctx context.Context, spec VMImport
 		// The agent runs as root, and this path arrives from the control
 		// plane. Confining it to the directories compute owns is what stops an
 		// import being a way to read /etc/shadow into a guest disk.
-		if !withinAnyRoot(clean, computeRoot, rt.images.Root()) {
+		if !withinAnyRoot(clean, append(rt.importRoots(), computeRoot, rt.images.Root())...) {
 			return "", noop, fmt.Errorf("%w: %s", errImportOutsideRoot, clean)
 		}
 		if _, err := os.Stat(clean); err != nil {
+			// The pool may have moved since the upload, and its staged files with it.
+			if moved, findErr := rt.stagedImportPath(spec.ImportID); findErr == nil && moved != "" {
+				return moved, noop, nil
+			}
 			return "", noop, fmt.Errorf("compute: the import source %s is not readable: %w", clean, err)
 		}
 		return clean, noop, nil
@@ -183,26 +181,20 @@ func (rt *computeRuntime) resolveImportSource(ctx context.Context, spec VMImport
 		return "", noop, err
 	}
 	cleanup := func() {
-		root := importDir(spec.ImportID)
-		if err := os.RemoveAll(root); err != nil {
+		if err := rt.removeImport(spec.ImportID); err != nil {
 			rt.logger.Warn("compute: clearing an import's staging directory failed",
-				"dir", root, "error", err)
+				"import", spec.ImportID, "error", err)
 		}
 	}
 	return target, cleanup, nil
 }
 
-// importDir is where one import's source lives on this host.
-func importDir(importID string) string {
-	return filepath.Join(importRoot(), filepath.Base(importID))
-}
-
 // downloadImportSource pulls the upload from McHarbor into this host's staging
 // directory and leaves it there. The caller decides whether it survives.
 func (rt *computeRuntime) downloadImportSource(ctx context.Context, spec VMImportSpec) (string, error) {
-	root := importDir(spec.ImportID)
+	root := filepath.Join(pickImportRoot(rt.importRoots(), freeBytes), filepath.Base(spec.ImportID))
 	if err := os.MkdirAll(root, 0o700); err != nil {
-		return "", fmt.Errorf("compute: create %s: %w", root, err)
+		return "", fmt.Errorf("compute: create %s: %w", root, explainFullDisk(root, err))
 	}
 	name := filepath.Base(spec.FileName)
 	if name == "" || name == "." || name == string(filepath.Separator) {
@@ -210,7 +202,7 @@ func (rt *computeRuntime) downloadImportSource(ctx context.Context, spec VMImpor
 	}
 	target := filepath.Join(root, name)
 	if err := rt.pullImportSource(ctx, spec, target); err != nil {
-		if removeErr := os.RemoveAll(root); removeErr != nil {
+		if removeErr := rt.removeImport(spec.ImportID); removeErr != nil {
 			rt.logger.Warn("compute: clearing a failed import download failed",
 				"dir", root, "error", removeErr)
 		}
@@ -226,7 +218,7 @@ func (rt *computeRuntime) downloadImportSource(ctx context.Context, spec VMImpor
 // An already-staged source is reported rather than fetched again, which is what
 // makes a retry after an interrupted conversion cost nothing.
 func (rt *computeRuntime) stageImport(ctx context.Context, spec VMImportSpec, reply *VMPayload) error {
-	if existing, err := stagedImportPath(spec.ImportID); err == nil && existing != "" {
+	if existing, err := rt.stagedImportPath(spec.ImportID); err == nil && existing != "" {
 		reply.ImportResult = &VMImportResult{ImportID: spec.ImportID, StagedPath: existing}
 		return nil
 	}
@@ -239,20 +231,27 @@ func (rt *computeRuntime) stageImport(ctx context.Context, spec VMImportSpec, re
 }
 
 // stagedImportPath returns the file already staged for an import, if any.
-func stagedImportPath(importID string) (string, error) {
-	entries, err := os.ReadDir(importDir(importID))
-	if err != nil {
-		return "", err
-	}
-	for _, entry := range entries {
-		if entry.IsDir() {
+func (rt *computeRuntime) stagedImportPath(importID string) (string, error) {
+	// bounded by the registered pools
+	for _, root := range rt.importRoots() {
+		dir := filepath.Join(root, filepath.Base(importID))
+		entries, err := os.ReadDir(dir)
+		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		info, err := entry.Info()
-		if err != nil || info.Size() == 0 {
-			continue
+		if err != nil {
+			return "", err
 		}
-		return filepath.Join(importDir(importID), entry.Name()), nil
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			info, err := entry.Info()
+			if err != nil || info.Size() == 0 {
+				continue
+			}
+			return filepath.Join(dir, entry.Name()), nil
+		}
 	}
 	return "", nil
 }
@@ -260,9 +259,8 @@ func stagedImportPath(importID string) (string, error) {
 // discardImport answers vm_import_discard: the operator deleted the import, so
 // the disk this host was holding for it goes too.
 func (rt *computeRuntime) discardImport(spec VMImportSpec, reply *VMPayload) error {
-	root := importDir(spec.ImportID)
-	if err := os.RemoveAll(root); err != nil {
-		return fmt.Errorf("compute: clearing %s: %w", root, err)
+	if err := rt.removeImport(spec.ImportID); err != nil {
+		return fmt.Errorf("compute: clearing the import: %w", err)
 	}
 	reply.ImportResult = &VMImportResult{ImportID: spec.ImportID}
 	return nil
@@ -321,20 +319,24 @@ func (rt *computeRuntime) pullImportSource(ctx context.Context, spec VMImportSpe
 			resp.Status, url)
 	}
 
+	dir := stagedDisk(target)
+	if err := requireRoom(dir, resp.ContentLength, freeBytes); err != nil {
+		return err
+	}
 	file, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		return fmt.Errorf("compute: create %s: %w", target, err)
+		return fmt.Errorf("compute: create %s: %w", target, explainFullDisk(dir, err))
 	}
 	defer func() { errlog.Close(file) }()
 
 	written, err := rt.copyImportSource(ctx, spec, file, resp.Body, resp.ContentLength)
 	if err != nil {
-		return err
+		return explainFullDisk(dir, err)
 	}
 	rt.logger.Info("compute: the import source is on this host",
 		"import", spec.ImportID, "bytes", written,
 		"seconds", int(time.Since(started).Seconds()))
-	return file.Sync()
+	return explainFullDisk(dir, file.Sync())
 }
 
 // importStallTimeout is how long a started download may produce no bytes at
@@ -607,7 +609,7 @@ func (rt *computeRuntime) inspectArchive(ctx context.Context, source string, res
 		target := filepath.Join(dir, name)
 		size, copyErr := writeArchiveMember(archive, target, maxArchiveBytes-written)
 		if copyErr != nil {
-			return copyErr
+			return explainFullDisk(stagedDisk(source), copyErr)
 		}
 		written += size
 		diskFiles[lower] = target
@@ -701,6 +703,15 @@ func (rt *computeRuntime) convertImport(ctx context.Context, spec VMImportSpec, 
 		format = "qcow2"
 	}
 
+	// Said before hours of converting. The source stays until the end, so its own size does not help.
+	poolRoom := func(string) (int64, error) {
+		stats, err := driver.Stats(ctx, pool)
+		return stats.FreeBytes, err
+	}
+	if err := requireRoom(pool.Target, convertedSize(result.Disks), poolRoom); err != nil {
+		return err
+	}
+
 	for i := range result.Disks {
 		disk := &result.Disks[i]
 
@@ -763,9 +774,12 @@ func (rt *computeRuntime) runConvert(ctx context.Context, spec VMImportSpec, dis
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("compute: converting disk %d: %w", disk.Index, err)
 	}
-	rt.reportConvertProgress(spec, disk.Index, stdout)
+	said := rt.reportConvertProgress(spec, disk.Index, stdout)
 
 	if err := cmd.Wait(); err != nil {
+		if said != "" {
+			return fmt.Errorf("compute: converting disk %d failed: %s: %w", disk.Index, said, err)
+		}
 		return fmt.Errorf("compute: converting disk %d failed: %w", disk.Index, err)
 	}
 	return nil
@@ -776,13 +790,18 @@ func (rt *computeRuntime) runConvert(ctx context.Context, spec VMImportSpec, dis
 // qemu-img writes `(52.31/100%)` separated by carriage returns rather than
 // newlines, so the scanner splits on both — a line-based reader would see one
 // enormous line and report nothing until the conversion finished.
-func (rt *computeRuntime) reportConvertProgress(spec VMImportSpec, index int, stdout io.Reader) {
+//
+// It returns the last thing qemu-img said that was not progress, which is the reason when it fails.
+func (rt *computeRuntime) reportConvertProgress(spec VMImportSpec, index int, stdout io.Reader) (said string) {
 	scanner := bufio.NewScanner(stdout)
 	scanner.Split(scanProgressChunks)
 	last := -1
 	for scanner.Scan() {
 		match := qemuImgProgress.FindStringSubmatch(scanner.Text())
 		if match == nil {
+			if text := strings.TrimSpace(scanner.Text()); text != "" {
+				said = text
+			}
 			continue
 		}
 		value, err := strconv.ParseFloat(match[1], 64)
@@ -805,6 +824,7 @@ func (rt *computeRuntime) reportConvertProgress(spec VMImportSpec, index int, st
 			},
 		}}))
 	}
+	return said
 }
 
 // scanProgressChunks splits on newlines and carriage returns alike.

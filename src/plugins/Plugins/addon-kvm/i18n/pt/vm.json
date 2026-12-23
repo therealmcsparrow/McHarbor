@@ -970,6 +970,7 @@
       "import_extension": "Esse arquivo não é uma imagem de disco que o McHarbor possa importar.",
       "import_state": "Essa importação ainda não está pronta para esta etapa.",
       "import_staging": "Não é possível gravar no diretório de staging da importação. Os detalhes estão no log do servidor.",
+      "import_no_space": "O disco que guarda os dados do próprio McHarbor está cheio. O envio passa primeiro por ele. Liberte espaço aí e envie o ficheiro de novo.",
       "volume_path": "Esse disco não está dentro do pool de armazenamento escolhido.",
       "volume_unavailable": "Esse disco não está mais livre. Atualize e escolha outro.",
       "snapshot_branched": "Este snapshot tem mais de um ramo abaixo dele. Remova primeiro um dos ramos.",

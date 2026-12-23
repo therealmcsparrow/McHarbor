@@ -144,6 +144,9 @@ func (d *dirDriver) Stats(_ context.Context, pool Pool) (Stats, error) {
 	entries, err := os.ReadDir(pool.Target)
 	if err == nil {
 		for _, entry := range entries {
+			if entry.Name() == StagingDirName {
+				continue
+			}
 			info, err := entry.Info()
 			if err != nil {
 				continue

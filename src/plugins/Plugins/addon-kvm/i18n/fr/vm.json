@@ -970,6 +970,7 @@
       "import_extension": "Ce fichier n'est pas une image disque que McHarbor peut importer.",
       "import_state": "Cet import n'est pas encore prêt pour cette étape.",
       "import_staging": "Le répertoire de préparation de l'import n'est pas accessible en écriture. Les détails figurent dans le journal du serveur.",
+      "import_no_space": "Le disque qui contient les données de McHarbor est plein. Le téléversement y transite d'abord. Libérez de l'espace à cet endroit et recommencez.",
       "volume_path": "Ce disque ne se trouve pas dans le pool de stockage choisi.",
       "volume_unavailable": "Ce disque n'est plus libre. Actualisez et choisissez-en un autre.",
       "snapshot_branched": "Cet instantané a plus d'une branche en dessous. Supprimez d'abord l'une des branches.",

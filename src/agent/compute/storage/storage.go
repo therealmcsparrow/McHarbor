@@ -40,6 +40,10 @@ const (
 	BackendBtrfs = "btrfs"
 )
 
+// StagingDirName is the folder in a path pool where the agent keeps an import until it is converted.
+// It is McHarbor's own and temporary, so it is not one of the pool's volumes.
+const StagingDirName = ".mcharbor-imports"
+
 // Volume shapes. A VM wants a block device; a container wants a directory tree.
 const (
 	// VolumeDisk is a VM disk: a qcow2 file, a zvol, or a thin LV.
