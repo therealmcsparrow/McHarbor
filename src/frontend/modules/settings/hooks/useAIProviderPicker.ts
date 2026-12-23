@@ -82,28 +82,26 @@ export function useAIProviderPicker() {
       }
     }
 
-    if (installedPlugins.length > 0) {
-      for (const p of installedPlugins) {
-        if (!p.slug.startsWith('ai-provider-')) continue;
-        // Recover the ProviderType from the slug when possible. The
-        // catalog convention is `ai-provider-<type>`. If we can't
-        // derive it, skip — without a ProviderType we can't create
-        // a connection row.
-        const inferredType = p.slug.replace(/^ai-provider-/, '');
-        if (!inferredType || seen.has(inferredType)) continue;
-        seen.add(inferredType);
-        out.push({
-          type: inferredType,
-          displayName: displayNameFromSlug(p.slug),
-          slug: p.slug,
-          // No registered spec to read Icon from — every plugin
-          // ships its brand icon as icons/plugin.svg, so name it
-          // directly rather than leaving the tile iconless.
-          icon: 'plugin.svg',
-          installed: true,
-          enabled: false,
-        });
-      }
+    for (const p of installedPlugins) {
+      if (!p.slug.startsWith('ai-provider-')) continue;
+      // Recover the ProviderType from the slug when possible. The
+      // catalog convention is `ai-provider-<type>`. If we can't
+      // derive it, skip — without a ProviderType we can't create
+      // a connection row.
+      const inferredType = p.slug.replace(/^ai-provider-/, '');
+      if (!inferredType || seen.has(inferredType)) continue;
+      seen.add(inferredType);
+      out.push({
+        type: inferredType,
+        displayName: displayNameFromSlug(p.slug),
+        slug: p.slug,
+        // No registered spec to read Icon from — every plugin
+        // ships its brand icon as icons/plugin.svg, so name it
+        // directly rather than leaving the tile iconless.
+        icon: 'plugin.svg',
+        installed: true,
+        enabled: false,
+      });
     }
 
     // Stable, friendly order: alphabetical by display name.

@@ -79,7 +79,9 @@ export function PluginFormOutlet({
   // The mount effect runs once per plugin identity, so the context it hands the
   // bundle must read the newest callbacks and value instead of the render it ran in.
   const latestRef = useRef({ value, onChange, onError });
-  latestRef.current = { value, onChange, onError };
+  useEffect(() => {
+    latestRef.current = { value, onChange, onError };
+  });
   const [error, setError] = useState<string | null>(null);
 
   // Pick the highest-priority form for this slot. Plugins may

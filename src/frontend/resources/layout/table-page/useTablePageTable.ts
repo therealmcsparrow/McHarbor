@@ -81,12 +81,12 @@ export function useTablePageTable<T extends RowData>({
       }),
     [columns, sortableById],
   );
-  useEffect(() => {
-    setSorting((current) => {
-      const kept = current.filter((entry) => sortableById?.[entry.id] !== false);
-      return kept.length === current.length ? current : kept;
-    });
-  }, [sortableById]);
+  // A column that can no longer be sorted drops out of the active sort.
+  const [sortedFor, setSortedFor] = useState(sortableById);
+  if (sortedFor !== sortableById) {
+    setSortedFor(sortableById);
+    setSorting((current) => current.filter((entry) => sortableById?.[entry.id] !== false));
+  }
 
   const columnVisibility = useShallowStable(view.resolved.visibility);
   const columnOrder = useShallowStable(view.resolved.order);

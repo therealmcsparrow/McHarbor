@@ -64,6 +64,7 @@ export function TableColumnResizeHandle({ label, size, onCommit }: TableColumnRe
       aria-valuemin={0}
       aria-valuemax={TABLE_COLUMN_WIDTHS.length}
       aria-valuetext={t(`tableViews.size.${preview ?? size}`)}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the same window-splitter widget: a separator with a value is focusable
       tabIndex={0}
       onClick={(evt) => evt.stopPropagation()}
       onPointerDown={onPointerDown}
