@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sync"
 	"time"
 
@@ -177,6 +178,20 @@ func (r *poolRegistry) resolve(id string, backend, target *string) error {
 	}
 	*backend, *target = entry.Backend, entry.Target
 	return nil
+}
+
+// pathTargets returns the folders of the registered pools that are one, in a stable order.
+func (r *poolRegistry) pathTargets() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []string
+	for _, entry := range r.state.Pools {
+		if entry.Backend == storage.BackendDir || entry.Backend == storage.BackendBtrfs {
+			out = append(out, entry.Target)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // applyToVM resolves every pool reference a VM message carries.

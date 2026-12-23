@@ -150,6 +150,9 @@ func (b *btrfsDriver) Stats(_ context.Context, pool Pool) (Stats, error) {
 	}
 	if entries, err := os.ReadDir(pool.Target); err == nil {
 		for _, entry := range entries {
+			if entry.Name() == StagingDirName {
+				continue
+			}
 			stats.VolumeCount++
 			if info, err := entry.Info(); err == nil && info.Mode().IsRegular() {
 				stats.AllocatedBytes += info.Size()

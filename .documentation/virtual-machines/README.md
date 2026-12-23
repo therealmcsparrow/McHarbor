@@ -96,6 +96,9 @@ to a guest you can log into, follow
   request died (a closed tab, a McHarbor restart)
   is recovered rather than left saying *inspecting* forever. The convert form carries Secure
   Boot and vTPM, and machine names take spaces and punctuation.
+- An uploaded disk passes through McHarbor's own data folder and then waits on the VM host until it is converted, on the
+  disk with the most free space: a directory or btrfs pool (in `.mcharbor-imports`) or `/var/lib/mcharbor/compute`. Keep
+  room for the upload and the converted disk together. McHarbor checks both beforehand and names the disk that is short.
 - A **Logs** tab on the machine detail page reads the guest's own systemd units. Two sources:
   the QEMU unit, and the software TPM separately. They are kept apart because a vTPM that
   died takes the guest down with it and writes nothing to QEMU's log, which is the shape a

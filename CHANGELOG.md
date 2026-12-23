@@ -66,6 +66,7 @@ two columns to approval decisions.
 
 ### Fixed
 
+- **Importing a VM uses the disk that has room.** An uploaded disk from Hyper-V, VMware or VirtualBox was always kept on the system disk of the VM host while it was converted, and when that filled up McHarbor said the storage pool was full. The upload now waits on the disk with the most free space, usually the pool. McHarbor checks for enough room before copying and before converting, and names the disk that is short. This needs the new agent on the VM host.
 - **"Create and start" starts a new VM.** A VM made from an image, a disc or an existing disk was only created, and was set to start with the host instead. That setting is no longer switched on for you; VMs you made this way keep it until you turn it off in their settings.
 - **The phone screen no longer scrolls past the bottom menu.** While the browser showed its address bar, the page was taller than the screen. The same is fixed for the regular interface on a phone.
 - **The plugin install window picks a build that works on a prerelease.** On a prerelease of McHarbor it preselected the stable build, which installed but could not load.

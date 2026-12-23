@@ -970,6 +970,7 @@
       "import_extension": "Diese Datei ist kein Datenträger-Image, das McHarbor importieren kann.",
       "import_state": "Dieser Import ist für diesen Schritt noch nicht bereit.",
       "import_staging": "In das Staging-Verzeichnis für Importe kann nicht geschrieben werden. Die Details stehen im Serverprotokoll.",
+      "import_no_space": "Der Datenträger mit den eigenen Daten von McHarbor ist voll. Der Upload läuft zuerst darüber. Geben Sie dort Speicherplatz frei und laden Sie die Datei erneut hoch.",
       "volume_path": "Dieser Datenträger liegt nicht im gewählten Speicherpool.",
       "volume_unavailable": "Dieser Datenträger ist nicht mehr frei. Aktualisieren Sie und wählen Sie einen anderen.",
       "snapshot_branched": "Unter diesem Snapshot liegt mehr als ein Zweig. Entfernen Sie zuerst einen der Zweige.",

@@ -10,6 +10,11 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 19:00 — McHarbor 2026.12.03 — Where an imported disk waits
+
+### Changed
+- `virtual-machines/README.md` — an upload waits on the disk with the most room, and what space an import needs.
+
 ## 2026-12-23 18:00 — McHarbor 2026.12.03 — The encryption switch after a restart
 
 ### Changed

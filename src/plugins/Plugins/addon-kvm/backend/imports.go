@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
@@ -85,6 +86,8 @@ var (
 	ErrImportExtension = errors.New("unsupported source format")
 	ErrImportState     = errors.New("that import is not in a state where this is possible")
 	ErrImportStaging   = errors.New("the import staging directory is not writable")
+	// ErrImportNoSpace is McHarbor's own disk filling up during an upload; the VM host's pools are not involved.
+	ErrImportNoSpace = errors.New("the disk that holds McHarbor's data is full")
 )
 
 // Import is one guest being brought in from another hypervisor.
@@ -396,7 +399,7 @@ func (s *Service) ReceiveImport(ctx context.Context, fileName, envID string, src
 		return Import{}, ErrImportEmpty
 	}
 	if err := tmp.Sync(); err != nil {
-		return Import{}, fmt.Errorf("%w: %v", ErrImportStaging, err)
+		return Import{}, stagingError(err)
 	}
 	if err := tmp.Close(); err != nil {
 		return Import{}, fmt.Errorf("%w: %v", ErrImportStaging, err)
@@ -428,6 +431,14 @@ func (s *Service) ReceiveImport(ctx context.Context, fileName, envID string, src
 	return record, nil
 }
 
+// stagingError tells a full disk apart from a folder McHarbor may not write to.
+func stagingError(err error) error {
+	if errors.Is(err, syscall.ENOSPC) {
+		return ErrImportNoSpace
+	}
+	return fmt.Errorf("%w: %v", ErrImportStaging, err)
+}
+
 // copyImportBytes streams src to dst under the size ceiling, honouring
 // cancellation so a browser that goes away does not leave a goroutine writing
 // terabytes to disk.
@@ -446,7 +457,7 @@ func copyImportBytes(ctx context.Context, dst io.Writer, src io.Reader) (int64, 
 				return written, ErrImportTooLarge
 			}
 			if _, err := dst.Write(buf[:n]); err != nil {
-				return written, fmt.Errorf("%w: %v", ErrImportStaging, err)
+				return written, stagingError(err)
 			}
 			written += int64(n)
 		}

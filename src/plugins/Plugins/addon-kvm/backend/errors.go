@@ -133,8 +133,10 @@ var knownFailures = []struct {
 		replacement: "This disk is already open by another process on the host.",
 	},
 	{
-		match:       []string{"no space left on device"},
-		replacement: "The storage pool behind this guest is full.",
+		match: []string{"no space left on device"},
+		// The message does not say which disk. An older agent stages an import on its system disk.
+		replacement: "A disk on this host is full. Usually that is the storage pool behind this guest; " +
+			"during an import it can also be the disk that holds /var/lib/mcharbor.",
 	},
 	{
 		match: []string{"not enough", "huge"},

@@ -83,6 +83,7 @@ const (
 	codeImportExtension  = "err.vm.import_extension"
 	codeImportState      = "err.vm.import_state"
 	codeImportStaging    = "err.vm.import_staging"
+	codeImportNoSpace    = "err.vm.import_no_space"
 
 	// One code per field the create form can get wrong. A single
 	// "invalid_request" told the operator nothing and sent them to the server
@@ -304,6 +305,8 @@ func (h *Handler) respondErr(w http.ResponseWriter, r *http.Request, operation s
 		failErr(w, r, http.StatusBadRequest, codeImportExtension, err)
 	case errors.Is(err, ErrImportState):
 		failErr(w, r, http.StatusConflict, codeImportState, err)
+	case errors.Is(err, ErrImportNoSpace):
+		failErr(w, r, http.StatusInsufficientStorage, codeImportNoSpace, err)
 	case errors.Is(err, ErrImportStaging):
 		// McHarbor's own directory, not a remote host's, so the operator is
 		// told the staging area is unwritable rather than handed a generic 500.

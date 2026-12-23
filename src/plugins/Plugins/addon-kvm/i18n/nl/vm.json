@@ -970,6 +970,7 @@
       "import_extension": "Dat bestand is geen schijfimage dat McHarbor kan importeren.",
       "import_state": "Die import is nog niet klaar voor deze stap.",
       "import_staging": "Er kan niet naar de stagingmap van de import worden geschreven. De details staan in het serverlog.",
+      "import_no_space": "De schijf met de gegevens van McHarbor zelf is vol. De upload gaat daar eerst doorheen. Maak daar ruimte vrij en upload opnieuw.",
       "volume_path": "Die schijf staat niet in de gekozen opslagpool.",
       "volume_unavailable": "Die schijf is niet meer vrij. Vernieuw en kies een andere.",
       "snapshot_branched": "Deze snapshot heeft meer dan één vertakking eronder. Verwijder eerst een van de vertakkingen.",
