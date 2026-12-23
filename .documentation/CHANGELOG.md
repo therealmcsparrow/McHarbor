@@ -10,6 +10,18 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 21:00 — after McHarbor 2026.12.03 — Release process
+
+### Changed
+
+- `plugins/catalog-trust/README.md` — the catalog timestamp is signed before the index is published.
+- `how-to/plugin/packaging.md` — building many plugins on several GitHub machines.
+- `plugins/catalog.md` — all 83 plugins with their released versions; it listed 78 with old ones.
+- `plugins/compatibility.md`, `development/plugins/**`, `development/add-ons/**` — versions and host
+  ranges of the released manifests.
+- `getting-started/deployment/compatibility.md` — the current release, and active/active as it works
+  now: possible once the readiness gates pass.
+
 ## 2026-12-23 20:00 — McHarbor 2026.12.03 — Checked against the release
 
 ### Changed

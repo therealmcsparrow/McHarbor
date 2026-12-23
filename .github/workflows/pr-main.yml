@@ -222,6 +222,12 @@ jobs:
         shell: pwsh
         run: ./scripts/sanity/i18n-untranslated/check.ps1 -Ratchet scripts/sanity/i18n-untranslated/ratchet-baseline.json
 
+      - name: Release script tests
+        shell: bash
+        run: |
+          bash scripts/release/assert-version-channel.test.sh
+          bash scripts/release/release-scripts.test.sh
+
       - name: Hook guardrail tests
         run: node --test scripts/hooks/__tests__/*.test.mjs
 

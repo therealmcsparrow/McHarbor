@@ -57,10 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(tr -d '[:space:]' < VERSION)"
-          if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
-            echo "::error::No CHANGELOG entry found for version ${version}. Add '## [${version}] - <date>' to CHANGELOG.md before pushing to main."
-            exit 1
-          fi
+          bash scripts/release/changelog-section.sh "$version" > /dev/null
           echo "CHANGELOG entry found for ${version}."
 
       - name: Verify build
@@ -91,7 +88,7 @@ jobs:
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
@@ -270,19 +267,11 @@ jobs:
             exit 1
           fi
 
-          notes="$(awk -v ver="## [${version}]" '
-            $0 ~ ver {flag=1; next}
-            flag && /^## \[/ {flag=0}
-            flag {print}
-          ' CHANGELOG.md)"
-
-          if [[ -z "$notes" ]]; then
-            notes="Release $version"
-          fi
+          bash scripts/release/changelog-section.sh "$version" > "$RUNNER_TEMP/notes.md"
 
           gh release create "$tag" "$RUNNER_TEMP/BUILD" \
             --title "Release $version" \
-            --notes "$notes" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --target main
 
       - name: Download packages

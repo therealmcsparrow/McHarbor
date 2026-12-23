@@ -53,8 +53,8 @@ that is registered but not declared is unreachable.
 | Field | Value |
 |---|---|
 | `slug` | `storage-box` |
-| `version` | 2026.09.01 |
-| `mcharbor` | `>=2026.09.01`, the host range the installer enforces |
+| `version` | 2026.12.01 |
+| `mcharbor` | `>=2026.12.03`, the host range the installer enforces |
 | `go` | `>=1.23` |
 | `permissions` | `storage.adapter.register`, `audit.emit` |
 | `adds_permissions` | _none_ |
@@ -96,7 +96,7 @@ Only needed to distribute outside the image. Signing uses ed25519 through PyNaCl
 python -m venv .venv
 .venv/bin/pip install -r src/plugins/scripts/requirements-signing.txt
 .venv/bin/python src/plugins/scripts/sign-plugin.py \
-  --tarball dist/mcharbor-plugin-storage-box-1.0.1.tar.gz \
+  --tarball dist/mcharbor-plugin-storage-box-2026.12.01.tar.gz \
   --key signing/plugin-signing.key
 ```
 

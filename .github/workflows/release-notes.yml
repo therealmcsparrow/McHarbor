@@ -64,9 +64,10 @@ jobs:
 
       - name: Verify VERSION file matches the tag
         shell: bash
+        env:
+          version: ${{ steps.tag.outputs.version }}
         run: |
           set -euo pipefail
-          version="${{ steps.tag.outputs.version }}"
           if [[ ! -f VERSION ]]; then
             echo "::error::VERSION file not found at repo root."
             exit 1
@@ -104,50 +105,13 @@ jobs:
           fi
 
       - name: Extract CHANGELOG section for the version
-        id: extract
         shell: bash
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           set -euo pipefail
-          version="${{ steps.tag.outputs.version }}"
-          if [[ ! -f CHANGELOG.md ]]; then
-            echo "::error::CHANGELOG.md not found."
-            exit 1
-          fi
-          # awk walks the file, starts printing when it sees the
-          # matching `## [version]` heading, and stops at the next
-          # `## [` heading. This captures every sub-section
-          # (### Added / ### Changed / ### Fixed) of the target
-          # version, in order.
-          notes="$(awk -v ver="## [${version}]" '
-            index($0, ver) == 1 {flag=1; next}
-            flag && /^## \[/ {flag=0}
-            flag {print}
-          ' CHANGELOG.md)"
-          # Drop leading blank lines so the release body doesn't
-          # start with whitespace.
-          notes="$(printf '%s' "$notes" | sed -e '/./,$!d')"
-          if [[ -z "$notes" ]]; then
-            # Fail loudly instead of publishing a generic body:
-            # the operator almost certainly forgot to add a
-            # CHANGELOG entry, and a release without notes is worse
-            # than a failed job they have to investigate.
-            echo "::error::No CHANGELOG entry found for version ${version}. Add '## [${version}] - <date>' to CHANGELOG.md before tagging."
-            exit 1
-          fi
-          echo "Extracted CHANGELOG section for $version ($(printf '%s' "$notes" | wc -l) lines, $(printf '%s' "$notes" | wc -c) bytes)."
-          {
-            echo "notes<<DELIM"
-            printf '%s\n' "$notes"
-            echo "DELIM"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Preview body in workflow log
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "----- BEGIN release body for ${{ steps.tag.outputs.tag }} -----"
-          printf '%s\n' '${{ steps.extract.outputs.notes }}'
-          echo "----- END release body -----"
+          bash scripts/release/changelog-section.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
 
       - name: Create or update the GitHub Release
         if: ${{ inputs.dry_run != true }}
@@ -155,7 +119,7 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           name: "Release ${{ steps.tag.outputs.version }}"
-          body: ${{ steps.extract.outputs.notes }}
+          body_path: ${{ runner.temp }}/notes.md
           prerelease: ${{ steps.channel.outputs.channel == 'prerelease' }}
           make_latest: ${{ steps.channel.outputs.channel == 'stable' && 'legacy' || 'false' }}
           # `action_type: auto` is the default and lets the action

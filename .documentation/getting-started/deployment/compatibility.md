@@ -3,7 +3,7 @@
 What this release of McHarbor runs with, and what it refuses. Read it before an upgrade: a
 row that says "not supported" is enforced in code, not a recommendation.
 
-Current release: **2026.11.03**. Versions in this page are the ones this release was built
+Current release: **2026.12.03**. Versions in this page are the ones this release was built
 and tested against; a version this page does not name is untested rather than forbidden,
 unless a row says otherwise.
 
@@ -48,7 +48,7 @@ mode is selectable once the HA readiness gates pass; see
 
 ## Remote agent
 
-The agent and McHarbor share one version, and both are at **2026.11.03** in this release.
+The agent and McHarbor share one version, and both are at **2026.12.03** in this release.
 Beyond that, individual features carry their own floor: an older agent does not refuse a
 message it does not know, it **drops** it, so the server would otherwise wait out the full
 timeout for a reply that is never coming. Each floor below turns that silent hang into a
@@ -69,7 +69,7 @@ while a genuinely old `3.5.3` agent still fails the `3.8.0` gate exactly as inte
 | Host OS details and host package upgrades | 2026.09.01 | `202609182336` |
 | The libvirt, agent and per-guest qemu log sources | 2026.09.01 | `202609231806` |
 | Pushed container stats instead of one pull per container | 2026.09.01 | `202609251653` |
-| Bundled agent version this release serves and updates toward | 2026.11.03 | the release's `BUILD` |
+| Bundled agent version this release serves and updates toward | 2026.12.03 | the release's `BUILD` |
 
 Every value in that table is a constant in `src/backend/core/agent/version.go`. Where a
 build stamp is listed, the version alone cannot separate the agents: calendar versioning
@@ -89,14 +89,12 @@ and, when there is none, fails on a 404 and backs off for six hours.
 | Mode | `MCHARBOR_HA_MODE` | Nodes | Database | Status |
 |---|---|---|---|---|
 | Single node | unset | 1 | SQLite or external | Supported, the default |
-| Active/passive | `active-passive` | 2 or more | PostgreSQL, MySQL or MariaDB, shared | Supported. Exactly one node is Ready; every other node is alive and deliberately NotReady |
-| Active/active | `active-active` | — | — | **Refused.** The request is downgraded to `active-passive` and the reason is logged |
+| Active/passive | `active-passive` | 2 or more | PostgreSQL, MySQL, MariaDB or SQL Server, shared | Supported. Exactly one node is Ready; every other node is alive and deliberately NotReady |
+| Active/active | `active-active` | 2 or more | PostgreSQL, MySQL, MariaDB or SQL Server, shared | Supported once every readiness gate passes on every node |
 
-Active/active is not missing, it is gated. Two readiness gates stand in the way and both
-name their remediation in the interface: a remote agent holds one connection to one node and
-a request served by another node cannot reach it (cross-node agent routing is not
-implemented), and console tickets and rate-limit counters are kept in memory per node. While
-either gate fails, the mode cannot enable itself. See
+Active/active is decided per node by the readiness gates, not by the variable alone: while a gate
+fails, the interface names it and what to do about it. See
+[active/active](../../settings/system/high-availability/active-active.md) and
 [High availability](../../settings/system/high-availability/README.md).
 
 `MCHARBOR_HA_MODE` is an environment variable, not a stored setting, because it is read
@@ -118,7 +116,7 @@ survive a restart, the plugin package store has to be somewhere every node can r
 
 | What | Minimum | Tested against |
 |---|---|---|
-| Docker Engine on a managed host | 20.10 | Docker Engine 28.x, through Docker SDK 28.5.2 with API version negotiation |
+| Docker Engine on a managed host | 20.10 | Docker Engine 28.x, through the Moby client 0.6 with API version negotiation |
 | Docker Compose, for stacks and encrypted backups | v2 plugin | v2 |
 | Kubernetes cluster McHarbor manages (the Kubernetes add-on) | 1.27 | client-go 0.37, so the 1.37 API surface |
 
