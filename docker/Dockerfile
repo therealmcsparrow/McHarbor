@@ -26,7 +26,7 @@ COPY src/plugins/theme-catalog /sdk/src/plugins/theme-catalog
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     cd /sdk/src/backend && \
-      CGO_ENABLED=1 go build -trimpath -o /mcharbor ./ && \
+      CGO_ENABLED=1 go build -trimpath -ldflags=-w -o /mcharbor ./ && \
       mkdir -p /themes-catalog && \
       cp /sdk/src/plugins/theme-catalog/*.json /themes-catalog/ && \
       for plugin in theme-pack-classic; do \
@@ -163,7 +163,7 @@ ARG SCANNER_XNET_VERSION=v0.65.0
 ENV CGO_ENABLED=0 GOOS=linux GOFLAGS=-mod=mod GOTOOLCHAIN=local
 RUN set -eu; \
     export GOARCH="${TARGETARCH:-amd64}"; \
-    mkdir -p /out; \
+    mkdir -p /out /licenses; \
     build() { \
       name="$1"; module="$2"; version="$3"; want="$4"; ldflags="$5"; \
       go mod download -json "$module@v$version" > /tmp/mod.json; \
@@ -174,10 +174,18 @@ RUN set -eu; \
       cd "/src-$name"; \
       go get "golang.org/x/net@$SCANNER_XNET_VERSION"; \
       go build -trimpath -ldflags "-s -w $ldflags" -o "/out/$name" "./cmd/$name"; \
+      mkdir -p "/licenses/$name"; \
+      cp LICENSE "/licenses/$name/LICENSE"; \
+      printf '%s\n' "$name $version, built by McHarbor from the unmodified source of $module" \
+        "with golang.org/x/net $SCANNER_XNET_VERSION in place of the version in its go.mod." > "/licenses/$name/BUILD-NOTE"; \
       cd /; \
     }; \
     build trivy github.com/aquasecurity/trivy "$TRIVY_VERSION" "$TRIVY_SUM" "-X github.com/aquasecurity/trivy/pkg/version/app.ver=$TRIVY_VERSION"; \
     build grype github.com/anchore/grype "$GRYPE_VERSION" "$GRYPE_SUM" "-X main.version=$GRYPE_VERSION"
+
+FROM scratch AS scannersexport
+COPY --from=scanners /out/ /bin/
+COPY --from=scanners /licenses/ /licenses/
 
 # Stage 3: Production
 FROM debian:bookworm-slim AS production
