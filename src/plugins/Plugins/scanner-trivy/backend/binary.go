@@ -23,17 +23,20 @@ import (
 
 // pinnedTrivyVersion is the release this plugin build downloads when no trivy is on PATH. Moving
 // it means moving every checksum below in the same change.
-const pinnedTrivyVersion = "0.75.0"
+const pinnedTrivyVersion = "0.77.0"
 
-// trivyArchives pins the SHA-256 of each release archive, from the release's own checksums
-// file, so a download that does not match is refused rather than run.
+// scannerBuild is the release of McHarbor's own scanner builds the archives come from: the upstream source,
+// built with a current Go and golang.org/x/net, because the official binaries carry known vulnerabilities.
+const scannerBuild = "scanners-trivy0.77.0-grype0.124.0-xnet0.65.0"
+
+// trivyArchives pins the SHA-256 of each release archive, from that release's SHA256SUMS, so a download that does not match is refused rather than run.
 var trivyArchives = map[string]struct{ name, sha256 string }{
-	"amd64": {"trivy_" + pinnedTrivyVersion + "_Linux-64bit.tar.gz", "c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f"},
-	"arm64": {"trivy_" + pinnedTrivyVersion + "_Linux-ARM64.tar.gz", "a1ee9f6ffb7d112b64ff726a2a0717c21175c1114361391f4a132956751a13b3"},
+	"amd64": {"trivy_" + pinnedTrivyVersion + "_linux_amd64.tar.gz", "ed526f882a5366be9075958f794e93fa40b8ba044097f0a8465e9ff7c52ffd9b"},
+	"arm64": {"trivy_" + pinnedTrivyVersion + "_linux_arm64.tar.gz", "828639961db9e46ea9eac9f4d62a40ea9d6bab8c7cba91c1d8baec72efaf3d04"},
 }
 
 // trivyReleaseURL is a variable so tests can point it at a local server.
-var trivyReleaseURL = "https://github.com/aquasecurity/trivy/releases/download/v" + pinnedTrivyVersion + "/"
+var trivyReleaseURL = "https://github.com/therealmcsparrow/McHarbor-Catalog/releases/download/" + scannerBuild + "/"
 
 // maxArchiveBytes bounds a download; the real archives are about 50 MiB.
 const maxArchiveBytes = 300 << 20

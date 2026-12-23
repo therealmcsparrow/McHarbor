@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Rotate encryption keys",
-                                                           "description":  "Settings → System → Security shows the key ring and a Rotate data key button that re-encrypts every stored secret in the background. Change the master key with ENCRYPTION_KEY_PREVIOUS. Rotating needs the new encryption.rotate permission."
+                                                           "description":  "Security → Management → Encryption shows the key ring and a Rotate data key button that re-encrypts every stored secret in the background. You can change the master key there too. Rotating needs the new encryption.rotate permission."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Switch to the new key format",

@@ -2,7 +2,7 @@
 
 Scans images with Aqua Security's Trivy, covering OS packages and language dependencies. The binary runs where McHarbor runs: shipped in the container image, downloaded by the plugin into its own folder on a native install (see [On a native install](../README.md#on-a-native-install)). There is no external service to stand up.
 
-- **Slug** `scanner-trivy`, **version** 2026.12.01, **scanner type** `trivy`
+- **Slug** `scanner-trivy`, **version** 2026.12.02, **scanner type** `trivy`
 - **Host range** `>=2026.12.03`
 - **Where it appears** Security → Scanners, as a scanner type
 - **Gated by** `scans.view` to read results, `scans.manage` (or `settings.manage`) to configure a scanner

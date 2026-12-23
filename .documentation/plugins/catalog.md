@@ -117,8 +117,8 @@ Report what is known to be wrong with an image ([family overview](./scanners/REA
 | Plugin | Slug | Version | What it is |
 |---|---|---|---|
 | [Clair](./scanners/clair/README.md) | `scanner-clair` | 2026.12.01 | Scan container images against a Clair v4 server. |
-| [Grype](./scanners/grype/README.md) | `scanner-grype` | 2026.12.01 | Scan container images for vulnerabilities with Anchore's Grype. |
-| [Trivy](./scanners/trivy/README.md) | `scanner-trivy` | 2026.12.01 | Scan container images for vulnerabilities with Aqua Security's Trivy. |
+| [Grype](./scanners/grype/README.md) | `scanner-grype` | 2026.12.02 | Scan container images for vulnerabilities with Anchore's Grype. |
+| [Trivy](./scanners/trivy/README.md) | `scanner-trivy` | 2026.12.02 | Scan container images for vulnerabilities with Aqua Security's Trivy. |
 
 ## Audit log forwarders
 

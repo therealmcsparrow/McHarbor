@@ -90,8 +90,8 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 | `logging-siem` | Audit log forwarder | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `logging-syslog` | Audit log forwarder | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `scanner-clair` | Image scanner | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `scanner-grype` | Image scanner | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `scanner-trivy` | Image scanner | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `scanner-grype` | Image scanner | `2026.12.02` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `scanner-trivy` | Image scanner | `2026.12.02` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `secrets-1password` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `secrets-bitwarden` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `secrets-infisical` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |

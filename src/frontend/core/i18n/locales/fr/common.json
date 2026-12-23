@@ -1700,7 +1700,7 @@
                                                             },
                                         "keyRing":  {
                                                            "title":  "Faites tourner les clés de chiffrement",
-                                                           "description":  "Paramètres → Système → Sécurité affiche l'anneau de clés et un bouton Faire tourner la clé de données qui rechiffre en arrière-plan chaque secret stocké. Changez la clé maître avec ENCRYPTION_KEY_PREVIOUS. La rotation demande la nouvelle permission encryption.rotate."
+                                                           "description":  "Sécurité → Gestion → Chiffrement affiche l'anneau de clés et un bouton Faire tourner la clé de données qui rechiffre en arrière-plan chaque secret stocké. Vous pouvez aussi y changer la clé maître. La rotation demande la nouvelle permission encryption.rotate."
                                                        },
                                         "keyRingUpgrade":  {
                                                            "title":  "Passez au nouveau format de clés",
