@@ -66,12 +66,11 @@ func requireRoom(dir string, need int64, free func(dir string) (int64, error)) e
 	if need <= 0 {
 		return nil
 	}
-	room, err := free(dir)
-	if err != nil || room >= need {
-		return nil
+	if room, err := free(dir); err == nil && room < need {
+		return fmt.Errorf("compute: this import needs %s on the disk that holds %s, and only %s is free there",
+			vm.HumanBytes(need), dir, vm.HumanBytes(room))
 	}
-	return fmt.Errorf("compute: this import needs %s on the disk that holds %s, and only %s is free there",
-		vm.HumanBytes(need), dir, vm.HumanBytes(room))
+	return nil
 }
 
 // explainFullDisk names the disk when a write failed because it is full; any other error is unchanged.

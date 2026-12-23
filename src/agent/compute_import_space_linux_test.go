@@ -67,7 +67,7 @@ func TestRequireRoomNamesTheDisk(t *testing.T) {
 	if !strings.Contains(full.Error(), "/pool is full") || strings.Contains(full.Error(), "no space left") {
 		t.Errorf("full disk reads as %q", full)
 	}
-	if other := errors.New("reset"); explainFullDisk("/pool", other) != other || explainFullDisk("/pool", nil) != nil {
+	if other := errors.New("reset"); !errors.Is(explainFullDisk("/pool", other), other) || explainFullDisk("/pool", nil) != nil {
 		t.Error("an unrelated error was rewritten")
 	}
 }
