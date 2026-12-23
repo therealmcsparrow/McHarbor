@@ -29,7 +29,7 @@ export function useCreateVMSubmit(f: CreateVMFields, d: CreateVMData, onCreated:
     passwordSecret,
     sshKeySecrets,
     installAgent,
-    autostart,
+    startAfterCreate,
     linked,
     template,
   } = f;
@@ -47,17 +47,16 @@ export function useCreateVMSubmit(f: CreateVMFields, d: CreateVMData, onCreated:
     effectiveDiskBus,
   } = d;
 
+  // The start is its own call once the machine exists. The create body's `autostart` means
+  // "start with the host", which this switch does not promise.
+  const finish = (vm: { id: string }) => {
+    if (startAfterCreate) lifecycle.mutate({ id: vm.id, action: 'start' });
+    onCreated(vm.id);
+  };
+
   const submitFromTemplate = () => {
     if (!template) return;
-    cloneVM.mutate(
-      { id: template.id, name: nameValue.trim(), linked },
-      {
-        onSuccess: (vm) => {
-          if (autostart) lifecycle.mutate({ id: vm.id, action: 'start' });
-          onCreated(vm.id);
-        },
-      },
-    );
+    cloneVM.mutate({ id: template.id, name: nameValue.trim(), linked }, { onSuccess: finish });
   };
 
   const submit = async () => {
@@ -100,7 +99,6 @@ export function useCreateVMSubmit(f: CreateVMFields, d: CreateVMData, onCreated:
       imageId: image?.id,
       imageLocalPath: image?.cache?.localPath,
       isoPaths: disc?.cache?.localPath ? [disc.cache.localPath] : undefined,
-      autostart,
       cloudInit: {
         hostname: hostname.trim() || nameValue.trim(),
         defaultUser: username.trim() || 'mcharbor',
@@ -122,7 +120,7 @@ export function useCreateVMSubmit(f: CreateVMFields, d: CreateVMData, onCreated:
     // present, whatever the source, so only an image create sends it.
     if (source !== 'image') delete body.cloudInit;
 
-    create.mutate(body, { onSuccess: (vm) => onCreated(vm.id) });
+    create.mutate(body, { onSuccess: finish });
   };
 
   return { create, cloneVM, submit };

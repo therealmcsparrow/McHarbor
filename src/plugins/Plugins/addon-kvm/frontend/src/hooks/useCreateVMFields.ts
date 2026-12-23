@@ -38,7 +38,7 @@ export function useCreateVMFields(environments: { id: string; name: string }[]) 
   const [passwordSecret, setPasswordSecret] = useState('');
   const [sshKeySecrets, setSshKeySecrets] = useState<string[]>([]);
   const [installAgent, setInstallAgent] = useState(true);
-  const [autostart, setAutostart] = useState(false);
+  const [startAfterCreate, setStartAfterCreate] = useState(false);
   const [pickedTemplateId, setTemplateId] = useState('');
   const [linked, setLinked] = useState(true);
 
@@ -104,8 +104,8 @@ export function useCreateVMFields(environments: { id: string; name: string }[]) 
     setSshKeySecrets,
     installAgent,
     setInstallAgent,
-    autostart,
-    setAutostart,
+    startAfterCreate,
+    setStartAfterCreate,
     templateId,
     setTemplateId,
     linked,

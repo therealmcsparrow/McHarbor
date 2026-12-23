@@ -16,8 +16,8 @@ export function CreateSummaryStep({ form }: { form: CreateVMForm }) {
     vcpus,
     memoryMb,
     diskGb,
-    autostart,
-    setAutostart,
+    startAfterCreate,
+    setStartAfterCreate,
     linked,
     template,
     dataLocation,
@@ -70,10 +70,10 @@ export function CreateSummaryStep({ form }: { form: CreateVMForm }) {
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <Label htmlFor="vm-autostart" className="text-sm font-normal">
+        <Label htmlFor="vm-start-after-create" className="text-sm font-normal">
           {t('create.summary.createAndStart')}
         </Label>
-        <Switch id="vm-autostart" checked={autostart} onCheckedChange={setAutostart} />
+        <Switch id="vm-start-after-create" checked={startAfterCreate} onCheckedChange={setStartAfterCreate} />
       </div>
     </>
   );
