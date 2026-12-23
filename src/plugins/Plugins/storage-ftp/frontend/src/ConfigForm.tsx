@@ -16,23 +16,22 @@
 // All user-facing strings go through t('storage-ftp.*').
 // See i18n/en/common.json for the source-of-truth keys.
 
-import { useTranslation } from 'react-i18next';
 import { FIELDS } from './fields';
+import type { Translate } from './index';
 
 const REQUIRED_LABEL = 'required';
 
 export interface ConfigFormProps {
-  cfg: Record<string, string>;
+  value: Record<string, string>;
   errors?: Record<string, string>;
-  onChange?: (cfg: Record<string, string>) => void;
-  heading?: string;
-  description?: string;
+  onChange?: (next: Record<string, string>) => void;
+  t: Translate;
 }
 
-export default function ConfigForm({ cfg, errors, onChange, heading, description }: ConfigFormProps) {
-  const { t } = useTranslation('storage-ftp');
-
-  const authMethod = cfg.auth_method ?? 'password';
+export default function ConfigForm({ value: stored, errors, onChange, t }: ConfigFormProps) {
+  // ftpAuthMethod in the backend reads an unset method as password, so the form shows that too.
+  const authMethod = stored.auth_method || 'password';
+  const cfg: Record<string, string> = { ...stored, auth_method: authMethod };
 
   const emit = (next: Record<string, string>) => {
     onChange?.(next);
@@ -46,12 +45,10 @@ export default function ConfigForm({ cfg, errors, onChange, heading, description
 
   return (
     <div className="space-y-4">
-      {heading && (
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{heading}</h3>
-          {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
-        </div>
-      )}
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">{t('config.heading')}</h3>
+        <p className="mt-1 text-xs text-muted-foreground">{t('config.description')}</p>
+      </div>
 
       {visibleFields.map((field) => {
         const value = cfg[field.key] ?? '';
@@ -123,12 +120,6 @@ export default function ConfigForm({ cfg, errors, onChange, heading, description
           </div>
         );
       })}
-
-      {/* Hidden helper: the visible predicate reads cfg.auth_method,
-          so we render a no-op span that depends on authMethod to
-          force the predicate to re-evaluate when auth_method
-          changes. */}
-      <span aria-hidden="true" className="hidden" data-current-auth={authMethod} />
     </div>
   );
 }

@@ -172,7 +172,11 @@ export function pluginFormPatch(next: Record<string, string>): Partial<StorageLo
   const patch: Record<string, unknown> = {};
   const config: Record<string, string> = {};
   for (const [key, value] of Object.entries(next)) {
-    if (HOST_FORM_KEYS.has(key)) {
+    if (key === 'port') {
+      // Plugin forms emit text, and the API refuses a port that is not a number.
+      const digits = String(value ?? '').replace(/\D/g, '');
+      patch.port = digits ? Number(digits) : undefined;
+    } else if (HOST_FORM_KEYS.has(key)) {
       patch[key] = value;
     } else if (key !== 'config') {
       config[key] = value;

@@ -254,6 +254,7 @@ func (b *HostBridge) buildConfig(ctx context.Context, loc *StorageLocation) (map
 	put("site_url", loc.SiteURL)
 	put("drive_id", loc.DriveID)
 	put("share_name", loc.ShareName)
+	put("domain", loc.Domain)
 	if loc.Port > 0 {
 		cfg["port"] = strconv.Itoa(loc.Port)
 	}

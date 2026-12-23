@@ -9,17 +9,16 @@
 // branches on cfg.auth_method so the operator sees only the
 // steps that apply to their setup.
 
-import { useTranslation } from 'react-i18next';
 import { IconServer, IconLock, IconKey, IconCertificate, IconFolder, IconShieldCheck } from '@tabler/icons-react';
+import type { Translate } from './index';
 
 export interface SetupGuideProps {
-  cfg?: Record<string, string>;
+  value: Record<string, string>;
+  t: Translate;
 }
 
-export default function SetupGuide({ cfg }: SetupGuideProps) {
-  const { t } = useTranslation('storage-ftp');
-
-  const authMethod = cfg?.auth_method ?? 'password';
+export default function SetupGuide({ value, t }: SetupGuideProps) {
+  const authMethod = value.auth_method || 'password';
 
   return (
     <div className="space-y-6">
