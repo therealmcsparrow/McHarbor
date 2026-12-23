@@ -25,9 +25,15 @@ export function PreviousMasterCard({ enc }: { enc: EncryptionStatus }) {
         {t('previous.title')}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {previous.configured ? t('previous.configured') : t('previous.notConfigured')}
-        {' · '}
-        {previous.needed ? t('previous.needed') : t('previous.notNeeded')}
+        {previous.managed ? (
+          t(previous.needed ? 'previous.managedNeeded' : 'previous.managedNotNeeded')
+        ) : (
+          <>
+            {previous.configured ? t('previous.configured') : t('previous.notConfigured')}
+            {' · '}
+            {previous.needed ? t('previous.needed') : t('previous.notNeeded')}
+          </>
+        )}
       </p>
       {previous.reasons.includes(OLD_FORMAT_REASON) && blockKey && (
         <p id={BLOCKED_ID} className="text-sm text-muted-foreground">

@@ -9871,6 +9871,80 @@
         ],
         "type": "object"
       },
+      "Encryptionkeys.MasterChangeInput": {
+        "properties": {
+          "acceptOffline": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Encryptionkeys.MasterChangeResult": {
+        "properties": {
+          "live": {
+            "type": "boolean"
+          },
+          "masterKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "live"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.MasterChangeStatus": {
+        "properties": {
+          "live": {
+            "type": "boolean"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Encryptionkeys.MasterNode"
+            },
+            "type": "array"
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supported",
+          "live",
+          "pending",
+          "nodes"
+        ],
+        "type": "object"
+      },
+      "Encryptionkeys.MasterNode": {
+        "properties": {
+          "alive": {
+            "type": "boolean"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "alive",
+          "done"
+        ],
+        "type": "object"
+      },
       "Encryptionkeys.PreviousMasterStatus": {
         "properties": {
           "blockingColumn": {
@@ -9994,6 +10068,9 @@
               "type": "integer"
             },
             "type": "object"
+          },
+          "masterChange": {
+            "$ref": "#/components/schemas/Encryptionkeys.MasterChangeStatus"
           },
           "masterSource": {
             "type": "string"
@@ -56022,6 +56099,139 @@
             ],
             "match": "all",
             "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/encryption/master-key": {
+      "delete": {
+        "operationId": "encryptionkeysMasterCancel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Master cancel",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "encryption.rotate"
+            ],
+            "match": "all",
+            "scope": "global"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "encryptionkeysMasterChange",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Encryptionkeys.MasterChangeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Encryptionkeys.MasterChangeResult"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Master change",
+        "tags": [
+          "encryptionkeys"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "encryption.rotate"
+            ],
+            "match": "all",
+            "scope": "global"
           }
         ]
       }

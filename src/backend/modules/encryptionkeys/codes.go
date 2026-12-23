@@ -27,6 +27,16 @@ const (
 	ErrEncryptionBackupPassphraseRequired i18n.MsgCode = "err.encryption.backup_passphrase_required"
 	ErrEncryptionBackupPassphraseInvalid  i18n.MsgCode = "err.encryption.backup_passphrase_invalid"
 	ErrEncryptionBackupFailed             i18n.MsgCode = "err.encryption.backup_failed"
+	ErrEncryptionMasterChangeFailed       i18n.MsgCode = "err.encryption.master_change_failed"
+	ErrEncryptionMasterSealOn             i18n.MsgCode = "err.encryption.master_seal_on"
+	ErrEncryptionMasterDemo               i18n.MsgCode = "err.encryption.master_demo"
+	ErrEncryptionMasterPending            i18n.MsgCode = "err.encryption.master_pending"
+	ErrEncryptionMasterNoPending          i18n.MsgCode = "err.encryption.master_no_pending"
+	ErrEncryptionMasterInUse              i18n.MsgCode = "err.encryption.master_in_use"
+	ErrEncryptionMasterPreviousInUse      i18n.MsgCode = "err.encryption.master_previous_in_use"
+	ErrEncryptionMasterNodesOffline       i18n.MsgCode = "err.encryption.master_nodes_offline"
+	ErrEncryptionMasterBusy               i18n.MsgCode = "err.encryption.master_busy"
+	ErrEncryptionMasterNeedsSession       i18n.MsgCode = "err.encryption.master_needs_session"
 )
 
 // switchFailureCode names why a switch failed, for the route's refusal and the job's status.
@@ -68,6 +78,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Enter a backup passphrase: no instance-backup schedule has a stored key this node can use",
 		ErrEncryptionBackupPassphraseInvalid:  "The backup passphrase must be at least 12 characters",
 		ErrEncryptionBackupFailed:             "The backup before the switch failed; nothing was changed",
+		ErrEncryptionMasterChangeFailed:       "Could not change the master key",
+		ErrEncryptionMasterSealOn:             "The vault seal is on: replace the master key with the seal's own button",
+		ErrEncryptionMasterDemo:               "The master key cannot be changed in demo mode",
+		ErrEncryptionMasterPending:            "A new master key is already waiting for a restart; finish or cancel that change first",
+		ErrEncryptionMasterNoPending:          "There is no master key change to cancel",
+		ErrEncryptionMasterInUse:              "A server already runs on the new master key, so the change can no longer be cancelled",
+		ErrEncryptionMasterPreviousInUse:      "Some stored values still need the previous master key; let the re-encryption finish first",
+		ErrEncryptionMasterNodesOffline:       "A server of this install is offline; start it, or confirm that you will give it the new key later",
+		ErrEncryptionMasterBusy:               "Another change of the encryption keys is running; try again in a moment",
+		ErrEncryptionMasterNeedsSession:       "Sign in as a person to change the master key; an API key cannot do it",
 	},
 	i18n.NL: { //nolint:gosec // G101: message text keyed by encryption codes, not a credential
 		ErrEncryptionStatusFailed:             "De status van de versleutelingssleutels kon niet worden gelezen",
@@ -85,6 +105,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Voer een back-upwachtwoordzin in: geen enkel instance-back-upschema heeft een opgeslagen sleutel die deze node kan gebruiken",
 		ErrEncryptionBackupPassphraseInvalid:  "De back-upwachtwoordzin moet minstens 12 tekens lang zijn",
 		ErrEncryptionBackupFailed:             "De back-up vóór de overstap is mislukt; er is niets gewijzigd",
+		ErrEncryptionMasterChangeFailed:       "Kan de hoofdsleutel niet wijzigen",
+		ErrEncryptionMasterSealOn:             "De kluisverzegeling staat aan: vervang de hoofdsleutel met de knop van de verzegeling",
+		ErrEncryptionMasterDemo:               "De hoofdsleutel kan niet worden gewijzigd in de demomodus",
+		ErrEncryptionMasterPending:            "Er wacht al een nieuwe hoofdsleutel op een herstart; rond die wijziging eerst af of annuleer haar",
+		ErrEncryptionMasterNoPending:          "Er is geen wijziging van de hoofdsleutel om te annuleren",
+		ErrEncryptionMasterInUse:              "Een server draait al op de nieuwe hoofdsleutel, dus de wijziging kan niet meer worden geannuleerd",
+		ErrEncryptionMasterPreviousInUse:      "Sommige opgeslagen waarden hebben de vorige hoofdsleutel nog nodig; laat de herversleuteling eerst afronden",
+		ErrEncryptionMasterNodesOffline:       "Een server van deze installatie is offline; start hem, of bevestig dat je hem later de nieuwe sleutel geeft",
+		ErrEncryptionMasterBusy:               "Er loopt al een andere wijziging van de versleutelingssleutels; probeer het zo opnieuw",
+		ErrEncryptionMasterNeedsSession:       "Meld je aan als persoon om de hoofdsleutel te wijzigen; met een API-sleutel kan het niet",
 	},
 	i18n.DE: { //nolint:gosec // G101: message text keyed by encryption codes, not a credential
 		ErrEncryptionStatusFailed:             "Der Status der Verschlüsselungsschlüssel konnte nicht gelesen werden",
@@ -102,6 +132,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Geben Sie eine Sicherungs-Passphrase ein: Kein Instanzsicherungs-Zeitplan hat einen gespeicherten Schlüssel, den dieser Knoten verwenden kann",
 		ErrEncryptionBackupPassphraseInvalid:  "Die Sicherungs-Passphrase muss mindestens 12 Zeichen lang sein",
 		ErrEncryptionBackupFailed:             "Die Sicherung vor dem Wechsel ist fehlgeschlagen; es wurde nichts geändert",
+		ErrEncryptionMasterChangeFailed:       "Der Hauptschlüssel konnte nicht geändert werden",
+		ErrEncryptionMasterSealOn:             "Die Tresorversiegelung ist aktiv: Ersetzen Sie den Hauptschlüssel mit der Schaltfläche der Versiegelung",
+		ErrEncryptionMasterDemo:               "Im Demomodus kann der Hauptschlüssel nicht geändert werden",
+		ErrEncryptionMasterPending:            "Ein neuer Hauptschlüssel wartet bereits auf einen Neustart; schließen Sie diese Änderung zuerst ab oder brechen Sie sie ab",
+		ErrEncryptionMasterNoPending:          "Es gibt keine Änderung des Hauptschlüssels zum Abbrechen",
+		ErrEncryptionMasterInUse:              "Ein Server läuft bereits mit dem neuen Hauptschlüssel, daher kann die Änderung nicht mehr abgebrochen werden",
+		ErrEncryptionMasterPreviousInUse:      "Einige gespeicherte Werte benötigen noch den vorherigen Hauptschlüssel; lassen Sie die Neuverschlüsselung zuerst abschließen",
+		ErrEncryptionMasterNodesOffline:       "Ein Server dieser Installation ist offline; starten Sie ihn oder bestätigen Sie, dass Sie ihm den neuen Schlüssel später geben",
+		ErrEncryptionMasterBusy:               "Eine andere Änderung der Verschlüsselungsschlüssel läuft; versuchen Sie es gleich noch einmal",
+		ErrEncryptionMasterNeedsSession:       "Melden Sie sich als Person an, um den Hauptschlüssel zu ändern; mit einem API-Schlüssel ist das nicht möglich",
 	},
 	i18n.ES: { //nolint:gosec // G101: message text keyed by encryption codes, not a credential
 		ErrEncryptionStatusFailed:             "No se pudo leer el estado de las claves de cifrado",
@@ -119,6 +159,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Introduzca una frase de contraseña para la copia: ninguna programación de copia de la instancia tiene una clave guardada que este nodo pueda usar",
 		ErrEncryptionBackupPassphraseInvalid:  "La frase de contraseña de la copia debe tener al menos 12 caracteres",
 		ErrEncryptionBackupFailed:             "La copia de seguridad previa al cambio falló; no se cambió nada",
+		ErrEncryptionMasterChangeFailed:       "No se pudo cambiar la clave maestra",
+		ErrEncryptionMasterSealOn:             "El sello del almacén está activado: sustituya la clave maestra con el botón del propio sello",
+		ErrEncryptionMasterDemo:               "La clave maestra no se puede cambiar en el modo de demostración",
+		ErrEncryptionMasterPending:            "Ya hay una nueva clave maestra a la espera de un reinicio; termine o cancele antes ese cambio",
+		ErrEncryptionMasterNoPending:          "No hay ningún cambio de clave maestra que cancelar",
+		ErrEncryptionMasterInUse:              "Un servidor ya funciona con la nueva clave maestra, así que el cambio ya no se puede cancelar",
+		ErrEncryptionMasterPreviousInUse:      "Algunos valores guardados aún necesitan la clave maestra anterior; deje que termine antes el recifrado",
+		ErrEncryptionMasterNodesOffline:       "Un servidor de esta instalación está desconectado; inícielo o confirme que le dará la nueva clave más tarde",
+		ErrEncryptionMasterBusy:               "Hay otro cambio de las claves de cifrado en curso; inténtelo de nuevo en un momento",
+		ErrEncryptionMasterNeedsSession:       "Inicie sesión como persona para cambiar la clave maestra; una clave de API no puede hacerlo",
 	},
 	i18n.FR: { //nolint:gosec // G101: message text keyed by encryption codes, not a credential
 		ErrEncryptionStatusFailed:             "Impossible de lire l'état des clés de chiffrement",
@@ -136,6 +186,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Saisissez une phrase de passe de sauvegarde : aucune planification de sauvegarde d'instance n'a de clé enregistrée utilisable par ce nœud",
 		ErrEncryptionBackupPassphraseInvalid:  "La phrase de passe de sauvegarde doit comporter au moins 12 caractères",
 		ErrEncryptionBackupFailed:             "La sauvegarde précédant le passage a échoué ; rien n'a été modifié",
+		ErrEncryptionMasterChangeFailed:       "Impossible de changer la clé maîtresse",
+		ErrEncryptionMasterSealOn:             "Le scellement du coffre est actif : remplacez la clé maîtresse avec le bouton du scellement",
+		ErrEncryptionMasterDemo:               "La clé maîtresse ne peut pas être changée en mode démo",
+		ErrEncryptionMasterPending:            "Une nouvelle clé maîtresse attend déjà un redémarrage ; terminez ou annulez d'abord ce changement",
+		ErrEncryptionMasterNoPending:          "Aucun changement de clé maîtresse à annuler",
+		ErrEncryptionMasterInUse:              "Un serveur utilise déjà la nouvelle clé maîtresse ; le changement ne peut plus être annulé",
+		ErrEncryptionMasterPreviousInUse:      "Certaines valeurs stockées ont encore besoin de la clé maîtresse précédente ; laissez d'abord le rechiffrement se terminer",
+		ErrEncryptionMasterNodesOffline:       "Un serveur de cette installation est hors ligne ; démarrez-le ou confirmez que vous lui donnerez la nouvelle clé plus tard",
+		ErrEncryptionMasterBusy:               "Un autre changement des clés de chiffrement est en cours ; réessayez dans un instant",
+		ErrEncryptionMasterNeedsSession:       "Connectez-vous en tant que personne pour changer la clé maîtresse ; une clé API ne le permet pas",
 	},
 	i18n.PT: { //nolint:gosec // G101: message text keyed by encryption codes, not a credential
 		ErrEncryptionStatusFailed:             "Não foi possível ler o estado das chaves de cifragem",
@@ -153,6 +213,16 @@ var encryptionMessages = i18n.Messages{
 		ErrEncryptionBackupPassphraseRequired: "Introduza uma frase-passe para a cópia: nenhum agendamento de cópia da instância tem uma chave guardada que este nó possa usar",
 		ErrEncryptionBackupPassphraseInvalid:  "A frase-passe da cópia tem de ter pelo menos 12 caracteres",
 		ErrEncryptionBackupFailed:             "A cópia de segurança antes da mudança falhou; nada foi alterado",
+		ErrEncryptionMasterChangeFailed:       "Não foi possível alterar a chave mestra",
+		ErrEncryptionMasterSealOn:             "O selo do cofre está ativo: substitua a chave mestra com o botão do próprio selo",
+		ErrEncryptionMasterDemo:               "A chave mestra não pode ser alterada no modo de demonstração",
+		ErrEncryptionMasterPending:            "Já existe uma nova chave mestra à espera de um reinício; conclua ou cancele primeiro essa alteração",
+		ErrEncryptionMasterNoPending:          "Não há nenhuma alteração da chave mestra para cancelar",
+		ErrEncryptionMasterInUse:              "Um servidor já usa a nova chave mestra, por isso a alteração já não pode ser cancelada",
+		ErrEncryptionMasterPreviousInUse:      "Alguns valores guardados ainda precisam da chave mestra anterior; deixe primeiro a nova cifragem terminar",
+		ErrEncryptionMasterNodesOffline:       "Um servidor desta instalação está offline; inicie-o ou confirme que lhe dará a nova chave mais tarde",
+		ErrEncryptionMasterBusy:               "Está em curso outra alteração das chaves de cifragem; tente novamente dentro de momentos",
+		ErrEncryptionMasterNeedsSession:       "Inicie sessão como pessoa para alterar a chave mestra; uma chave de API não o pode fazer",
 	},
 }
 

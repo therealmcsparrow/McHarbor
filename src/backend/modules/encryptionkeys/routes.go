@@ -27,6 +27,8 @@ func registerRoutes(r *apispec.Router, h *Handler, view, rotate func(http.Handle
 		r.With(view).Get("/status", h.HandleStatus, apispec.Response(Status{}))
 		r.With(rotate).Post("/rotate", h.HandleRotate, apispec.Response(RotateResult{}))
 		r.With(rotate).Post("/reencrypt", h.HandleReencrypt, apispec.Response(RunStatus{}))
+		r.With(rotate).Post("/master-key", h.HandleMasterChange, apispec.Request(MasterChangeInput{}), apispec.Response(MasterChangeResult{}))
+		r.With(rotate).Delete("/master-key", h.HandleMasterCancel)
 		r.With(rotate).Post("/switch", h.HandleSwitch, apispec.Request(SwitchInput{}), apispec.Response(SwitchJob{}))
 	})
 }

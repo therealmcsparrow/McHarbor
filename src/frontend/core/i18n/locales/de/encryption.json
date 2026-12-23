@@ -79,7 +79,8 @@
   "blocked": {
     "pendingSwitch": "Wechseln Sie zuerst zum Schlüsselring.",
     "runActive": "Ein Lauf zum Neuverschlüsseln ist aktiv. Warten Sie, bis er fertig ist.",
-    "noRing": "Auf diesem Knoten ist kein Schlüsselring geladen."
+    "noRing": "Auf diesem Knoten ist kein Schlüsselring geladen.",
+    "previousNeeded": "Gespeicherte Werte benötigen noch den vorherigen Hauptschlüssel. Warten Sie, bis das erledigt ist."
   },
   "toast": {
     "rotated": "Datenschlüssel rotiert; Neuverschlüsselung gestartet",
@@ -87,7 +88,11 @@
     "reencryptStarted": "Neuverschlüsselung gestartet",
     "reencryptFailed": "Die Neuverschlüsselung konnte nicht gestartet werden",
     "switchStarted": "Wechsel zum Schlüsselring gestartet",
-    "switchFailed": "Der Wechsel konnte nicht gestartet werden"
+    "switchFailed": "Der Wechsel konnte nicht gestartet werden",
+    "masterChanged": "Hauptschlüssel geändert",
+    "masterChangeFailed": "Der Hauptschlüssel konnte nicht geändert werden",
+    "masterCancelled": "Der alte Hauptschlüssel bleibt",
+    "masterCancelFailed": "Die Änderung konnte nicht abgebrochen werden"
   },
   "rotate": {
     "title": "Datenschlüssel rotieren?",
@@ -100,6 +105,8 @@
     "notConfigured": "ENCRYPTION_KEY_PREVIOUS ist nicht gesetzt",
     "needed": "Noch nötig. Behalten Sie ENCRYPTION_KEY_PREVIOUS, bis die folgenden Gründe entfallen sind.",
     "notNeeded": "Nicht mehr nötig. Sie können ENCRYPTION_KEY_PREVIOUS entfernen.",
+    "managedNeeded": "McHarbor bewahrt den vorherigen Schlüssel selbst auf, mit dem neuen versiegelt. Einige gespeicherte Werte benötigen ihn noch.",
+    "managedNotNeeded": "Nichts benötigt den vorherigen Schlüssel mehr. McHarbor entfernt ihn selbst.",
     "reason": {
       "v1_values": "Einige gespeicherte Werte sind noch im alten Format mit dem vorherigen Schlüssel versiegelt",
       "legacy_fingerprints": "Einige Agent- oder SCIM-Token nutzen noch den alten Fingerabdruck",
@@ -109,6 +116,36 @@
     "blockingTitle": "Wert, den der vorherige Schlüssel noch öffnet",
     "blockingDescription": "Die erste Spalte mit einem Wert, den nur der vorherige Hauptschlüssel öffnen kann.",
     "blocking": "Erste Spalte: {{column}}"
+  },
+  "masterKey": {
+    "title": "Hauptschlüssel",
+    "introLive": "Der Hauptschlüssel schützt die Datenschlüssel. McHarbor bewahrt ihn im Datenverzeichnis auf und kann ihn sofort ersetzen, ohne Neustart.",
+    "introPrepared": "Der Hauptschlüssel schützt die Datenschlüssel. Sie bewahren ihn außerhalb von McHarbor auf: McHarbor erstellt den neuen Schlüssel, Sie hinterlegen ihn und starten neu.",
+    "change": "Hauptschlüssel ändern",
+    "changeTitle": "Den Hauptschlüssel ändern?",
+    "changeLive": "McHarbor ersetzt die Schlüsseldatei, stellt die gespeicherten Daten auf den neuen Schlüssel um und erstellt danach einen neuen Datenschlüssel. Ein Neustart ist nicht nötig.",
+    "changePrepared": "McHarbor erstellt einen neuen Schlüssel, zeigt ihn einmal an und bereitet die gespeicherten Daten darauf vor. Der alte Schlüssel funktioniert bis zum Neustart mit dem neuen, Sie können also noch abbrechen.",
+    "changeConfirm": "Hauptschlüssel ändern",
+    "oldBackups": "Erstellen Sie zuerst eine Instanzsicherung. Sicherungen von vor dieser Änderung benötigen weiterhin den alten Schlüssel.",
+    "acceptOffline": "{{names}} ist offline. Ich gebe ihm den neuen Schlüssel, bevor er wieder startet.",
+    "waitingTitle": "Ein neuer Hauptschlüssel wartet",
+    "followTitle": "Die Server wechseln zum neuen Hauptschlüssel",
+    "place": {
+      "env": "Tragen Sie den neuen Schlüssel anstelle des alten in ENCRYPTION_KEY ein. ENCRYPTION_KEY_PREVIOUS ist nicht nötig.",
+      "file": "Schreiben Sie den neuen Schlüssel anstelle des alten in Ihre Schlüsseldatei: das Docker-Secret mcharbor_master_key, /etc/mcharbor/master.key oder die in Ihren Einstellungen genannte Datei. ENCRYPTION_KEY_PREVIOUS ist nicht nötig.",
+      "datadir": "Speichern Sie den neuen Schlüssel auf jedem Server in einer Datei außerhalb des Datenverzeichnisses, die nur McHarbor lesen kann, und setzen Sie MCHARBOR_MASTER_KEY_FILE auf diese Datei."
+    },
+    "restart": "Starten Sie McHarbor neu. Dieser Hinweis verschwindet, sobald der neue Schlüssel verwendet wird.",
+    "restartAll": "Starten Sie jeden Server neu. Dieser Hinweis verschwindet, sobald alle den neuen Schlüssel verwenden.",
+    "keepOld": "Bewahren Sie den alten Schlüssel auf, solange Sie damit erstellte Sicherungen behalten.",
+    "nodeNew": "Neuer Schlüssel",
+    "nodeOld": "Alter Schlüssel",
+    "cancel": "Änderung abbrechen",
+    "cancelTitle": "Den alten Hauptschlüssel behalten?",
+    "cancelDescription": "Der neue Schlüssel wird verworfen und nichts ändert sich. Starten Sie McHarbor danach nicht mit ihm neu.",
+    "cancelConfirm": "Alten Schlüssel behalten",
+    "showTitle": "Ihr neuer Hauptschlüssel",
+    "showDescription": "Setzen Sie diesen Schlüssel an die Stelle des alten und starten Sie McHarbor neu. Ohne ihn kann ein Neustart nach der Änderung Ihre Geheimnisse nicht öffnen."
   },
   "legacy": {
     "title": "Fingerabdrücke im alten Stil",

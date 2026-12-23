@@ -10,6 +10,13 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 22:00 — after McHarbor 2026.12.03 — Changing the master key
+
+### Changed
+
+- `settings/system/encryption/README.md` — the master key can be changed on the Encryption page while
+  the vault seal is off; what happens per key source, with several servers, and after an interruption.
+
 ## 2026-12-23 21:00 — after McHarbor 2026.12.03 — Release process
 
 ### Changed

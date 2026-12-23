@@ -10,12 +10,15 @@ import (
 	"log/slog"
 
 	"github.com/therealmcsparrow/mcharbor/core/audit"
+	clusterc "github.com/therealmcsparrow/mcharbor/core/contracts/cluster"
 	coordc "github.com/therealmcsparrow/mcharbor/core/contracts/coordinator"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/fingerprints"
 	ibc "github.com/therealmcsparrow/mcharbor/core/contracts/instancebackup"
 	"github.com/therealmcsparrow/mcharbor/core/contracts/keyring"
+	coredemo "github.com/therealmcsparrow/mcharbor/core/demo"
 	"github.com/therealmcsparrow/mcharbor/core/module"
 	"github.com/therealmcsparrow/mcharbor/core/router"
+	"github.com/therealmcsparrow/mcharbor/core/unseal"
 )
 
 // ReloadJobKey carries the ring Reloader; the platform builds it while opening the database,
@@ -39,6 +42,8 @@ func init() {
 		module.Require(r, coordc.Key)
 		module.Optional(r, ibc.Key)
 		module.Optional(r, fingerprints.Key)
+		module.Optional(r, unseal.ControllerKey)
+		module.Optional(r, clusterc.Key)
 		module.Provide(r, SwitcherKey)
 		module.Provide(r, keyring.Key)
 		var reload module.Job
@@ -46,6 +51,9 @@ func init() {
 		var ring *Reloader
 		var switcher *Switcher
 		var app *router.AppDeps
+		var master *MasterChanger
+		var following chan struct{}
+		stopFollowing := func() {}
 		r.OnMount(func(_ context.Context, s *module.Scope) error {
 			var err error
 			reload = module.Need(s, ReloadJobKey, &err)
@@ -76,7 +84,11 @@ func init() {
 			if app.Config != nil {
 				dataDir = app.Config.DataDir
 			}
-			svc := NewService(ServiceDeps{DB: app.DB, Enc: app.Encryption, Ring: ring, Rekeyer: rekeyer, Switcher: switcher,
+			cluster, _ := module.Lookup(s, clusterc.Key)
+			control, _ := module.Lookup(s, unseal.ControllerKey)
+			var svc *Service
+			master = newMasterChanger(app, control, cluster, ring, rekeyer, func(ctx context.Context) (PreviousReport, error) { return svc.PreviousMasterReport(ctx) })
+			svc = NewService(ServiceDeps{DB: app.DB, Enc: app.Encryption, Ring: ring, Rekeyer: rekeyer, Switcher: switcher, Master: master,
 				DataDir: dataDir, MasterSource: MasterSourceOf(app.Config), Counters: counters.Counters, Movers: counters.Movers})
 			refingerprint := func(ctx context.Context) {
 				if err := svc.Refingerprint(ctx); err != nil {
@@ -105,9 +117,24 @@ func init() {
 				return err
 			}
 			afterMasterChange(ctx, app, ring, rekeyer)
+			if master == nil || coredemo.Active() {
+				return nil
+			}
+			var follow context.Context
+			follow, stopFollowing = context.WithCancel(context.WithoutCancel(ctx))
+			following = make(chan struct{})
+			// goroutine lifecycle: follows a waiting master key change until OnStop cancels it and waits.
+			go func() {
+				defer close(following)
+				master.Run(follow)
+			}()
 			return nil
 		})
 		r.OnStop(func(ctx context.Context) error {
+			stopFollowing()
+			if following != nil {
+				<-following
+			}
 			var errs []error
 			if switcher != nil {
 				errs = append(errs, switcher.Stop(ctx))
@@ -120,6 +147,38 @@ func init() {
 		})
 		return nil
 	}))
+}
+
+// newMasterChanger wires the master key change to this node, or returns nil without the vault seal's
+// controller, whose lock and previous-master envelope it depends on.
+func newMasterChanger(app *router.AppDeps, control *unseal.Controller, cluster clusterc.Provider, ring *Reloader, rekeyer *Rekeyer,
+	previous func(context.Context) (PreviousReport, error)) *MasterChanger {
+	if control == nil || ring == nil {
+		return nil
+	}
+	d := MasterChangerDeps{DB: app.DB, Enc: app.Encryption, Ring: ring, Rekeyer: rekeyer, Control: control, Source: MasterSourceOf(app.Config),
+		Previous: previous, Demo: coredemo.Active, Logger: app.Logger}
+	if app.Config != nil {
+		d.NodeID = app.Config.NodeID
+	}
+	if cluster != nil {
+		d.Members = func(ctx context.Context) ([]clusterc.Instance, error) {
+			if cluster.Info() == nil || cluster.Info().Membership() == nil {
+				return nil, nil
+			}
+			return cluster.Info().Membership().List(ctx)
+		}
+	}
+	d.Audit = func(ctx context.Context, e audit.Entry) {
+		if app.AuditLog == nil {
+			return
+		}
+		if err := app.AuditLog.RecordContext(ctx, "", "", e); err != nil {
+			app.Logger.Warn("auditing the master key change failed", "action", e.Action, "error", err)
+		}
+	}
+	d.Rewrapped = func(ctx context.Context) { afterMasterChange(ctx, app, ring, rekeyer) }
+	return NewMasterChanger(d)
 }
 
 // Audit actions for a master change; both are recorded at warning severity.

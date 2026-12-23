@@ -10,6 +10,7 @@ import { useEncryptionStatus } from '../hooks/useEncryption';
 import { EncryptionKeysTable } from './EncryptionKeysTable';
 import { EncryptionRunCard } from './EncryptionRunCard';
 import { EncryptionStatusCard } from './EncryptionStatusCard';
+import { MasterKeyCard } from './MasterKeyCard';
 import { PendingSwitchPanel } from './PendingSwitchPanel';
 import { PreviousMasterCard } from './PreviousMasterCard';
 
@@ -38,6 +39,7 @@ export function EncryptionPanel() {
         <>
           <EncryptionStatusCard enc={enc} />
           {(enc.pendingSwitch || enc.switch) && <PendingSwitchPanel enc={enc} />}
+          <MasterKeyCard enc={enc} />
           <EncryptionKeysTable keys={enc.keys} />
           <EncryptionRunCard enc={enc} />
           <PreviousMasterCard enc={enc} />

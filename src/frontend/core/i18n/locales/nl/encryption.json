@@ -79,7 +79,8 @@
   "blocked": {
     "pendingSwitch": "Schakel eerst over op de sleutelring.",
     "runActive": "Er loopt een ronde van opnieuw versleutelen. Wacht tot die klaar is.",
-    "noRing": "Er is geen sleutelring geladen op deze node."
+    "noRing": "Er is geen sleutelring geladen op deze node.",
+    "previousNeeded": "Opgeslagen waarden hebben de vorige hoofdsleutel nog nodig. Wacht tot dat klaar is."
   },
   "toast": {
     "rotated": "Datasleutel geroteerd; opnieuw versleutelen gestart",
@@ -87,7 +88,11 @@
     "reencryptStarted": "Opnieuw versleutelen gestart",
     "reencryptFailed": "Opnieuw versleutelen kon niet worden gestart",
     "switchStarted": "Overschakelen op de sleutelring gestart",
-    "switchFailed": "Het overschakelen kon niet worden gestart"
+    "switchFailed": "Het overschakelen kon niet worden gestart",
+    "masterChanged": "Hoofdsleutel gewijzigd",
+    "masterChangeFailed": "Kan de hoofdsleutel niet wijzigen",
+    "masterCancelled": "De oude hoofdsleutel blijft",
+    "masterCancelFailed": "Kan de wijziging niet annuleren"
   },
   "rotate": {
     "title": "De datasleutel roteren?",
@@ -100,6 +105,8 @@
     "notConfigured": "ENCRYPTION_KEY_PREVIOUS is niet ingesteld",
     "needed": "Nog nodig. Bewaar ENCRYPTION_KEY_PREVIOUS tot de onderstaande redenen weg zijn.",
     "notNeeded": "Niet meer nodig. Je kunt ENCRYPTION_KEY_PREVIOUS verwijderen.",
+    "managedNeeded": "McHarbor bewaart de vorige sleutel zelf, versleuteld met de nieuwe. Sommige opgeslagen waarden hebben hem nog nodig.",
+    "managedNotNeeded": "Niets heeft de vorige sleutel nog nodig. McHarbor verwijdert hem vanzelf.",
     "reason": {
       "v1_values": "Sommige opgeslagen waarden zijn nog in het oude formaat met de vorige sleutel verzegeld",
       "legacy_fingerprints": "Sommige agent- of SCIM-tokens gebruiken nog de oude vingerafdruk",
@@ -109,6 +116,36 @@
     "blockingTitle": "Waarde die de vorige sleutel nog opent",
     "blockingDescription": "De eerste kolom met een waarde die alleen de vorige hoofdsleutel kan openen.",
     "blocking": "Eerste kolom: {{column}}"
+  },
+  "masterKey": {
+    "title": "Hoofdsleutel",
+    "introLive": "De hoofdsleutel beschermt de gegevenssleutels. McHarbor bewaart hem in de datamap en kan hem direct vervangen, zonder herstart.",
+    "introPrepared": "De hoofdsleutel beschermt de gegevenssleutels. Je bewaart hem buiten McHarbor, dus McHarbor maakt de nieuwe sleutel en jij zet hem op zijn plaats, gevolgd door een herstart.",
+    "change": "Hoofdsleutel wijzigen",
+    "changeTitle": "De hoofdsleutel wijzigen?",
+    "changeLive": "McHarbor vervangt het sleutelbestand, zet de opgeslagen gegevens over op de nieuwe sleutel en maakt daarna een nieuwe gegevenssleutel. Er hoeft niets opnieuw te worden gestart.",
+    "changePrepared": "McHarbor maakt een nieuwe sleutel, toont hem één keer en bereidt de opgeslagen gegevens erop voor. De oude sleutel blijft werken tot je met de nieuwe herstart, dus je kunt nog annuleren.",
+    "changeConfirm": "Hoofdsleutel wijzigen",
+    "oldBackups": "Maak eerst een back-up van de installatie. Back-ups van vóór deze wijziging hebben de oude sleutel nog nodig.",
+    "acceptOffline": "{{names}} is offline. Ik geef hem de nieuwe sleutel voordat hij weer start.",
+    "waitingTitle": "Er wacht een nieuwe hoofdsleutel",
+    "followTitle": "De servers gaan over op de nieuwe hoofdsleutel",
+    "place": {
+      "env": "Zet de nieuwe sleutel in ENCRYPTION_KEY, in plaats van de oude. ENCRYPTION_KEY_PREVIOUS is niet nodig.",
+      "file": "Zet de nieuwe sleutel in je sleutelbestand, in plaats van de oude: het Docker-secret mcharbor_master_key, /etc/mcharbor/master.key, of het bestand dat je instellingen noemen. ENCRYPTION_KEY_PREVIOUS is niet nodig.",
+      "datadir": "Sla de nieuwe sleutel op elke server op in een bestand buiten de datamap dat alleen McHarbor kan lezen, en laat MCHARBOR_MASTER_KEY_FILE naar dat bestand wijzen."
+    },
+    "restart": "Herstart McHarbor. Deze melding verdwijnt zodra de nieuwe sleutel in gebruik is.",
+    "restartAll": "Herstart elke server. Deze melding verdwijnt zodra ze allemaal de nieuwe sleutel gebruiken.",
+    "keepOld": "Bewaar de oude sleutel zolang je back-ups bewaart die ermee zijn gemaakt.",
+    "nodeNew": "Nieuwe sleutel",
+    "nodeOld": "Oude sleutel",
+    "cancel": "Wijziging annuleren",
+    "cancelTitle": "De oude hoofdsleutel houden?",
+    "cancelDescription": "De nieuwe sleutel wordt weggegooid en er verandert niets. Herstart McHarbor daarna niet met die sleutel.",
+    "cancelConfirm": "Oude sleutel houden",
+    "showTitle": "Je nieuwe hoofdsleutel",
+    "showDescription": "Zet deze sleutel op de plaats van de oude en herstart McHarbor. Zonder deze sleutel kan een herstart na de wijziging je geheimen niet openen."
   },
   "legacy": {
     "title": "Vingerafdrukken in oude stijl",

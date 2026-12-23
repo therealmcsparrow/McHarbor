@@ -135,10 +135,12 @@ func TestEncryptionRoutesNeedTheirKeys(t *testing.T) {
 	registerRoutes(apispec.NewRouter(chi.NewRouter(), reg, "/api", apispec.GroupProtected), n.h,
 		rbac.RequireGlobalPermission(nil, rbac.PermSettingsView), rbac.RequireGlobalPermission(nil, PermEncryptionRotate))
 	want := map[string]string{
-		"GET /api/encryption/status":     string(rbac.PermSettingsView),
-		"POST /api/encryption/rotate":    string(PermEncryptionRotate),
-		"POST /api/encryption/reencrypt": string(PermEncryptionRotate),
-		"POST /api/encryption/switch":    string(PermEncryptionRotate),
+		"GET /api/encryption/status":        string(rbac.PermSettingsView),
+		"POST /api/encryption/rotate":       string(PermEncryptionRotate),
+		"POST /api/encryption/reencrypt":    string(PermEncryptionRotate),
+		"POST /api/encryption/switch":       string(PermEncryptionRotate),
+		"POST /api/encryption/master-key":   string(PermEncryptionRotate),
+		"DELETE /api/encryption/master-key": string(PermEncryptionRotate),
 	}
 	got := map[string]string{}
 	for _, op := range reg.Operations() {
@@ -157,7 +159,8 @@ func TestEncryptionRoutesNeedTheirKeys(t *testing.T) {
 	view, rotate := rbac.RequireGlobalPermission(authz, rbac.PermSettingsView), rbac.RequireGlobalPermission(authz, PermEncryptionRotate)
 	kid := n.enc.ActiveKid()
 	for _, r := range [][2]string{{http.MethodGet, "/api/encryption/status"}, {http.MethodPost, "/api/encryption/rotate"},
-		{http.MethodPost, "/api/encryption/reencrypt"}, {http.MethodPost, "/api/encryption/switch"}} {
+		{http.MethodPost, "/api/encryption/reencrypt"}, {http.MethodPost, "/api/encryption/switch"},
+		{http.MethodPost, "/api/encryption/master-key"}, {http.MethodDelete, "/api/encryption/master-key"}} {
 		rec, _ := n.call(view, rotate, "nobody", r[0], r[1], `{"withBackup":false}`)
 		if rec.Code != http.StatusForbidden {
 			t.Errorf("%s %s without the key = %d, want 403", r[0], r[1], rec.Code)

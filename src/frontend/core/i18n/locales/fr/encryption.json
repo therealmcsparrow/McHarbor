@@ -79,7 +79,8 @@
   "blocked": {
     "pendingSwitch": "Passez d'abord à l'anneau de clés.",
     "runActive": "Un rechiffrement est en cours. Attendez qu'il se termine.",
-    "noRing": "Aucun anneau de clés n'est chargé sur ce nœud."
+    "noRing": "Aucun anneau de clés n'est chargé sur ce nœud.",
+    "previousNeeded": "Des valeurs stockées ont encore besoin de la clé maître précédente. Attendez la fin."
   },
   "toast": {
     "rotated": "Clé de données renouvelée ; rechiffrement lancé",
@@ -87,7 +88,11 @@
     "reencryptStarted": "Rechiffrement lancé",
     "reencryptFailed": "Impossible de lancer le rechiffrement",
     "switchStarted": "Passage à l'anneau de clés lancé",
-    "switchFailed": "Impossible de lancer le passage"
+    "switchFailed": "Impossible de lancer le passage",
+    "masterChanged": "Clé maître changée",
+    "masterChangeFailed": "Impossible de changer la clé maître",
+    "masterCancelled": "L'ancienne clé maître reste",
+    "masterCancelFailed": "Impossible d'annuler le changement"
   },
   "rotate": {
     "title": "Faire tourner la clé de données ?",
@@ -100,6 +105,8 @@
     "notConfigured": "ENCRYPTION_KEY_PREVIOUS n'est pas définie",
     "needed": "Encore nécessaire. Gardez ENCRYPTION_KEY_PREVIOUS tant que les raisons ci-dessous subsistent.",
     "notNeeded": "Plus nécessaire. Vous pouvez retirer ENCRYPTION_KEY_PREVIOUS.",
+    "managedNeeded": "McHarbor garde lui-même la clé précédente, scellée avec la nouvelle. Certaines valeurs stockées en ont encore besoin.",
+    "managedNotNeeded": "Plus rien n'a besoin de la clé précédente. McHarbor la supprime lui-même.",
     "reason": {
       "v1_values": "Certaines valeurs stockées sont encore scellées dans l'ancien format avec la clé précédente",
       "legacy_fingerprints": "Certains jetons d'agent ou SCIM utilisent encore l'ancienne empreinte",
@@ -109,6 +116,36 @@
     "blockingTitle": "Valeur que la clé précédente ouvre encore",
     "blockingDescription": "La première colonne contenant une valeur que seule la clé maître précédente peut ouvrir.",
     "blocking": "Première colonne : {{column}}"
+  },
+  "masterKey": {
+    "title": "Clé maître",
+    "introLive": "La clé maître protège les clés de données. McHarbor la garde dans son répertoire de données et peut la remplacer immédiatement, sans redémarrage.",
+    "introPrepared": "La clé maître protège les clés de données. Vous la gardez hors de McHarbor : McHarbor crée la nouvelle clé, vous la mettez en place, puis vous redémarrez.",
+    "change": "Changer la clé maître",
+    "changeTitle": "Changer la clé maître ?",
+    "changeLive": "McHarbor remplace le fichier de clé, fait passer les données stockées à la nouvelle clé, puis crée une nouvelle clé de données. Aucun redémarrage n'est nécessaire.",
+    "changePrepared": "McHarbor crée une nouvelle clé, l'affiche une seule fois et prépare les données stockées. L'ancienne clé fonctionne jusqu'au redémarrage avec la nouvelle ; vous pouvez donc encore annuler.",
+    "changeConfirm": "Changer la clé maître",
+    "oldBackups": "Faites d'abord une sauvegarde de l'instance. Les sauvegardes antérieures à ce changement ont toujours besoin de l'ancienne clé.",
+    "acceptOffline": "{{names}} est hors ligne. Je lui donnerai la nouvelle clé avant son redémarrage.",
+    "waitingTitle": "Une nouvelle clé maître attend",
+    "followTitle": "Les serveurs passent à la nouvelle clé maître",
+    "place": {
+      "env": "Mettez la nouvelle clé dans ENCRYPTION_KEY, à la place de l'ancienne. ENCRYPTION_KEY_PREVIOUS n'est pas nécessaire.",
+      "file": "Mettez la nouvelle clé dans votre fichier de clé, à la place de l'ancienne : le secret Docker mcharbor_master_key, /etc/mcharbor/master.key ou le fichier indiqué dans votre configuration. ENCRYPTION_KEY_PREVIOUS n'est pas nécessaire.",
+      "datadir": "Sur chaque serveur, enregistrez la nouvelle clé dans un fichier hors du répertoire de données, lisible par McHarbor seul, et indiquez ce fichier dans MCHARBOR_MASTER_KEY_FILE."
+    },
+    "restart": "Redémarrez McHarbor. Ce message disparaît dès que la nouvelle clé est utilisée.",
+    "restartAll": "Redémarrez chaque serveur. Ce message disparaît dès que tous utilisent la nouvelle clé.",
+    "keepOld": "Gardez l'ancienne clé tant que vous conservez des sauvegardes faites avec elle.",
+    "nodeNew": "Nouvelle clé",
+    "nodeOld": "Ancienne clé",
+    "cancel": "Annuler le changement",
+    "cancelTitle": "Garder l'ancienne clé maître ?",
+    "cancelDescription": "La nouvelle clé est supprimée et rien ne change. Ne redémarrez pas McHarbor avec elle ensuite.",
+    "cancelConfirm": "Garder l'ancienne clé",
+    "showTitle": "Votre nouvelle clé maître",
+    "showDescription": "Mettez cette clé à la place de l'ancienne et redémarrez McHarbor. Sans elle, un redémarrage après le changement ne peut pas ouvrir vos secrets."
   },
   "legacy": {
     "title": "Empreintes à l'ancien format",

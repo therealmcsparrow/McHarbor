@@ -79,7 +79,8 @@
   "blocked": {
     "pendingSwitch": "Mude primeiro para o anel de chaves.",
     "runActive": "Há uma recriptografia em andamento. Aguarde o término.",
-    "noRing": "Nenhum anel de chaves está carregado neste nó."
+    "noRing": "Nenhum anel de chaves está carregado neste nó.",
+    "previousNeeded": "Os valores guardados ainda precisam da chave mestra anterior. Aguarde até terminar."
   },
   "toast": {
     "rotated": "Chave de dados girada; recriptografia iniciada",
@@ -87,7 +88,11 @@
     "reencryptStarted": "Recriptografia iniciada",
     "reencryptFailed": "Não foi possível iniciar a recriptografia",
     "switchStarted": "Mudança para o anel de chaves iniciada",
-    "switchFailed": "Não foi possível iniciar a mudança"
+    "switchFailed": "Não foi possível iniciar a mudança",
+    "masterChanged": "Chave mestra alterada",
+    "masterChangeFailed": "Não foi possível alterar a chave mestra",
+    "masterCancelled": "A chave mestra antiga mantém-se",
+    "masterCancelFailed": "Não foi possível cancelar a alteração"
   },
   "rotate": {
     "title": "Girar a chave de dados?",
@@ -100,6 +105,8 @@
     "notConfigured": "ENCRYPTION_KEY_PREVIOUS não está definida",
     "needed": "Ainda é necessária. Mantenha ENCRYPTION_KEY_PREVIOUS até os motivos abaixo desaparecerem.",
     "notNeeded": "Não é mais necessária. Você pode remover ENCRYPTION_KEY_PREVIOUS.",
+    "managedNeeded": "O McHarbor guarda ele próprio a chave anterior, selada com a nova. Alguns valores guardados ainda precisam dela.",
+    "managedNotNeeded": "Já nada precisa da chave anterior. O McHarbor remove-a sozinho.",
     "reason": {
       "v1_values": "Alguns valores guardados ainda estão selados no formato antigo com a chave anterior",
       "legacy_fingerprints": "Alguns tokens de agente ou SCIM ainda usam a impressão digital antiga",
@@ -109,6 +116,36 @@
     "blockingTitle": "Valor que a chave anterior ainda abre",
     "blockingDescription": "A primeira coluna com um valor que só a chave mestra anterior consegue abrir.",
     "blocking": "Primeira coluna: {{column}}"
+  },
+  "masterKey": {
+    "title": "Chave mestra",
+    "introLive": "A chave mestra protege as chaves de dados. O McHarbor guarda-a no diretório de dados e pode substituí-la de imediato, sem reiniciar.",
+    "introPrepared": "A chave mestra protege as chaves de dados. Você guarda-a fora do McHarbor, por isso o McHarbor cria a nova chave e você coloca-a no lugar e reinicia.",
+    "change": "Alterar chave mestra",
+    "changeTitle": "Alterar a chave mestra?",
+    "changeLive": "O McHarbor substitui o arquivo de chave, passa os dados guardados para a nova chave e depois cria uma nova chave de dados. Não é preciso reiniciar nada.",
+    "changePrepared": "O McHarbor cria uma nova chave, mostra-a uma única vez e prepara os dados guardados para ela. A chave antiga continua a funcionar até reiniciar com a nova, por isso ainda pode cancelar.",
+    "changeConfirm": "Alterar chave mestra",
+    "oldBackups": "Faça primeiro um backup da instância. Os backups anteriores a esta alteração ainda precisam da chave antiga.",
+    "acceptOffline": "{{names}} está offline. Vou dar-lhe a nova chave antes de voltar a arrancar.",
+    "waitingTitle": "Há uma nova chave mestra à espera",
+    "followTitle": "Os servidores estão a passar para a nova chave mestra",
+    "place": {
+      "env": "Coloque a nova chave em ENCRYPTION_KEY, no lugar da antiga. Não precisa de ENCRYPTION_KEY_PREVIOUS.",
+      "file": "Coloque a nova chave no seu arquivo de chave, no lugar da antiga: o segredo Docker mcharbor_master_key, /etc/mcharbor/master.key ou o arquivo indicado na sua configuração. Não precisa de ENCRYPTION_KEY_PREVIOUS.",
+      "datadir": "Em cada servidor, guarde a nova chave num arquivo fora do diretório de dados que só o McHarbor possa ler e aponte MCHARBOR_MASTER_KEY_FILE para esse arquivo."
+    },
+    "restart": "Reinicie o McHarbor. Esta mensagem desaparece quando a nova chave estiver em uso.",
+    "restartAll": "Reinicie todos os servidores. Esta mensagem desaparece quando todos usarem a nova chave.",
+    "keepOld": "Guarde a chave antiga enquanto guardar backups feitos com ela.",
+    "nodeNew": "Chave nova",
+    "nodeOld": "Chave antiga",
+    "cancel": "Cancelar a alteração",
+    "cancelTitle": "Manter a chave mestra antiga?",
+    "cancelDescription": "A nova chave é descartada e nada muda. Não reinicie o McHarbor com ela depois.",
+    "cancelConfirm": "Manter a chave antiga",
+    "showTitle": "A sua nova chave mestra",
+    "showDescription": "Coloque esta chave no lugar da antiga e reinicie o McHarbor. Sem ela, um reinício após a alteração não consegue abrir os seus segredos."
   },
   "legacy": {
     "title": "Impressões digitais no estilo antigo",
