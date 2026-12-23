@@ -1,0 +1,16 @@
+{
+  "id": "img-fedora-iot-45-arm64",
+  "kind": "cloud_image",
+  "distro": "fedora",
+  "release": "45",
+  "arch": "aarch64",
+  "variant": "iot",
+  "displayName": "Fedora IoT 45 ARM64 (edge image)",
+  "sourceUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-raw-45-20261031.0.aarch64.raw.xz",
+  "checksumUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-45-aarch64-20261031.0-CHECKSUM",
+  "signatureUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-45-aarch64-20261031.0-CHECKSUM",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 952984356,
+  "initSystem": "systemd",
+  "netConfigFormat": "systemd-networkd"
+}

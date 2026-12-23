@@ -482,7 +482,8 @@
       "pending": "Waiting",
       "downloading": "Downloading",
       "ready": "Ready",
-      "failed": "Failed"
+      "failed": "Failed",
+      "held": "Your decision needed"
     },
     "verified": "Checksum verified",
     "signed": "Signature verified",
@@ -516,6 +517,18 @@
       "body": "There is no way to tell whether what arrives is what the publisher intended. This image becomes a guest's boot disk, so treat it the way you would treat an unsigned program.",
       "acknowledge": "Download it anyway",
       "recorded": "Your decision is recorded in the audit log."
+    },
+    "held": {
+      "decide": "Decide about this image",
+      "mismatchTitle": "The checksum does not match",
+      "mismatchBody": "The download is not the file the publisher lists. That can be a damaged download or an outdated checksum, but also a changed file. It is kept aside on the host and not used until you decide.",
+      "missingTitle": "No valid checksum found",
+      "missingBody": "The publisher's checksum could not be read for this image, so there is no way to tell whether what arrives is what was published. Nothing has been downloaded yet.",
+      "expected": "Published checksum",
+      "actual": "Checksum of the download",
+      "reason": "What went wrong",
+      "keep": "Keep using it",
+      "discard": "Do not use it"
     },
     "evict": {
       "title": "Remove {{name}} from this host?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "An LVM thin pool keeps its volumes as block devices, so it has no files to browse.",
       "invalid_target": "That location cannot be used for a storage pool.",
       "image_unverified": "This source publishes no checksum, so the download was refused.",
+      "image_hold_changed": "The image on the host has changed since you were asked. Look at it again and decide once more.",
       "image_builtin": "Built-in catalog entries cannot be deleted.",
       "not_ready": "This section is still starting up. Try again in a moment.",
       "library_unavailable": "The image library directory cannot be written to. The details are in the server log.",

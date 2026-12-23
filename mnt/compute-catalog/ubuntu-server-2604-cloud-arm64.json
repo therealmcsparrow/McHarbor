@@ -10,7 +10,7 @@
   "checksumUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS",
   "signatureUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS.gpg",
   "checksumAlgo": "sha256",
-  "sizeBytes": 943609344,
+  "sizeBytes": 929249792,
   "initSystem": "systemd",
   "netConfigFormat": "systemd-networkd"
 }

@@ -2,89 +2,71 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { useEffect, useState, type RefObject } from 'react';
-import { consoleFollowsWindow, nudgeConsole, setConsoleDisplayMode, type ConsoleStatus } from '../console-sessions';
 import {
-  RESIZE_DEBOUNCE_MS,
-  RESIZE_RETRIES,
-  RESIZE_RETRY_MS,
-  debounce,
-  type ConsoleDisplayMode,
-} from '../console-resize';
+  consoleBox,
+  consolePicture,
+  nudgeConsole,
+  observeConsolePicture,
+  requestGuestSize,
+  setConsoleDisplayMode,
+  type ConsoleStatus,
+} from '../console-sessions';
+import { RESIZE_DEBOUNCE_MS, debounce, type ConsoleDisplayMode } from '../console-resize';
+import { watchVncResize } from '../vnc-resize';
 
 /**
- * Keeps a VNC console fitted to its box and reports a guest that never follows.
+ * Keeps a VNC console fitted to its box and reports a guest that does not follow it.
  *
- * noVNC watches its own element too, but entering fullscreen, collapsing the
- * sidebar or resizing a split pane all settle over several frames; one
- * debounced nudge after they stop sends one resize request rather than many.
- * The picture is then checked against the box and the request repeated a few
- * times, because noVNC drops a request made while an earlier one is in flight.
- * Returns true when the guest still kept its old resolution after the last
- * retry, which is the only sign that nothing inside it applies one.
+ * The picture is refitted in both modes; only resize mode asks the guest to change. Entering
+ * fullscreen, collapsing the sidebar or resizing a split pane all reach this through the box.
  */
 export function useVncResize(
   vmId: string,
   screenRef: RefObject<HTMLDivElement | null>,
   consoleStatus: ConsoleStatus,
   mode: ConsoleDisplayMode,
-  fullscreen: boolean,
 ): boolean {
   const [guestUnanswered, setGuestUnanswered] = useState(false);
+  const following = consoleStatus === 'connected' && mode === 'resize';
 
   useEffect(() => {
     setConsoleDisplayMode(vmId, mode);
   }, [vmId, mode]);
 
-  if (guestUnanswered && (consoleStatus !== 'connected' || mode !== 'resize')) setGuestUnanswered(false);
+  if (guestUnanswered && !following) setGuestUnanswered(false);
 
   useEffect(() => {
-    if (consoleStatus !== 'connected' || mode !== 'resize') return;
-    let check: ReturnType<typeof setTimeout> | undefined;
-    const verify = (attempt: number) => {
-      check = setTimeout(() => {
-        const follows = consoleFollowsWindow(vmId);
-        if (follows === false && attempt < RESIZE_RETRIES) {
-          nudgeConsole(vmId);
-          verify(attempt + 1);
-          return;
-        }
-        setGuestUnanswered(follows === false);
-      }, RESIZE_RETRY_MS);
-    };
-    const settle = debounce(() => {
-      nudgeConsole(vmId);
-      if (check !== undefined) clearTimeout(check);
-      verify(0);
-    }, RESIZE_DEBOUNCE_MS);
-
-    settle.call();
-    const screenEl = screenRef.current;
-    let observer: ResizeObserver | null = null;
-    if (screenEl && typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => settle.call());
-      observer.observe(screenEl);
-    }
-    return () => {
-      settle.cancel();
-      if (check !== undefined) clearTimeout(check);
-      observer?.disconnect();
-    };
-  }, [vmId, screenRef, consoleStatus, mode, fullscreen]);
-
-  // Scale mode still needs the picture refitted when the box changes.
-  useEffect(() => {
-    if (mode !== 'scale') return;
     const screenEl = screenRef.current;
     if (!screenEl || typeof ResizeObserver === 'undefined') return;
-    const settle = debounce(() => nudgeConsole(vmId), RESIZE_DEBOUNCE_MS);
-    const observer = new ResizeObserver(() => settle.call());
+    const refit = debounce(() => nudgeConsole(vmId), RESIZE_DEBOUNCE_MS);
+    const observer = new ResizeObserver(() => refit.call());
     observer.observe(screenEl);
-    settle.call();
+    refit.call();
     return () => {
-      settle.cancel();
+      refit.cancel();
       observer.disconnect();
     };
-  }, [vmId, screenRef, mode, fullscreen]);
+  }, [vmId, screenRef, consoleStatus]);
+
+  useEffect(() => {
+    const screenEl = screenRef.current;
+    if (!following || !screenEl) return;
+    const watcher = watchVncResize({
+      box: () => consoleBox(vmId),
+      picture: () => consolePicture(vmId),
+      request: (size) => requestGuestSize(vmId, size),
+      onUnanswered: setGuestUnanswered,
+    });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => watcher.boxChanged());
+    observer?.observe(screenEl);
+    const stopPicture = observeConsolePicture(vmId, watcher.pictureChanged);
+    watcher.boxChanged();
+    return () => {
+      watcher.dispose();
+      observer?.disconnect();
+      stopPicture();
+    };
+  }, [vmId, screenRef, following]);
 
   return guestUnanswered;
 }

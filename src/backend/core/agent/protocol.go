@@ -1778,9 +1778,9 @@ type ComputeLease struct {
 // ComputeImagePayload is the request and the reply body for every image-family
 // message.
 //
-// Checksum verification is mandatory and non-overridable for built-in catalog
-// entries. AllowUnverified applies only to an operator-supplied URL, and the
-// backend records the acknowledgement in the audit row.
+// A download without a valid checksum is held, never installed on its own: the reply
+// carries HoldReason, and a request with AllowUnverified is the operator's audited
+// answer, for exactly the bytes in Checksum when that is set.
 type ComputeImagePayload struct {
 	Operation string `json:"operation,omitempty"` // fetch | list | remove | import | cancel
 	EnvID     string `json:"envId,omitempty"`
@@ -1821,13 +1821,17 @@ type ComputeImagePayload struct {
 	// Phase is downloading | verifying | decompressing | installing. The
 	// percentage counts bytes off the wire and stops moving once they are all
 	// here, which is not the same as being finished.
-	Phase     string               `json:"phase,omitempty"`
-	SizeBytes int64                `json:"sizeBytes,omitempty"`
-	Verified  bool                 `json:"verified,omitempty"`
-	Signed    bool                 `json:"signed,omitempty"`
-	Cached    []ComputeCachedImage `json:"cached,omitempty"`
-	Success   bool                 `json:"success,omitempty"`
-	Error     string               `json:"error,omitempty"`
+	Phase     string `json:"phase,omitempty"`
+	SizeBytes int64  `json:"sizeBytes,omitempty"`
+	Verified  bool   `json:"verified,omitempty"`
+	Signed    bool   `json:"signed,omitempty"`
+	// HoldReason is checksum_missing or checksum_mismatch when the image waits for the
+	// operator; Checksum is then what arrived and ExpectedChecksum what was published.
+	HoldReason       string               `json:"holdReason,omitempty"`
+	ExpectedChecksum string               `json:"expectedChecksum,omitempty"`
+	Cached           []ComputeCachedImage `json:"cached,omitempty"`
+	Success          bool                 `json:"success,omitempty"`
+	Error            string               `json:"error,omitempty"`
 }
 
 // ComputeCachedImage is one image already on the host. InUse is set when a

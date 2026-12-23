@@ -438,7 +438,6 @@
       "now": "Ahora",
       "branches": "{{count}} ramas",
       "branchedHint": "Esta instantánea tiene más de una rama debajo. Quitarla reescribiría lo que lee la otra rama, así que elimine primero una de las ramas.",
-      "revertCurrentHint": "El invitado ya está en esta instantánea.",
       "revertOfflineHint": "No se puede acceder al host.",
       "expand": "Mostrar lo que hay debajo de {{name}}",
       "collapse": "Ocultar lo que hay debajo de {{name}}",

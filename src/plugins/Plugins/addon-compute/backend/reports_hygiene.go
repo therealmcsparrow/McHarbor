@@ -40,7 +40,7 @@ func classifyCache(record imageCacheRecord, now time.Time) string {
 	switch record.State {
 	case CacheStateReady:
 		return cacheClassReady
-	case CacheStateFailed:
+	case CacheStateFailed, CacheStateHeld:
 		return cacheClassFailed
 	case CacheStatePending, CacheStateDownloading:
 		if record.UpdatedAt.IsZero() || now.Sub(record.UpdatedAt) > cacheStuckAfter {

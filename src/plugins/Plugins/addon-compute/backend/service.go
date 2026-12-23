@@ -68,6 +68,8 @@ var (
 	// decides what it owns on the host and is therefore a different network.
 	ErrModeImmutable     = errors.New("a network's mode cannot be changed")
 	ErrUnverifiedRefused = errors.New("this image publishes no checksum")
+	// ErrHeldChanged refuses a decision about other bytes than the host now holds.
+	ErrHeldChanged = errors.New("the held image is not the one that was accepted")
 	// ErrInvalidImage marks an image-create request whose fields the service refused.
 	ErrInvalidImage = errors.New("invalid image request")
 	// ErrBuiltinImage marks an attempt to delete a catalog entry the seed owns.
@@ -1439,7 +1441,8 @@ func (s *Service) imageCaches(ctx context.Context, envID string) (map[string]Ima
 	rows, err := s.db.Query(ctx, `
 		SELECT id, image_id, environment_id, local_path, COALESCE(size_bytes, 0),
 		       verified, signed, state, progress_pct, COALESCE(phase, ''),
-		       COALESCE(last_error, ''),
+		       COALESCE(last_error, ''), COALESCE(hold_reason, ''),
+		       COALESCE(expected_checksum, ''), COALESCE(actual_checksum, ''),
 		       COALESCE(last_used_at, '')
 		  FROM plugin_addon_compute_image_cache
 		 WHERE environment_id = ? LIMIT ?`, envID, maxRows)
@@ -1455,7 +1458,8 @@ func (s *Service) imageCaches(ctx context.Context, envID string) (map[string]Ima
 		var lastUsed string
 		if err := rows.Scan(&cache.ID, &cache.ImageID, &cache.EnvironmentID, &cache.LocalPath,
 			&cache.SizeBytes, &verified, &signed, &cache.State, &cache.ProgressPct,
-			&cache.Phase, &cache.LastError, &lastUsed); err != nil {
+			&cache.Phase, &cache.LastError, &cache.HoldReason, &cache.ExpectedChecksum,
+			&cache.ActualChecksum, &lastUsed); err != nil {
 			return nil, err
 		}
 		cache.Verified = verified == 1
@@ -1742,14 +1746,18 @@ func (s *Service) FetchImage(ctx context.Context, imageID string, req ImageFetch
 	// acknowledgement, which reaches the audit row through the handler. This
 	// covers a catalog entry whose publisher ships no checksum as well as an
 	// operator-supplied URL. An upload can never need the waiver: McHarbor
-	// hashed those bytes itself as they arrived. A waiver never suppresses a
-	// mismatch — only the absence of a checksum.
+	// hashed those bytes itself as they arrived.
 	allowUnverified := false
 	if image.Origin != OriginUpload && image.Checksum == "" && image.ChecksumURL == "" {
 		if !req.AcknowledgeUnverified {
 			return ImageCache{}, ErrUnverifiedRefused
 		}
 		allowUnverified = true
+	}
+	if req.AcknowledgeUnverified && !allowUnverified && image.Origin != OriginUpload {
+		if image, allowUnverified, err = s.acceptHeld(ctx, image, req); err != nil {
+			return ImageCache{}, err
+		}
 	}
 
 	cacheID := s.upsertCache(ctx, image.ID, req.EnvironmentID, CacheStateDownloading, 0)
@@ -1763,6 +1771,29 @@ func (s *Service) FetchImage(ctx context.Context, imageID string, req ImageFetch
 		State:         CacheStateDownloading,
 		ProgressPct:   0,
 	}, nil
+}
+
+// acceptHeld applies the operator's decision to keep an image the host holds.
+//
+// A mismatch is accepted by its digest: the host installs those bytes or asks again. The
+// decision only exists for an image that is held, so a stray acknowledgement on an ordinary
+// download changes nothing.
+func (s *Service) acceptHeld(ctx context.Context, image Image, req ImageFetchRequest) (Image, bool, error) {
+	caches, err := s.imageCaches(ctx, req.EnvironmentID)
+	if err != nil {
+		return image, false, err
+	}
+	held, ok := caches[image.ID]
+	if !ok || held.State != CacheStateHeld {
+		return image, false, nil
+	}
+	if held.ActualChecksum != "" {
+		if !strings.EqualFold(req.AcceptChecksum, held.ActualChecksum) {
+			return image, false, ErrHeldChanged
+		}
+		image.Checksum = held.ActualChecksum
+	}
+	return image, true, nil
 }
 
 // FetchImageEverywhere downloads an image on every host that needs it.
@@ -1885,11 +1916,17 @@ func (s *Service) runImageFetch(image Image, req ImageFetchRequest, cacheID stri
 			time.Now().UTC().Format(time.RFC3339), cacheID)
 	})
 	if err != nil {
-		s.logger.Warn("image fetch failed", "image", image.ID, "env", req.EnvironmentID, "error", err)
+		state := CacheStateFailed
+		if result.HoldReason != "" {
+			state = CacheStateHeld
+		}
+		s.logger.Warn("image fetch did not complete", "image", image.ID, "env", req.EnvironmentID, "state", state, "error", err)
 		if _, dbErr := s.db.Exec(ctx, `
 			UPDATE plugin_addon_compute_image_cache
-			   SET state = ?, last_error = ?, updated_at = ? WHERE id = ?`,
-			CacheStateFailed, err.Error(), time.Now().UTC().Format(time.RFC3339), cacheID); dbErr != nil {
+			   SET state = ?, last_error = ?, hold_reason = ?, expected_checksum = ?,
+			       actual_checksum = ?, updated_at = ? WHERE id = ?`,
+			state, err.Error(), nullIfBlank(result.HoldReason), nullIfBlank(result.ExpectedChecksum),
+			nullIfBlank(result.Checksum), time.Now().UTC().Format(time.RFC3339), cacheID); dbErr != nil {
 			s.logger.Warn("recording image fetch failure failed", "image", image.ID, "error", dbErr)
 		}
 		return
@@ -1901,7 +1938,7 @@ func (s *Service) runImageFetch(image Image, req ImageFetchRequest, cacheID stri
 		   SET local_path = ?, size_bytes = ?, verified = ?, signed = ?, state = ?,
 		       progress_pct = 100, last_error = NULL, last_used_at = ?, updated_at = ?
 		 WHERE id = ?`,
-		result.LocalPath, result.SizeBytes, boolToInt(result.Verified), boolToInt(result.Signed),
+		result.LocalPath, result.SizeBytes, boolToInt(result.Verified && !allowUnverified), boolToInt(result.Signed),
 		CacheStateReady, now.Format(time.RFC3339), now.Format(time.RFC3339), cacheID); err != nil {
 		s.logger.Warn("recording image cache failed", "image", image.ID, "error", err)
 	}
@@ -2037,7 +2074,8 @@ func (s *Service) upsertCache(ctx context.Context, imageID, envID, state string,
 		VALUES (?, ?, ?, '', ?, ?, ?, ?)
 		ON CONFLICT(image_id, environment_id) DO UPDATE SET
 			state = excluded.state, progress_pct = excluded.progress_pct,
-			last_error = NULL, updated_at = excluded.updated_at`,
+			last_error = NULL, hold_reason = NULL, expected_checksum = NULL,
+			actual_checksum = NULL, updated_at = excluded.updated_at`,
 		id, imageID, envID, state, progress, now, now); err != nil {
 		s.logger.Warn("creating image cache row failed", "image", imageID, "error", err)
 	}

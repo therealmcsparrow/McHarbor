@@ -42,17 +42,17 @@ export function SpiceConsolePane({
         <ConsoleViewersBadge viewers={viewers} />
         <ConsoleConnectButtons state={state} live={live} onConnect={() => void connect()} onDisconnect={disconnect} />
         <ConsoleKeysMenu disabled={state !== 'connected'} onSend={(strokes) => sendKeys(spiceEvents(strokes))} />
+        {state === 'connected' && (
+          <ConsoleResizeHint
+            kind="spice"
+            mode={display.mode}
+            adapter={vm.displayAdapter}
+            hostResize={display.hostResize}
+            guestUnanswered={agent === 'absent'}
+          />
+        )}
       </ConsoleToolbar>
       <ConsoleErrorLine state={state} detail={detail} />
-      {state === 'connected' && (
-        <ConsoleResizeHint
-          kind="spice"
-          mode={display.mode}
-          adapter={vm.displayAdapter}
-          hostResize={display.hostResize}
-          guestUnanswered={agent === 'absent'}
-        />
-      )}
       {/* The picture is fitted with a transform, so the box clips rather than scrolls. */}
       <ConsoleScreen boxRef={viewportRef} className="mc-glass flex min-h-0 flex-1 overflow-hidden rounded-lg">
         <div

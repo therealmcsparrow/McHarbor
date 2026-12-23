@@ -1,0 +1,14 @@
+{
+  "id": "img-ubuntu-desktop-2610-amd64",
+  "kind": "iso",
+  "distro": "ubuntu",
+  "release": "26.10",
+  "arch": "x86_64",
+  "variant": "desktop",
+  "displayName": "Ubuntu Desktop 26.10 (installer)",
+  "sourceUrl": "https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso",
+  "checksumUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS",
+  "signatureUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS.gpg",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 6615449600
+}

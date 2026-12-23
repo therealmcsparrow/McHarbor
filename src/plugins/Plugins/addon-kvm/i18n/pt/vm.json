@@ -438,7 +438,6 @@
       "now": "Agora",
       "branches": "{{count}} ramos",
       "branchedHint": "Este snapshot tem mais de um ramo abaixo dele. Removê-lo reescreveria o que o outro ramo lê, então exclua primeiro um dos ramos.",
-      "revertCurrentHint": "O convidado já está neste snapshot.",
       "revertOfflineHint": "O host não está acessível.",
       "expand": "Mostrar o que há abaixo de {{name}}",
       "collapse": "Ocultar o que há abaixo de {{name}}",

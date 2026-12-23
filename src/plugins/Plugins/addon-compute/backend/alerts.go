@@ -236,7 +236,7 @@ func (a *alertSource) Evaluate(
 				out = append(out, plugin.AlertObservation{
 					SubjectID:   image.Cache.ID,
 					SubjectName: name + "/" + image.DisplayName,
-					Active:      image.Cache.State == CacheStateFailed,
+					Active:      image.Cache.State == CacheStateFailed || image.Cache.State == CacheStateHeld,
 					Context: map[string]string{
 						"image": image.DisplayName,
 						"host":  name,

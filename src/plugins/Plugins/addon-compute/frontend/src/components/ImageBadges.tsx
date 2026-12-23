@@ -27,6 +27,8 @@ export function ImageStateBadge({ image }: { image: ComputeImage }) {
       return <Badge variant="secondary">{t('images.state.pending')}</Badge>;
     case 'failed':
       return <Badge variant="destructive">{t('images.state.failed')}</Badge>;
+    case 'held':
+      return <Badge variant="warning">{t('images.state.held')}</Badge>;
     default:
       return <Badge variant="outline">{t('images.state.absent')}</Badge>;
   }
@@ -131,4 +133,10 @@ export function sourceHost(url?: string): string {
   } catch {
     return '';
   }
+}
+
+/** What the row's main button does: decide about a held image, send an upload, or download. */
+export function downloadLabel(image: ComputeImage, t: (key: string) => string): string {
+  if (image.cache?.state === 'held') return t('images.held.decide');
+  return image.origin === 'upload' ? t('images.origin.send') : t('actions.download');
 }

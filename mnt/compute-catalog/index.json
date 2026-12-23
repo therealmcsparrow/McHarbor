@@ -12,7 +12,7 @@
       "sourceUrl": "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/AlmaLinux-10-GenericCloud-latest.x86_64.qcow2",
       "checksumUrl": "https://repo.almalinux.org/almalinux/10/cloud/x86_64/images/CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 496631808,
+      "sizeBytes": 520749056,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -27,7 +27,7 @@
       "sourceUrl": "https://repo.almalinux.org/almalinux/10/cloud/aarch64/images/AlmaLinux-10-GenericCloud-latest.aarch64.qcow2",
       "checksumUrl": "https://repo.almalinux.org/almalinux/10/cloud/aarch64/images/CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 442433536,
+      "sizeBytes": 464650240,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -58,20 +58,6 @@
       "checksumAlgo": "sha256",
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
-    },
-    {
-      "id": "img-alpine-321-rootfs-amd64",
-      "kind": "rootfs",
-      "distro": "alpine",
-      "release": "3.21",
-      "arch": "x86_64",
-      "displayName": "Alpine Linux 3.21 (minimal rootfs)",
-      "sourceUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz",
-      "checksumUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz.sha256",
-      "signatureUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.21/releases/x86_64/alpine-minirootfs-3.21.0-x86_64.tar.gz.asc",
-      "checksumAlgo": "sha256",
-      "initSystem": "openrc",
-      "netConfigFormat": "interfaces"
     },
     {
       "id": "img-alpine-324-cloud-amd64",
@@ -106,6 +92,20 @@
       "netConfigFormat": "interfaces"
     },
     {
+      "id": "img-alpine-325-rootfs-amd64",
+      "kind": "rootfs",
+      "distro": "alpine",
+      "release": "3.25",
+      "arch": "x86_64",
+      "displayName": "Alpine Linux 3.25 (minimal rootfs)",
+      "sourceUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz",
+      "checksumUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz.sha256",
+      "signatureUrl": "https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz.asc",
+      "checksumAlgo": "sha256",
+      "initSystem": "openrc",
+      "netConfigFormat": "interfaces"
+    },
+    {
       "id": "img-android-x86-90-amd64",
       "kind": "iso",
       "distro": "androidx86",
@@ -128,7 +128,7 @@
       "sourceUrl": "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso",
       "checksumUrl": "https://geo.mirror.pkgbuild.com/iso/latest/sha256sums.txt",
       "checksumAlgo": "sha256",
-      "sizeBytes": 1608286208
+      "sizeBytes": 1333084160
     },
     {
       "id": "img-archlinuxarm-aarch64-rootfs",
@@ -167,7 +167,7 @@
       "sourceUrl": "https://cloud.centos.org/centos/10-stream/x86_64/images/CentOS-Stream-GenericCloud-10-latest.x86_64.qcow2",
       "checksumUrl": "https://cloud.centos.org/centos/10-stream/x86_64/images/CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 1044840448,
+      "sizeBytes": 1095696384,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -208,7 +208,7 @@
       "sourceUrl": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-arm64.qcow2",
       "checksumUrl": "https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS",
       "checksumAlgo": "sha512",
-      "sizeBytes": 336723968,
+      "sizeBytes": 339214336,
       "initSystem": "systemd",
       "netConfigFormat": "interfaces"
     },
@@ -220,22 +220,10 @@
       "arch": "x86_64",
       "variant": "netinst",
       "displayName": "Debian 13 (Trixie) netinst installer",
-      "sourceUrl": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.7.0-amd64-netinst.iso",
+      "sourceUrl": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.8.0-amd64-netinst.iso",
       "checksumUrl": "https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA512SUMS",
       "checksumAlgo": "sha512",
-      "sizeBytes": 792723456
-    },
-    {
-      "id": "img-elementary-81-amd64",
-      "kind": "iso",
-      "distro": "elementary",
-      "release": "8.1",
-      "arch": "x86_64",
-      "variant": "pantheon",
-      "displayName": "elementary OS 8.1 Circe (installer)",
-      "sourceUrl": "https://ams3.dl.elementary.io/download/MTc4OTc0MTA2NQ==/elementaryos-8.1-stable-amd64.20260219.iso",
-      "checksumAlgo": "sha256",
-      "sizeBytes": 3335405568
+      "sizeBytes": 794820608
     },
     {
       "id": "img-endeavouros-titan-nova-amd64",
@@ -249,20 +237,6 @@
       "checksumUrl": "https://ftp.belnet.be/mirror/endeavouros/iso/EndeavourOS_Titan-Nova-2026.08.15.iso.sha512sum",
       "checksumAlgo": "sha512",
       "sizeBytes": 3898638336
-    },
-    {
-      "id": "img-fedora-41-amd64",
-      "kind": "cloud_image",
-      "distro": "fedora",
-      "release": "41",
-      "arch": "x86_64",
-      "displayName": "Fedora Cloud 41",
-      "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-41-1.4.x86_64.qcow2",
-      "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Cloud/x86_64/images/Fedora-Cloud-41-1.4-x86_64-CHECKSUM",
-      "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/41/Cloud/x86_64/images/Fedora-Cloud-41-1.4-x86_64-CHECKSUM",
-      "checksumAlgo": "sha256",
-      "initSystem": "systemd",
-      "netConfigFormat": "systemd-networkd"
     },
     {
       "id": "img-fedora-44-cloud-amd64",
@@ -297,32 +271,64 @@
       "netConfigFormat": "systemd-networkd"
     },
     {
-      "id": "img-fedora-44-workstation-amd64",
-      "kind": "iso",
-      "distro": "fedora",
-      "release": "44",
-      "arch": "x86_64",
-      "variant": "workstation",
-      "displayName": "Fedora Workstation 44 (live installer)",
-      "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-Live-44-1.7.x86_64.iso",
-      "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-44-1.7-x86_64-CHECKSUM",
-      "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/Fedora-Workstation-44-1.7-x86_64-CHECKSUM",
-      "checksumAlgo": "sha256",
-      "sizeBytes": 2851612672
-    },
-    {
-      "id": "img-fedora-iot-44-arm64",
+      "id": "img-fedora-45-cloud-amd64",
       "kind": "cloud_image",
       "distro": "fedora",
-      "release": "44",
+      "release": "45",
+      "arch": "x86_64",
+      "variant": "cloud",
+      "displayName": "Fedora Cloud 45 (server base)",
+      "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2",
+      "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-45-1.4-x86_64-CHECKSUM",
+      "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/Fedora-Cloud-45-1.4-x86_64-CHECKSUM",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 606732288,
+      "initSystem": "systemd",
+      "netConfigFormat": "systemd-networkd"
+    },
+    {
+      "id": "img-fedora-45-cloud-arm64",
+      "kind": "cloud_image",
+      "distro": "fedora",
+      "release": "45",
+      "arch": "aarch64",
+      "variant": "cloud",
+      "displayName": "Fedora Cloud 45 ARM64 (server base)",
+      "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2",
+      "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-45-1.4-aarch64-CHECKSUM",
+      "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-45-1.4-aarch64-CHECKSUM",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 596705280,
+      "initSystem": "systemd",
+      "netConfigFormat": "systemd-networkd"
+    },
+    {
+      "id": "img-fedora-45-workstation-amd64",
+      "kind": "iso",
+      "distro": "fedora",
+      "release": "45",
+      "arch": "x86_64",
+      "variant": "workstation",
+      "displayName": "Fedora Workstation 45 (live installer)",
+      "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-Live-45-1.4.x86_64.iso",
+      "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-45-1.4-x86_64-CHECKSUM",
+      "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Workstation/x86_64/iso/Fedora-Workstation-45-1.4-x86_64-CHECKSUM",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 2925092864
+    },
+    {
+      "id": "img-fedora-iot-45-arm64",
+      "kind": "cloud_image",
+      "distro": "fedora",
+      "release": "45",
       "arch": "aarch64",
       "variant": "iot",
-      "displayName": "Fedora IoT 44 ARM64 (edge image)",
-      "sourceUrl": "https://download.fedoraproject.org/pub/alt/iot/44/IoT/aarch64/images/Fedora-IoT-raw-44-20260427.0.aarch64.raw.xz",
-      "checksumUrl": "https://download.fedoraproject.org/pub/alt/iot/44/IoT/aarch64/images/Fedora-IoT-44-aarch64-20260427.0-CHECKSUM",
-      "signatureUrl": "https://download.fedoraproject.org/pub/alt/iot/44/IoT/aarch64/images/Fedora-IoT-44-aarch64-20260427.0-CHECKSUM",
+      "displayName": "Fedora IoT 45 ARM64 (edge image)",
+      "sourceUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-raw-45-20261031.0.aarch64.raw.xz",
+      "checksumUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-45-aarch64-20261031.0-CHECKSUM",
+      "signatureUrl": "https://dl.fedoraproject.org/pub/alt/iot/45/IoT/aarch64/images/Fedora-IoT-45-aarch64-20261031.0-CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 885964916,
+      "sizeBytes": 952984356,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -330,29 +336,29 @@
       "id": "img-flatcar-stable-4757-amd64",
       "kind": "cloud_image",
       "distro": "flatcar",
-      "release": "4757.2.0",
+      "release": "4757.2.6",
       "arch": "x86_64",
       "variant": "stable",
-      "displayName": "Flatcar Container Linux 4757.2.0 (stable)",
-      "sourceUrl": "https://stable.release.flatcar-linux.net/amd64-usr/4757.2.0/flatcar_production_qemu_image.img",
-      "checksum": "8762e3a573c993c343bd408c9ea5c26f2a0e2b3e09cbdb7fe82cad800147a44506d1c5dd766b417f0afd83d9346e004f20c7c94f1454b50cff15d918e30862ac",
+      "displayName": "Flatcar Container Linux 4757.2.6 (stable)",
+      "sourceUrl": "https://stable.release.flatcar-linux.net/amd64-usr/4757.2.6/flatcar_production_qemu_image.img",
+      "checksum": "6c5b90e19f3afffa9f55b469e9ed9afc2f4fe8d70e243e8eb3ec0a5825da9e4087eb234f1ad118765868ccda153e710fbe09b6f2383b8c64a60598666de3469f",
       "checksumAlgo": "sha512",
-      "sizeBytes": 596836352,
+      "sizeBytes": 588447744,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
     {
-      "id": "img-haos-182-amd64",
+      "id": "img-haos-184-amd64",
       "kind": "cloud_image",
       "distro": "homeassistant",
-      "release": "18.2",
+      "release": "18.4",
       "arch": "x86_64",
       "variant": "ova",
-      "displayName": "Home Assistant OS 18.2 (KVM/QEMU)",
-      "sourceUrl": "https://github.com/home-assistant/operating-system/releases/download/18.2/haos_ova-18.2.qcow2.xz",
-      "checksum": "254e53f354df0739e3afc09be5431a07df53f0df6b703885404f665c454f254e",
+      "displayName": "Home Assistant OS 18.4 (KVM/QEMU)",
+      "sourceUrl": "https://github.com/home-assistant/operating-system/releases/download/18.4/haos_ova-18.4.qcow2.xz",
+      "checksum": "756ec485b1b153099ca53e88a5eebd63a801d56b791afe5c6d63ef94a35dc02d",
       "checksumAlgo": "sha256",
-      "sizeBytes": 535936800
+      "sizeBytes": 508539728
     },
     {
       "id": "img-linuxmint-223-cinnamon-amd64",
@@ -381,69 +387,69 @@
       "sizeBytes": 5299992576
     },
     {
-      "id": "img-mxlinux-252-xfce-amd64",
+      "id": "img-mxlinux-254-xfce-amd64",
       "kind": "iso",
       "distro": "mxlinux",
-      "release": "25.2",
+      "release": "25.4",
       "arch": "x86_64",
       "variant": "xfce",
-      "displayName": "MX Linux 25.2 Xfce (installer)",
-      "sourceUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.2_Xfce_x64.iso",
-      "checksumUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.2_Xfce_x64.iso.sha256",
+      "displayName": "MX Linux 25.4 Xfce (installer)",
+      "sourceUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.4_Xfce_x64.iso",
+      "checksumUrl": "https://downloads.sourceforge.net/project/mx-linux/Final/Xfce/MX-25.4_Xfce_x64.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 3001024512
+      "sizeBytes": 2795870208
     },
     {
-      "id": "img-nixos-2605-graphical-amd64",
+      "id": "img-nixos-2611-graphical-amd64",
       "kind": "iso",
       "distro": "nixos",
-      "release": "26.05",
+      "release": "26.11",
       "arch": "x86_64",
       "variant": "graphical",
-      "displayName": "NixOS 26.05 (graphical installer)",
-      "sourceUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-graphical-x86_64-linux.iso",
-      "checksumUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-graphical-x86_64-linux.iso.sha256",
+      "displayName": "NixOS 26.11 (graphical installer)",
+      "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-x86_64-linux.iso",
+      "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-x86_64-linux.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 3875536896
+      "sizeBytes": 4014735360
     },
     {
-      "id": "img-nixos-2605-graphical-arm64",
+      "id": "img-nixos-2611-graphical-arm64",
       "kind": "iso",
       "distro": "nixos",
-      "release": "26.05",
+      "release": "26.11",
       "arch": "aarch64",
       "variant": "graphical",
-      "displayName": "NixOS 26.05 ARM64 (graphical installer)",
-      "sourceUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-graphical-aarch64-linux.iso",
-      "checksumUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-graphical-aarch64-linux.iso.sha256",
+      "displayName": "NixOS 26.11 ARM64 (graphical installer)",
+      "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-aarch64-linux.iso",
+      "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-aarch64-linux.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 3922806784
+      "sizeBytes": 4028565504
     },
     {
-      "id": "img-nixos-2605-minimal-amd64",
+      "id": "img-nixos-2611-minimal-amd64",
       "kind": "iso",
       "distro": "nixos",
-      "release": "26.05",
+      "release": "26.11",
       "arch": "x86_64",
       "variant": "minimal",
-      "displayName": "NixOS 26.05 (minimal server installer)",
-      "sourceUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-x86_64-linux.iso",
-      "checksumUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-x86_64-linux.iso.sha256",
+      "displayName": "NixOS 26.11 (minimal server installer)",
+      "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-x86_64-linux.iso",
+      "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-x86_64-linux.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 1738014720
+      "sizeBytes": 1767964672
     },
     {
-      "id": "img-nixos-2605-minimal-arm64",
+      "id": "img-nixos-2611-minimal-arm64",
       "kind": "iso",
       "distro": "nixos",
-      "release": "26.05",
+      "release": "26.11",
       "arch": "aarch64",
       "variant": "minimal",
-      "displayName": "NixOS 26.05 ARM64 (minimal server installer)",
-      "sourceUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-aarch64-linux.iso",
-      "checksumUrl": "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-aarch64-linux.iso.sha256",
+      "displayName": "NixOS 26.11 ARM64 (minimal server installer)",
+      "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-aarch64-linux.iso",
+      "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-minimal-26.11.3221.1fbe61b5b277-aarch64-linux.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 1810274304
+      "sizeBytes": 1843595264
     },
     {
       "id": "img-opensuse-leap-161-amd64",
@@ -456,7 +462,7 @@
       "sourceUrl": "https://download.opensuse.org/distribution/leap/16.1/offline/Leap-16.1-offline-installer-x86_64.install.iso",
       "checksumUrl": "https://download.opensuse.org/distribution/leap/16.1/offline/Leap-16.1-offline-installer-x86_64.install.iso.sha512",
       "checksumAlgo": "sha512",
-      "sizeBytes": 4567597056
+      "sizeBytes": 4516216832
     },
     {
       "id": "img-opensuse-leap-161-cloud-amd64",
@@ -469,7 +475,7 @@
       "sourceUrl": "https://download.opensuse.org/distribution/leap/16.1/appliances/Leap-16.1-Minimal-VM.x86_64-Cloud.qcow2",
       "checksumUrl": "https://download.opensuse.org/distribution/leap/16.1/appliances/Leap-16.1-Minimal-VM.x86_64-Cloud.qcow2.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 341735936,
+      "sizeBytes": 342625792,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -484,7 +490,7 @@
       "sourceUrl": "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
       "checksumUrl": "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Current.iso.sha256",
       "checksumAlgo": "sha256",
-      "sizeBytes": 4651483136
+      "sizeBytes": 4674551808
     },
     {
       "id": "img-oracle-linux-10-cloud-amd64",
@@ -498,7 +504,8 @@
       "checksumAlgo": "sha256",
       "sizeBytes": 1073872896,
       "initSystem": "systemd",
-      "netConfigFormat": "systemd-networkd"
+      "netConfigFormat": "systemd-networkd",
+      "checksum": "8e59326c4bf7cfa58a6cac404db8ed583fe3a5f4c460e2b73c64988785bb4f0f"
     },
     {
       "id": "img-popos-2404-amd64",
@@ -537,7 +544,7 @@
       "sourceUrl": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2",
       "checksumUrl": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 544997376,
+      "sizeBytes": 568000512,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -552,7 +559,7 @@
       "sourceUrl": "https://dl.rockylinux.org/pub/rocky/10/images/aarch64/Rocky-10-GenericCloud-Base.latest.aarch64.qcow2",
       "checksumUrl": "https://dl.rockylinux.org/pub/rocky/10/images/aarch64/CHECKSUM",
       "checksumAlgo": "sha256",
-      "sizeBytes": 469368832,
+      "sizeBytes": 491257856,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -640,6 +647,20 @@
       "sizeBytes": 4080486400
     },
     {
+      "id": "img-ubuntu-2604-rootfs-amd64",
+      "kind": "rootfs",
+      "distro": "ubuntu",
+      "release": "26.04",
+      "arch": "x86_64",
+      "displayName": "Ubuntu 26.04 Base (rootfs)",
+      "sourceUrl": "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/ubuntu-base-26.04.1-base-amd64.tar.gz",
+      "checksumUrl": "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/SHA256SUMS",
+      "signatureUrl": "https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/SHA256SUMS.gpg",
+      "checksumAlgo": "sha256",
+      "initSystem": "systemd",
+      "netConfigFormat": "systemd-networkd"
+    },
+    {
       "id": "img-ubuntu-desktop-2604-amd64",
       "kind": "iso",
       "distro": "ubuntu",
@@ -654,6 +675,34 @@
       "sizeBytes": 6482409472
     },
     {
+      "id": "img-ubuntu-desktop-2610-amd64",
+      "kind": "iso",
+      "distro": "ubuntu",
+      "release": "26.10",
+      "arch": "x86_64",
+      "variant": "desktop",
+      "displayName": "Ubuntu Desktop 26.10 (installer)",
+      "sourceUrl": "https://releases.ubuntu.com/26.10/ubuntu-26.10-desktop-amd64.iso",
+      "checksumUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS",
+      "signatureUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS.gpg",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 6615449600
+    },
+    {
+      "id": "img-ubuntu-server-2604-iso-amd64",
+      "kind": "iso",
+      "distro": "ubuntu",
+      "release": "26.04",
+      "arch": "x86_64",
+      "variant": "server",
+      "displayName": "Ubuntu Server 26.04.1 LTS (installer)",
+      "sourceUrl": "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso",
+      "checksumUrl": "https://releases.ubuntu.com/26.04/SHA256SUMS",
+      "signatureUrl": "https://releases.ubuntu.com/26.04/SHA256SUMS.gpg",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 2927861760
+    },
+    {
       "id": "img-ubuntu-server-2604-cloud-amd64",
       "kind": "cloud_image",
       "distro": "ubuntu",
@@ -665,7 +714,7 @@
       "checksumUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS",
       "signatureUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS.gpg",
       "checksumAlgo": "sha256",
-      "sizeBytes": 863306240,
+      "sizeBytes": 846237696,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
     },
@@ -681,9 +730,23 @@
       "checksumUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS",
       "signatureUrl": "https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS.gpg",
       "checksumAlgo": "sha256",
-      "sizeBytes": 943609344,
+      "sizeBytes": 929249792,
       "initSystem": "systemd",
       "netConfigFormat": "systemd-networkd"
+    },
+    {
+      "id": "img-ubuntu-server-2610-amd64",
+      "kind": "iso",
+      "distro": "ubuntu",
+      "release": "26.10",
+      "arch": "x86_64",
+      "variant": "server",
+      "displayName": "Ubuntu Server 26.10 (installer)",
+      "sourceUrl": "https://releases.ubuntu.com/26.10/ubuntu-26.10-live-server-amd64.iso",
+      "checksumUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS",
+      "signatureUrl": "https://releases.ubuntu.com/26.10/SHA256SUMS.gpg",
+      "checksumAlgo": "sha256",
+      "sizeBytes": 2897321984
     },
     {
       "id": "img-windows-11-ltsc-amd64",
@@ -712,17 +775,17 @@
       "sizeBytes": 6014152704
     },
     {
-      "id": "img-zorin-181-core-amd64",
+      "id": "img-zorin-182-core-amd64",
       "kind": "iso",
       "distro": "zorin",
-      "release": "18.1",
+      "release": "18.2",
       "arch": "x86_64",
       "variant": "core",
-      "displayName": "Zorin OS 18.1 Core (installer)",
-      "sourceUrl": "https://ftp.halifax.rwth-aachen.de/zorinos/18/Zorin-OS-18.1-Core-64-bit.iso",
+      "displayName": "Zorin OS 18.2 Core (installer)",
+      "sourceUrl": "https://ftp.halifax.rwth-aachen.de/zorinos/18/Zorin-OS-18.2-Core-64-bit.iso",
       "checksumUrl": "https://ftp.halifax.rwth-aachen.de/zorinos/18/SHA256SUMS",
       "checksumAlgo": "sha256",
-      "sizeBytes": 3909091328
+      "sizeBytes": 4227858432
     }
   ]
 }

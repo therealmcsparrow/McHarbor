@@ -13,8 +13,9 @@
 // This code runs as root and writes a file that will become a guest's boot
 // disk. An unverified image is an unsigned executable with extra steps. So:
 //
-//   - A checksum, wherever one exists, is checked, and no flag suppresses a
-//     mismatch.
+//   - A checksum, wherever one exists, is checked. A download that does not match,
+//     or whose published checksum cannot be read, is held: the operator chooses to
+//     keep those exact bytes or not (held.go), and the choice is audited.
 //   - An image that publishes none — an operator's URL, or a catalog entry for
 //     a publisher like Microsoft that ships no digest — downloads only with an
 //     explicit acknowledgement that the backend records in the audit row.
@@ -110,9 +111,10 @@ type Request struct {
 	// signature over the image, and anything else a detached signature over
 	// the checksum file.
 	SignatureURL string
-	// AllowUnverified is the operator's explicit acknowledgement. It is
-	// honoured only when no checksum is available at all — it never suppresses
-	// a mismatch.
+	// AllowUnverified is the operator's explicit acknowledgement. Without a
+	// Checksum it covers an image whose checksum is absent or unreadable; with
+	// one it accepts exactly those bytes, whatever the publisher says. It never
+	// covers a failed signature.
 	AllowUnverified bool
 	// FromLibrary marks an image the operator uploaded into the shared image
 	// library, which is this fetcher's cache root seen from McHarbor's side of
@@ -317,9 +319,10 @@ func (f *Fetcher) Fetch(ctx context.Context, req Request, onProgress func(Progre
 			ImageID:   req.ImageID,
 			LocalPath: target,
 			SizeBytes: info.Size(),
-			Verified:  true,
+			Verified:  f.isVerified(req.ImageID),
 		}, nil
 	}
+	f.sweepHeld(time.Now())
 
 	ctx, cancel := context.WithTimeout(ctx, downloadTimeout)
 	defer cancel()
@@ -341,6 +344,12 @@ func (f *Fetcher) Fetch(ctx context.Context, req Request, onProgress func(Progre
 	// that could never have verified fails in seconds rather than after a
 	// multi-gigabyte download.
 	expected, algo, signed, err := f.resolveChecksum(ctx, req)
+	if errors.Is(err, errNoUsableChecksum) {
+		if !req.AllowUnverified {
+			return Result{}, &HeldError{Reason: HoldChecksumMissing, cause: err}
+		}
+		expected, err = "", nil
+	}
 	if err != nil {
 		return Result{}, err
 	}
@@ -365,12 +374,18 @@ func (f *Fetcher) Fetch(ctx context.Context, req Request, onProgress func(Progre
 		return Result{}, err
 	}
 
+	verified := expected != "" && !req.accepted()
+	if err := f.markVerified(req.ImageID, verified); err != nil {
+		errlog.Log(os.Remove(target))
+		return Result{}, err
+	}
+
 	return Result{
 		ImageID:   req.ImageID,
 		LocalPath: target,
 		SizeBytes: size,
 		Checksum:  sum,
-		Verified:  expected != "",
+		Verified:  verified,
 		Signed:    signed,
 	}, nil
 }
@@ -484,25 +499,6 @@ func (f *Fetcher) download(
 	verifyDownload func(path string) error,
 	onProgress func(Progress),
 ) (string, int64, error) {
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, req.SourceURL, nil)
-	if err != nil {
-		return "", 0, fmt.Errorf("imagefetch: build request: %w", err)
-	}
-	httpReq.Header.Set("User-Agent", userAgent)
-
-	resp, err := f.client.Do(httpReq)
-	if err != nil {
-		if ctx.Err() != nil {
-			return "", 0, ErrCancelled
-		}
-		return "", 0, fmt.Errorf("imagefetch: GET %s: %w", req.SourceURL, err)
-	}
-	defer func() { errlog.Log(resp.Body.Close()) }()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", 0, fmt.Errorf("imagefetch: GET %s: HTTP %d", req.SourceURL, resp.StatusCode)
-	}
-
 	tmp, err := os.CreateTemp(f.Root(), ".partial-*")
 	if err != nil {
 		return "", 0, fmt.Errorf("imagefetch: create temp file: %w", err)
@@ -518,28 +514,20 @@ func (f *Fetcher) download(
 		}
 	}()
 
-	hasher, err := newHasher(algo)
-	if err != nil {
-		return "", 0, err
-	}
-
-	written, err := copyWithProgress(ctx, tmp, resp.Body, hasher, req.ImageID,
-		resp.ContentLength, onProgress)
-	if err != nil {
-		return "", 0, err
-	}
-	if err := tmp.Sync(); err != nil {
-		return "", 0, fmt.Errorf("imagefetch: flush %s: %w", tmpName, err)
-	}
-	if err := tmp.Close(); err != nil {
-		return "", 0, fmt.Errorf("imagefetch: close %s: %w", tmpName, err)
+	sum, written, held := f.takeHeld(ctx, req, algo, tmp)
+	if !held {
+		sum, written, err = f.transfer(ctx, req, tmp, algo, onProgress)
+		if err != nil {
+			return "", 0, err
+		}
 	}
 
 	reportPhase(onProgress, req.ImageID, PhaseVerifying, written, written)
-	sum := fmt.Sprintf("%x", hasher.Sum(nil))
 	if expected != "" && !strings.EqualFold(sum, expected) {
-		return "", 0, fmt.Errorf("%w: %s expected %s, got %s",
-			ErrChecksumMismatch, req.SourceURL, expected, sum)
+		err := f.hold(tmpName, req, expected, sum, written)
+		var kept *HeldError
+		committed = errors.As(err, &kept)
+		return "", 0, err
 	}
 	if verifyDownload != nil {
 		if err := verifyDownload(tmpName); err != nil {
@@ -583,6 +571,49 @@ func (f *Fetcher) download(
 	}
 
 	return sum, written, nil
+}
+
+// transfer streams the image into tmp and returns its digest and size.
+func (f *Fetcher) transfer(
+	ctx context.Context,
+	req Request,
+	tmp *os.File,
+	algo string,
+	onProgress func(Progress),
+) (string, int64, error) {
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, req.SourceURL, nil)
+	if err != nil {
+		return "", 0, fmt.Errorf("imagefetch: build request: %w", err)
+	}
+	httpReq.Header.Set("User-Agent", userAgent)
+
+	resp, err := f.client.Do(httpReq)
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", 0, ErrCancelled
+		}
+		return "", 0, fmt.Errorf("imagefetch: GET %s: %w", req.SourceURL, err)
+	}
+	defer func() { errlog.Log(resp.Body.Close()) }()
+	if resp.StatusCode != http.StatusOK {
+		return "", 0, fmt.Errorf("imagefetch: GET %s: HTTP %d", req.SourceURL, resp.StatusCode)
+	}
+
+	hasher, err := newHasher(algo)
+	if err != nil {
+		return "", 0, err
+	}
+	written, err := copyWithProgress(ctx, tmp, resp.Body, hasher, req.ImageID, resp.ContentLength, onProgress)
+	if err != nil {
+		return "", 0, err
+	}
+	if err := tmp.Sync(); err != nil {
+		return "", 0, fmt.Errorf("imagefetch: flush %s: %w", tmp.Name(), err)
+	}
+	if err := tmp.Close(); err != nil {
+		return "", 0, fmt.Errorf("imagefetch: close %s: %w", tmp.Name(), err)
+	}
+	return fmt.Sprintf("%x", hasher.Sum(nil)), written, nil
 }
 
 // copyWithProgress streams src to dst and the hasher together, reporting
@@ -705,7 +736,10 @@ func (f *Fetcher) resolveChecksum(ctx context.Context, req Request) (sum, algo s
 
 	body, err := f.fetchMetadata(ctx, req.ChecksumURL)
 	if err != nil {
-		return "", algo, false, err
+		if ctx.Err() != nil {
+			return "", algo, false, ErrCancelled
+		}
+		return "", algo, false, fmt.Errorf("%w: %w", errNoUsableChecksum, err)
 	}
 
 	switch signatureModeOf(req) {
@@ -740,9 +774,9 @@ func (f *Fetcher) resolveChecksum(ctx context.Context, req Request) (sum, algo s
 	}
 
 	filename := filenameFromURL(req.SourceURL)
-	sum, err = findChecksum(string(body), filename)
+	sum, err = findChecksum(string(body), filename, algo, belongsToImage(req.ChecksumURL, req.SourceURL))
 	if err != nil {
-		return "", algo, signed, err
+		return "", algo, signed, fmt.Errorf("%w: %w", errNoUsableChecksum, err)
 	}
 	return sum, algo, signed, nil
 }
@@ -800,32 +834,6 @@ func (f *Fetcher) fetchMetadata(ctx context.Context, rawURL string) ([]byte, err
 		return nil, fmt.Errorf("imagefetch: read %s: %w", rawURL, err)
 	}
 	return body, nil
-}
-
-// findChecksum picks this image's line out of a SHA256SUMS-style file.
-//
-// The format is "<hex>  <filename>", with distributions varying on the
-// separator and on a leading "*" for binary mode, so matching is on the
-// filename field rather than on exact line shape.
-func findChecksum(body, filename string) (string, error) {
-	if filename == "" {
-		return "", errors.New("imagefetch: cannot match a checksum without a filename")
-	}
-	for _, line := range strings.Split(body, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		fields := strings.Fields(line)
-		if len(fields) < 2 {
-			continue
-		}
-		name := strings.TrimPrefix(fields[len(fields)-1], "*")
-		if name == filename || filepath.Base(name) == filename {
-			return fields[0], nil
-		}
-	}
-	return "", fmt.Errorf("imagefetch: no checksum for %q in the published checksum file", filename)
 }
 
 // pullLibrary downloads an uploaded image from McHarbor itself, for a host
@@ -1049,7 +1057,7 @@ func (f *Fetcher) List(inUse map[string]bool) ([]Cached, error) {
 
 	out := make([]Cached, 0, len(entries))
 	for _, entry := range entries {
-		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".partial-") {
+		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
 		info, err := entry.Info()
@@ -1061,7 +1069,7 @@ func (f *Fetcher) List(inUse map[string]bool) ([]Cached, error) {
 			ImageID:    id,
 			LocalPath:  filepath.Join(f.Root(), entry.Name()),
 			SizeBytes:  info.Size(),
-			Verified:   true,
+			Verified:   f.isVerified(id),
 			InUse:      inUse[id],
 			LastUsedAt: info.ModTime(),
 		})
@@ -1091,6 +1099,11 @@ func (f *Fetcher) Remove(imageID string, inUse map[string]bool) error {
 		// this cannot address anything outside the cache.
 		if err := os.Remove(filepath.Join(f.Root(), name)); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("imagefetch: remove %s: %w", name, err)
+		}
+	}
+	for _, extra := range []string{f.heldPath(imageID), f.unverifiedPath(imageID)} {
+		if err := os.Remove(extra); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("imagefetch: remove %s: %w", extra, err)
 		}
 	}
 	return nil
@@ -1139,6 +1152,7 @@ func (f *Fetcher) Evict(capBytes int64, inUse map[string]bool) ([]string, error)
 		if err := os.Remove(image.LocalPath); err != nil {
 			continue
 		}
+		errlog.Log(f.markVerified(image.ImageID, true))
 		total -= image.SizeBytes
 		evicted = append(evicted, image.ImageID)
 	}

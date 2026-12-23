@@ -4,5 +4,7 @@
   "sizeBytes": 9,
   "checksum": "Checksum",
   "verified": true,
-  "signed": true
+  "signed": true,
+  "holdReason": "HoldReason",
+  "expectedChecksum": "ExpectedChecksum"
 }

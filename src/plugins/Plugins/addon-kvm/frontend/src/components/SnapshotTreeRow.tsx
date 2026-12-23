@@ -67,7 +67,7 @@ export function SnapshotRow({
       <span className="ml-auto hidden shrink-0 text-[11px] text-muted-foreground sm:inline">{meta}</span>
 
       <div className="flex shrink-0 gap-1">
-        <RevertButton vm={vm} snapshot={snapshot} isCurrent={isCurrent} onRevert={onRevert} />
+        <RevertButton vm={vm} snapshot={snapshot} onRevert={onRevert} />
         <DeleteButton vm={vm} snapshot={snapshot} branched={branched} onDelete={onDelete} />
       </div>
     </div>
@@ -77,21 +77,19 @@ export function SnapshotRow({
 function RevertButton({
   vm,
   snapshot,
-  isCurrent,
   onRevert,
 }: {
   vm: VM;
   snapshot: Snapshot;
-  isCurrent: boolean;
   onRevert: (snapshot: Snapshot) => void;
 }) {
   const { t } = useTranslation('vm');
 
   // A running guest is no longer a reason: the dialog shuts it down, with the
   // operator's consent, and starts it again afterwards if they asked.
-  let reason = '';
-  if (!vm.hostAvailable) reason = t('snapshots.tree.revertOfflineHint');
-  else if (isCurrent) reason = t('snapshots.tree.revertCurrentHint');
+  // Nor is being the snapshot the guest descends from: the guest has written since it was
+  // taken, and for a first snapshot it is the only one there is to go back to.
+  const reason = vm.hostAvailable ? '' : t('snapshots.tree.revertOfflineHint');
 
   const button = (
     <Button

@@ -482,7 +482,8 @@
       "pending": "Wartend",
       "downloading": "Wird heruntergeladen",
       "ready": "Bereit",
-      "failed": "Fehlgeschlagen"
+      "failed": "Fehlgeschlagen",
+      "held": "Entscheidung nötig"
     },
     "verified": "Prüfsumme verifiziert",
     "signed": "Signatur verifiziert",
@@ -516,6 +517,18 @@
       "body": "Es lässt sich nicht feststellen, ob das Angekommene dem entspricht, was der Herausgeber beabsichtigt hat. Dieses Image wird zum Boot-Datenträger eines Gastes; behandeln Sie es daher wie ein unsigniertes Programm.",
       "acknowledge": "Trotzdem herunterladen",
       "recorded": "Ihre Entscheidung wird im Audit-Protokoll festgehalten."
+    },
+    "held": {
+      "decide": "Über dieses Image entscheiden",
+      "mismatchTitle": "Die Prüfsumme stimmt nicht",
+      "mismatchBody": "Der Download ist nicht die Datei, die der Herausgeber angibt. Das kann ein beschädigter Download oder eine veraltete Prüfsumme sein, aber auch eine veränderte Datei. Er liegt getrennt auf dem Host und wird erst nach Ihrer Entscheidung verwendet.",
+      "missingTitle": "Keine gültige Prüfsumme gefunden",
+      "missingBody": "Die Prüfsumme des Herausgebers konnte für dieses Image nicht gelesen werden. Es lässt sich also nicht feststellen, ob ankommt, was veröffentlicht wurde. Es wurde noch nichts heruntergeladen.",
+      "expected": "Veröffentlichte Prüfsumme",
+      "actual": "Prüfsumme des Downloads",
+      "reason": "Was schiefging",
+      "keep": "Trotzdem verwenden",
+      "discard": "Nicht verwenden"
     },
     "evict": {
       "title": "{{name}} von diesem Host entfernen?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "Ein LVM-Thin-Pool speichert seine Volumes als Blockgeräte und hat daher keine durchsuchbaren Dateien.",
       "invalid_target": "Dieser Speicherort kann nicht für einen Speicherpool verwendet werden.",
       "image_unverified": "Diese Quelle veröffentlicht keine Prüfsumme, daher wurde der Download abgelehnt.",
+      "image_hold_changed": "Das Image auf dem Host hat sich seit der Frage geändert. Sehen Sie es sich noch einmal an und entscheiden Sie erneut.",
       "image_builtin": "Integrierte Katalogeinträge können nicht gelöscht werden.",
       "not_ready": "Dieser Bereich startet noch. Versuchen Sie es gleich noch einmal.",
       "library_unavailable": "In das Image-Bibliotheksverzeichnis kann nicht geschrieben werden. Die Details stehen im Serverprotokoll.",

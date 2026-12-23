@@ -77,7 +77,7 @@ func (r *recordingRPC) registrations() []sentPoolMessage {
 	return out
 }
 
-func registryService(t *testing.T, rpc *recordingRPC) *Service {
+func registryService(t *testing.T, rpc any) *Service {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {

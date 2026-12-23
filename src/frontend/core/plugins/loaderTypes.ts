@@ -212,7 +212,14 @@ export type PluginTopbarItem = {
 // `mount(el, ctx)` into the dialog.
 export type PluginFormItem = {
   plugin_slug: string;
-  resource: 'channel' | 'email_server' | 'identity_provider' | 'storage_location' | 'ai_provider' | 'secret_source';
+  resource:
+    | 'channel'
+    | 'email_server'
+    | 'identity_provider'
+    | 'storage_location'
+    | 'ai_provider'
+    | 'secret_source'
+    | 'snapshot_config';
   kind: 'config_form' | 'setup_guide' | 'selector';
   key?: string;
 };

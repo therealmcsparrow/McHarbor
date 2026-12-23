@@ -1,0 +1,16 @@
+{
+  "id": "img-fedora-45-cloud-arm64",
+  "kind": "cloud_image",
+  "distro": "fedora",
+  "release": "45",
+  "arch": "aarch64",
+  "variant": "cloud",
+  "displayName": "Fedora Cloud 45 ARM64 (server base)",
+  "sourceUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2",
+  "checksumUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-45-1.4-aarch64-CHECKSUM",
+  "signatureUrl": "https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-45-1.4-aarch64-CHECKSUM",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 596705280,
+  "initSystem": "systemd",
+  "netConfigFormat": "systemd-networkd"
+}

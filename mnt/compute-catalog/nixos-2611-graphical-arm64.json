@@ -1,0 +1,13 @@
+{
+  "id": "img-nixos-2611-graphical-arm64",
+  "kind": "iso",
+  "distro": "nixos",
+  "release": "26.11",
+  "arch": "aarch64",
+  "variant": "graphical",
+  "displayName": "NixOS 26.11 ARM64 (graphical installer)",
+  "sourceUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-aarch64-linux.iso",
+  "checksumUrl": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3221.1fbe61b5b277/nixos-graphical-26.11.3221.1fbe61b5b277-aarch64-linux.iso.sha256",
+  "checksumAlgo": "sha256",
+  "sizeBytes": 4028565504
+}

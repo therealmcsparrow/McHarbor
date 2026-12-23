@@ -205,8 +205,8 @@ type NetworkRequest struct {
 	UplinkLink     string `json:"uplinkLink,omitempty"`
 }
 
-// ImageRequest asks the agent to fetch an image. AllowUnverified applies only to an
-// operator-supplied URL; LibraryURL and LibraryToken let an agent that does not share the
+// ImageRequest asks the agent to fetch an image. AllowUnverified is the
+// operator accepting an image without a valid checksum; LibraryURL and LibraryToken let an agent that does not share the
 // library pull an upload from the server.
 type ImageRequest struct {
 	ImageID         string `json:"imageId"`
@@ -223,14 +223,17 @@ type ImageRequest struct {
 	LibraryToken    string
 }
 
-// ImageResult is a completed fetch.
+// ImageResult is a completed fetch, or with HoldReason one the host holds until the operator
+// decides: Checksum is then what arrived and ExpectedChecksum what the publisher lists.
 type ImageResult struct {
-	ImageID   string `json:"imageId"`
-	LocalPath string `json:"localPath"`
-	SizeBytes int64  `json:"sizeBytes,omitempty"`
-	Checksum  string `json:"checksum,omitempty"`
-	Verified  bool   `json:"verified"`
-	Signed    bool   `json:"signed,omitempty"`
+	ImageID          string `json:"imageId"`
+	LocalPath        string `json:"localPath"`
+	SizeBytes        int64  `json:"sizeBytes,omitempty"`
+	Checksum         string `json:"checksum,omitempty"`
+	Verified         bool   `json:"verified"`
+	Signed           bool   `json:"signed,omitempty"`
+	HoldReason       string `json:"holdReason,omitempty"`
+	ExpectedChecksum string `json:"expectedChecksum,omitempty"`
 }
 
 // ImageProgress is one sample during a download; Phase says what the percentage measures.

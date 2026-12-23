@@ -3,6 +3,8 @@
 
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import { Button } from '@resources/components/ui/Button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { resizeBlocker, type ConsoleDisplayMode } from '../console-resize';
 
 /**
@@ -11,6 +13,9 @@ import { resizeBlocker, type ConsoleDisplayMode } from '../console-resize';
  * A host-side blocker (adapter, QEMU) is known up front. A guest that never
  * answers is only known after the fact, and the agent it lacks is named,
  * because qemu-guest-agent being connected reads as "the agent is there".
+ *
+ * It is a toolbar icon and never a line above the picture: a line that comes and goes changes
+ * the size of the console, which asks the guest for a new resolution, which brings it back.
  */
 export function ConsoleResizeHint({
   kind,
@@ -37,9 +42,16 @@ export function ConsoleResizeHint({
   if (!message) return null;
 
   return (
-    <output className="mb-3 flex items-start gap-2 text-xs text-warning">
-      <IconAlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-      {message}
+    <output className="inline-flex">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon-sm">
+            <IconAlertTriangle className="size-4 text-warning" aria-hidden="true" />
+            <span className="sr-only">{message}</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-sm">{message}</TooltipContent>
+      </Tooltip>
     </output>
   );
 }

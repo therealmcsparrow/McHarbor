@@ -54,7 +54,7 @@ export function VncConsolePane({
   const screenRef = useRef<HTMLDivElement | null>(null);
   const ticket = useConsoleTicket();
 
-  const guestUnanswered = useVncResize(vm.id, screenRef, state, display.mode, display.fullscreen);
+  const guestUnanswered = useVncResize(vm.id, screenRef, state, display.mode);
 
   // The canvas lives outside this component so switching tab or page leaves
   // the session up. Mounting re-parents it; unmounting only detaches it.
@@ -96,18 +96,18 @@ export function VncConsolePane({
           disabled={state !== 'connected'}
           onSend={(strokes) => sendVncStrokes(consoleRFB(vm.id), strokes)}
         />
+        {state === 'connected' && (
+          <ConsoleResizeHint
+            kind="vnc"
+            mode={display.mode}
+            adapter={vm.displayAdapter}
+            hostResize={display.hostResize}
+            guestUnanswered={guestUnanswered}
+          />
+        )}
         {state === 'connected' && <ConsoleMenu vmId={vm.id} vmName={vm.name} environmentId={vm.environmentId} />}
       </ConsoleToolbar>
       <ConsoleErrorLine state={state} detail={detail} />
-      {state === 'connected' && (
-        <ConsoleResizeHint
-          kind="vnc"
-          mode={display.mode}
-          adapter={vm.displayAdapter}
-          hostResize={display.hostResize}
-          guestUnanswered={guestUnanswered}
-        />
-      )}
       <ConsoleScreen className="mc-glass flex min-h-0 flex-1 overflow-hidden rounded-lg">
         <div
           ref={screenRef}

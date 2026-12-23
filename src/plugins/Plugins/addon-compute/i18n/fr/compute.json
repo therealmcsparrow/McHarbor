@@ -482,7 +482,8 @@
       "pending": "En attente",
       "downloading": "Téléchargement",
       "ready": "Prête",
-      "failed": "Échec"
+      "failed": "Échec",
+      "held": "Votre décision est requise"
     },
     "verified": "Somme de contrôle vérifiée",
     "signed": "Signature vérifiée",
@@ -516,6 +517,18 @@
       "body": "Impossible de savoir si ce qui arrive correspond à ce que l'éditeur a voulu. Cette image devient le disque de démarrage d'un invité ; traitez-la comme vous traiteriez un programme non signé.",
       "acknowledge": "Télécharger quand même",
       "recorded": "Votre décision est enregistrée dans le journal d'audit."
+    },
+    "held": {
+      "decide": "Décider pour cette image",
+      "mismatchTitle": "La somme de contrôle ne correspond pas",
+      "mismatchBody": "Le téléchargement n’est pas le fichier indiqué par l’éditeur. Il peut s’agir d’un téléchargement endommagé ou d’une somme périmée, mais aussi d’un fichier modifié. Il est mis de côté sur l’hôte et n’est pas utilisé avant votre décision.",
+      "missingTitle": "Aucune somme de contrôle valide",
+      "missingBody": "La somme de contrôle de l’éditeur n’a pas pu être lue pour cette image. Rien ne permet donc de savoir si ce qui arrive est ce qui a été publié. Rien n’a encore été téléchargé.",
+      "expected": "Somme publiée",
+      "actual": "Somme du téléchargement",
+      "reason": "Ce qui a échoué",
+      "keep": "L’utiliser quand même",
+      "discard": "Ne pas l’utiliser"
     },
     "evict": {
       "title": "Retirer {{name}} de cet hôte ?",
@@ -792,6 +805,7 @@
       "pool_not_browsable": "Un pool LVM thin conserve ses volumes sous forme de périphériques bloc ; il n'a donc aucun fichier à parcourir.",
       "invalid_target": "Cet emplacement ne peut pas être utilisé pour un pool de stockage.",
       "image_unverified": "Cette source ne publie aucune somme de contrôle ; le téléchargement a donc été refusé.",
+      "image_hold_changed": "L’image sur l’hôte a changé depuis la question. Regardez-la à nouveau et décidez encore une fois.",
       "image_builtin": "Les entrées intégrées du catalogue ne peuvent pas être supprimées.",
       "not_ready": "Cette section est encore en cours de démarrage. Réessayez dans un instant.",
       "library_unavailable": "Le répertoire de la bibliothèque d'images n'est pas accessible en écriture. Les détails figurent dans le journal du serveur.",

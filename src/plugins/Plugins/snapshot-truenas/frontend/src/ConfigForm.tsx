@@ -7,41 +7,42 @@
 // dialog via `onChange`. The host owns submit, validation, and
 // audit.
 
-import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Input } from '@resources/components/ui/Input';
 import { Switch } from '@resources/components/ui/Switch';
 import { Stack } from '@resources/components/ui/Layout';
 import { Section, Field } from '@resources/components/ui/Form';
 import { Alert } from '@resources/components/ui/Alert';
+import type { Translate } from './index';
 
 export interface ConfigFormProps {
-  driver: string;
-  formData: Record<string, unknown>;
-  onChange: (data: Record<string, unknown>) => void;
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+  /** The host never sends a stored secret back; a blank one on save keeps it. */
+  editing: boolean;
+  t: Translate;
 }
 
 const API_URL_EXAMPLE = 'https://nas.local/api/v2.0';
 const DATASET_EXAMPLE = 'tank/backups';
 
-export function ConfigForm({ formData, onChange }: ConfigFormProps) {
-  const { t } = useTranslation('snapshot-truenas');
+const STORED_SECRET = '••••••••';
 
-  const set = (key: string, value: unknown) => {
-    onChange({ ...formData, [key]: value });
+export function ConfigForm({ value, onChange, editing, t }: ConfigFormProps) {
+  const set = (key: string, next: string) => {
+    onChange({ ...value, [key]: next });
   };
 
   // Default verify_tls to true when unset so the off-state is
   // explicit (matches the form field help text "Disable to
   // accept self-signed certificates").
-  const verifyTls = formData.verify_tls !== false;
+  const verifyTls = value.verify_tls !== 'false';
 
   return (
     <Stack>
       <Section title={t('form.connectionSection')}>
         <Field label={t('form.apiUrl.label')} description={t('form.apiUrl.help')}>
           <Input
-            value={(formData.api_url as string) ?? ''}
+            value={value.api_url ?? ''}
             onChange={(e) => set('api_url', e.target.value)}
             placeholder={API_URL_EXAMPLE}
             type="url"
@@ -49,9 +50,10 @@ export function ConfigForm({ formData, onChange }: ConfigFormProps) {
         </Field>
         <Field label={t('form.apiKey.label')} description={t('form.apiKey.help')}>
           <Input
-            value={(formData.api_key as string) ?? ''}
+            value={value.api_key ?? ''}
             onChange={(e) => set('api_key', e.target.value)}
             type="password"
+            placeholder={editing ? STORED_SECRET : undefined}
             autoComplete="off"
           />
         </Field>
@@ -60,7 +62,7 @@ export function ConfigForm({ formData, onChange }: ConfigFormProps) {
       <Section title={t('form.targetSection')}>
         <Field label={t('form.datasetPath.label')} description={t('form.datasetPath.help')}>
           <Input
-            value={(formData.dataset_path as string) ?? ''}
+            value={value.dataset_path ?? ''}
             onChange={(e) => set('dataset_path', e.target.value)}
             placeholder={DATASET_EXAMPLE}
           />
@@ -69,7 +71,7 @@ export function ConfigForm({ formData, onChange }: ConfigFormProps) {
 
       <Section title={t('form.advancedSection')}>
         <Field label={t('form.verifyTls.label')} description={t('form.verifyTls.help')}>
-          <Switch checked={verifyTls} onCheckedChange={(v) => set('verify_tls', v)} />
+          <Switch checked={verifyTls} onCheckedChange={(v) => set('verify_tls', v ? 'true' : 'false')} />
         </Field>
       </Section>
 

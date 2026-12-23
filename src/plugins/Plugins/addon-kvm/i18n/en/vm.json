@@ -438,7 +438,6 @@
       "now": "Now",
       "branches": "{{count}} branches",
       "branchedHint": "This snapshot has more than one branch below it. Removing it would rewrite what the other branch reads, so delete one of the branches first.",
-      "revertCurrentHint": "The guest is already on this snapshot.",
       "revertOfflineHint": "The host is not reachable.",
       "expand": "Show what is below {{name}}",
       "collapse": "Hide what is below {{name}}",

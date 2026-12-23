@@ -1,49 +1,52 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-// UMD entry for the snapshot-truenas plugin. The host's plugin
-// loader fetches this bundle and mounts it into the snapshot
-// configuration dialog.
-//
-// Two modes are exposed:
-//   - kind="config_form" → renders ConfigForm
-//   - kind="setup_guide" → renders SetupGuide
+// UMD entry for snapshot-truenas. PluginFormOutlet calls mount(el, ctx) once per slot, with
+// ctx.kind naming the view, and pushes later values through update().
 
-import React from 'react';
 import { type Root } from 'react-dom/client';
 import { ConfigForm } from './ConfigForm';
 import { SetupGuide } from './SetupGuide';
 import { guardedRoot } from './mountGuard';
 
-export interface PluginProps {
-  kind: 'config_form' | 'setup_guide';
-  driver?: string;
-  formData?: Record<string, unknown>;
-  onChange?: (data: Record<string, unknown>) => void;
-  locale?: string;
+export type Translate = (key: string, vars?: Record<string, unknown>) => string;
+
+export type MountCtx = {
+  value: Record<string, string>;
+  onChange: (next: Record<string, string>) => void;
+  kind?: 'config_form' | 'setup_guide';
+  mode?: 'create' | 'edit';
+  t?: Translate;
+};
+
+export type MountHandle = {
+  cleanup: () => void;
+  update: (patch: Partial<MountCtx>) => void;
+};
+
+// The form and the guide are mounted side by side, so every mount keeps its own root.
+export function mount(el: HTMLElement, ctx: MountCtx): MountHandle {
+  let current = ctx;
+  const root: Root = guardedRoot(el);
+  const render = () => {
+    const { kind, value, onChange, mode } = current;
+    const t: Translate = current.t ?? ((key) => key);
+    root.render(
+      kind === 'setup_guide' ? (
+        <SetupGuide t={t} />
+      ) : (
+        <ConfigForm value={value} onChange={onChange} editing={mode === 'edit'} t={t} />
+      ),
+    );
+  };
+  render();
+  return {
+    cleanup: () => root.unmount(),
+    update: (patch) => {
+      current = { ...current, ...patch };
+      render();
+    },
+  };
 }
 
-let root: Root | null = null;
-
-export function mount(el: HTMLElement, props: PluginProps) {
-  root = guardedRoot(el);
-  root.render(<PluginHost {...props} />);
-}
-
-export function unmount() {
-  root?.unmount();
-  root = null;
-}
-
-function PluginHost(props: PluginProps) {
-  if (props.kind === 'setup_guide') {
-    return <SetupGuide driver={props.driver ?? 'truenas'} locale={props.locale ?? 'en'} />;
-  }
-  return (
-    <ConfigForm
-      driver={props.driver ?? 'truenas'}
-      formData={props.formData ?? {}}
-      onChange={props.onChange ?? (() => {})}
-    />
-  );
-}
+export default { mount };

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@resources/components/ui/ConfirmDialog';
 import type { useEvictImage, useFetchImage } from '../hooks/useCompute';
 import type { ComputeImage } from '../types';
+import { HeldImageDialog } from './HeldImageDialog';
 import { UnverifiedImageDialog } from './UnverifiedImageDialog';
 import { UploadImageDialog } from './UploadImageDialog';
 
@@ -14,6 +15,8 @@ interface ImageDialogsProps {
   onCloseUpload: () => void;
   unverified: ComputeImage | null;
   onCloseUnverified: () => void;
+  held: ComputeImage | null;
+  onCloseHeld: () => void;
   evicting: ComputeImage | null;
   onCloseEvict: () => void;
   fetchImage: ReturnType<typeof useFetchImage>;
@@ -26,6 +29,8 @@ export function ImageDialogs({
   onCloseUpload,
   unverified,
   onCloseUnverified,
+  held,
+  onCloseHeld,
   evicting,
   onCloseEvict,
   fetchImage,
@@ -49,6 +54,26 @@ export function ImageDialogs({
               acknowledgeUnverified: true,
             });
             onCloseUnverified();
+          }}
+        />
+      )}
+
+      {held && (
+        <HeldImageDialog
+          image={held}
+          onClose={onCloseHeld}
+          onKeep={() => {
+            fetchImage.mutate({
+              imageId: held.id,
+              environmentId,
+              acknowledgeUnverified: true,
+              acceptChecksum: held.cache?.actualChecksum,
+            });
+            onCloseHeld();
+          }}
+          onDiscard={() => {
+            evict.mutate({ imageId: held.id, environmentId });
+            onCloseHeld();
           }}
         />
       )}

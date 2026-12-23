@@ -315,7 +315,8 @@ func (b *agentBridge) ImageFetch(ctx context.Context, envID string, req ImageReq
 	}
 	var reply agentImagePayload
 	if err := b.call(ctx, envID, msgImageFetch, wireImageRequest(req), &reply, forward); err != nil {
-		return ImageResult{}, err
+		// A held image comes back beside the error, with what the operator must judge.
+		return domainImageResult(reply), err
 	}
 	return domainImageResult(reply), nil
 }
@@ -528,6 +529,7 @@ func domainImageResult(r agentImagePayload) ImageResult {
 	return ImageResult{
 		ImageID: r.ImageID, LocalPath: r.LocalPath, SizeBytes: r.SizeBytes,
 		Checksum: r.Checksum, Verified: r.Verified, Signed: r.Signed,
+		HoldReason: r.HoldReason, ExpectedChecksum: r.ExpectedChecksum,
 	}
 }
 

@@ -9,7 +9,7 @@
   "sourceUrl": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/Rocky-10-GenericCloud-Base.latest.x86_64.qcow2",
   "checksumUrl": "https://dl.rockylinux.org/pub/rocky/10/images/x86_64/CHECKSUM",
   "checksumAlgo": "sha256",
-  "sizeBytes": 544997376,
+  "sizeBytes": 568000512,
   "initSystem": "systemd",
   "netConfigFormat": "systemd-networkd"
 }

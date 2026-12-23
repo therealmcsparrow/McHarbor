@@ -11,15 +11,6 @@ export const RESIZE_DEBOUNCE_MS = 200;
 /** How long a guest gets to answer a resize before the console says nothing did. */
 export const GUEST_ANSWER_GRACE_MS = 5000;
 
-/**
- * How often, and how many times, a VNC console asks again when the guest's
- * picture does not match its box. QEMU answers every request at once with
- * "forwarded", noVNC takes that as final, and a request made while it waited
- * was dropped, so the last size of a growing box (fullscreen) is never sent.
- */
-export const RESIZE_RETRY_MS = 1500;
-export const RESIZE_RETRIES = 3;
-
 /** A per-viewer preference: a blocked or cleared store simply means the default. */
 export function readDisplayMode(): ConsoleDisplayMode {
   try {
