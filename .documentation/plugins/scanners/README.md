@@ -33,7 +33,11 @@ install (tarball, .deb or .rpm) ships neither, so the plugins fetch their own:
 
 - When the plugin starts and finds no binary on McHarbor's `PATH`, it downloads one pinned
   release into its own install folder, `<data>/plugins/<slug>@<version>/bin/`: Trivy
-  **0.75.0**, Grype **0.120.0**, for `linux/amd64` or `linux/arm64`.
+  **0.77.0**, Grype **0.124.0**, for `linux/amd64` or `linux/arm64`.
+- Both are McHarbor's own builds of the unmodified upstream source, published as a release of
+  [McHarbor-Catalog](https://github.com/therealmcsparrow/McHarbor-Catalog/releases) and the same
+  programs the container image ships. The official binaries of these versions carry known
+  vulnerabilities in the libraries they were built with.
 - The archive is refused unless its SHA-256 matches the value pinned in the plugin, and the
   binary is moved into place only once it is complete. Nothing else in the archive is kept.
 - Uninstalling the plugin deletes its install folder, and the binary with it. A newer plugin

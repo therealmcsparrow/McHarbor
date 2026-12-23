@@ -103,6 +103,9 @@ not made; restrict the file yourself.
 | **Reset credentials** | A new passphrase and recovery key without the old ones, from an unsealed node. Every administrator is notified. It can be turned off under **Settings** in the panel |
 | **Turn off the seal** | Writes the master key back to the data directory. On a shared database the key is also shown once, for `ENCRYPTION_KEY_FILE` on the other nodes |
 
+While the seal is off, the master key is changed on the same page with **Change master key**; see
+[Encryption](../encryption/README.md#change-the-master-key).
+
 These need the passphrase or the recovery key (**Seal now** and **Reset credentials** do not). With shares, **Ask the
 share holders** opens a request of 15 minutes; when enough holders entered their share on `/unseal`, the administrator
 who asked can make one change. They stay in the web interface, because an API key cannot hold a step-up window.
