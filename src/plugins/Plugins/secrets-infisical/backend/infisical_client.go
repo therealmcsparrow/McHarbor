@@ -30,8 +30,8 @@ type upstreamError struct{ status int }
 
 func (e *upstreamError) Error() string { return fmt.Sprintf("infisical answered %d", e.status) }
 
-// identity is a machine identity's universal-auth login.
-type identity struct {
+// machineIdentity is a machine identity's universal-auth login.
+type machineIdentity struct {
 	ClientID     string `json:"client_id"`
 	ClientSecret string `json:"client_secret"`
 }
@@ -105,7 +105,7 @@ func (c *infisicalClient) client(cfg infisicalConfig) *http.Client {
 }
 
 // login exchanges the machine identity for a short-lived access token.
-func (c *infisicalClient) login(ctx context.Context, cfg infisicalConfig, id identity) (string, error) {
+func (c *infisicalClient) login(ctx context.Context, cfg infisicalConfig, id machineIdentity) (string, error) {
 	body, err := json.Marshal(map[string]string{"clientId": id.ClientID, "clientSecret": id.ClientSecret})
 	if err != nil {
 		return "", fmt.Errorf("encoding the login: %w", err)

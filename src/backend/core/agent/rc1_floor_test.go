@@ -54,7 +54,7 @@ func TestThePrereleaseAgentClearsThisReleasesFloors(t *testing.T) {
 		t.Fatalf("read repo BUILD: %v", err)
 	}
 	build := strings.TrimSpace(string(raw))
-	conn := &AgentConnection{Version: "2026.12.03-rc.2", Build: build, Capabilities: []string{CapabilityReport, CapabilityBuildx}}
+	conn := &AgentConnection{Version: "2026.12.03-rc.3", Build: build, Capabilities: []string{CapabilityReport, CapabilityBuildx}}
 	if err := (&AgentTransport{conn: conn}).BuildxSyntaxReady(); err != nil {
 		t.Errorf("buildx syntax: %v", err)
 	}

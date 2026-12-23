@@ -78,25 +78,25 @@ func (h *handler) handleTest(w http.ResponseWriter, r *http.Request) {
 	reply(w, http.StatusOK, "", map[string]bool{"ok": true})
 }
 
-func decode(w http.ResponseWriter, r *http.Request) (request, infisicalConfig, identity, bool) {
+func decode(w http.ResponseWriter, r *http.Request) (request, infisicalConfig, machineIdentity, bool) {
 	var req request
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(&req); err != nil {
 		reply(w, http.StatusBadRequest, "invalid_body", nil)
-		return req, infisicalConfig{}, identity{}, false
+		return req, infisicalConfig{}, machineIdentity{}, false
 	}
-	var id identity
+	var id machineIdentity
 	if err := json.Unmarshal([]byte(req.Credentials), &id); err != nil || id.ClientID == "" || id.ClientSecret == "" {
 		reply(w, http.StatusBadRequest, "invalid_credentials", nil)
-		return req, infisicalConfig{}, identity{}, false
+		return req, infisicalConfig{}, machineIdentity{}, false
 	}
 	cfg, err := parseConfig(req.Config)
 	if errors.Is(err, errInsecureHTTP) {
 		reply(w, http.StatusBadRequest, "insecure_http_refused", nil)
-		return req, infisicalConfig{}, identity{}, false
+		return req, infisicalConfig{}, machineIdentity{}, false
 	}
 	if err != nil {
 		reply(w, http.StatusBadRequest, "invalid_config", nil)
-		return req, infisicalConfig{}, identity{}, false
+		return req, infisicalConfig{}, machineIdentity{}, false
 	}
 	return req, cfg, id, true
 }
