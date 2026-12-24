@@ -705,12 +705,12 @@ jobs:
 
   build-plugin-prereleases:
     name: Build plugin prereleases (unsigned)
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.part.runner }}
     needs: [verify, build-plugin-frontends]
     if: inputs.plugin_slugs != ''
     strategy:
       matrix:
-        part: ${{ fromJSON(needs.verify.outputs.plugin_parts || '[{"index":0,"slugs":""}]') }}
+        part: ${{ fromJSON(needs.verify.outputs.plugin_parts || '[{"index":0,"slugs":"","platform":"linux/amd64","runner":"ubuntu-latest"}]') }}
     timeout-minutes: 340
     permissions:
       contents: read
@@ -725,6 +725,14 @@ jobs:
       sums_5: ${{ steps.sums.outputs.sums_5 }}
       sums_6: ${{ steps.sums.outputs.sums_6 }}
       sums_7: ${{ steps.sums.outputs.sums_7 }}
+      sums_8: ${{ steps.sums.outputs.sums_8 }}
+      sums_9: ${{ steps.sums.outputs.sums_9 }}
+      sums_10: ${{ steps.sums.outputs.sums_10 }}
+      sums_11: ${{ steps.sums.outputs.sums_11 }}
+      sums_12: ${{ steps.sums.outputs.sums_12 }}
+      sums_13: ${{ steps.sums.outputs.sums_13 }}
+      sums_14: ${{ steps.sums.outputs.sums_14 }}
+      sums_15: ${{ steps.sums.outputs.sums_15 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -803,6 +811,7 @@ jobs:
       - name: Package unsigned plugins
         env:
           MCHARBOR_PLUGIN_STAGE: build
+          MCHARBOR_PLUGIN_PLATFORM: ${{ matrix.part.platform }}
           MCHARBOR_PLUGIN_STAGE_DIR: ${{ env.PLUGIN_STAGE_DIR }}
           MCHARBOR_PREBUILT_FRONTEND: '1'
           PLUGIN_SLUGS: ${{ matrix.part.slugs }}
@@ -944,6 +953,7 @@ jobs:
           const prefix = `${process.env.CATALOG_BASE}/Plugins/files/`;
           const suffixed = (v) => /^[0-9]+\.[0-9]+\.[0-9]+-/.test(String(v));
           const bad = [];
+          const builds = (rows) => rows.flatMap((v) => [v, ...Object.values(v.platforms || {}).map((b) => ({ ...b, version: v.version }))]);
           const entries = [];
           for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
             const doc = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
@@ -958,7 +968,7 @@ jobs:
             for (const v of e.prerelease_versions || []) {
               if (!suffixed(v.version)) bad.push(`${id}: stable ${v.version} sits in prerelease_versions[]`);
             }
-            for (const v of [...(e.versions || []), ...(e.prerelease_versions || [])]) {
+            for (const v of builds([...(e.versions || []), ...(e.prerelease_versions || [])])) {
               const url = v.download_url || '';
               if (!url.startsWith(prefix)) bad.push(`${id}: ${url}`);
               else if (!fs.existsSync(path.join(dir, 'files', url.slice(prefix.length)))) bad.push(`${id}: missing ${url.slice(prefix.length)}`);

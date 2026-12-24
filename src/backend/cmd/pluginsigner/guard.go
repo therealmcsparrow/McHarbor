@@ -330,10 +330,14 @@ func compareIndexes(signedRaw []byte, dir string, root *catalogtrust.Root, rebui
 
 func checkRebuilt(slug string, e, old map[string]any, dir string, root *catalogtrust.Root) []string {
 	prior := map[string]string{}
+	platforms := map[string]bool{}
 	var newestStable, newestPre string
 	for _, r := range entryRows(old) {
 		v, _ := r["version"].(string)
 		prior[v] = canonical(r)
+		for p := range rowBuilds(r) {
+			platforms[p] = true
+		}
 		if versionorder.IsPrerelease(v) {
 			if newestPre == "" || versionorder.Compare(v, newestPre) > 0 {
 				newestPre = v
@@ -363,13 +367,46 @@ func checkRebuilt(slug string, e, old map[string]any, dir string, root *catalogt
 		if err := checkBuiltRow(slug, v, r, dir, root); err != nil {
 			problems = append(problems, err.Error())
 		}
+		have := rowBuilds(r)
+		for p := range platforms {
+			if _, ok := have[p]; !ok {
+				problems = append(problems, fmt.Sprintf("%s %s: the signed index has a %s build and this one does not", slug, v, p))
+			}
+		}
 	}
 	return problems
 }
 
-// checkBuiltRow ties a rebuilt row to the tarball on disk and to a release key of the trust list.
+// rowBuilds returns the builds a row lists beside its own linux/amd64 one, by platform.
+func rowBuilds(r map[string]any) map[string]map[string]any {
+	list, _ := r["platforms"].(map[string]any)
+	out := make(map[string]map[string]any, len(list))
+	for p, item := range list {
+		b, _ := item.(map[string]any)
+		out[p] = b
+	}
+	return out
+}
+
+// checkBuiltRow ties every build of a rebuilt row to its tarball on disk and to a release key.
 func checkBuiltRow(slug, version string, r map[string]any, dir string, root *catalogtrust.Root) error {
-	name := slug + "-" + version + ".tar.gz"
+	if err := checkBuild(slug, version, slug+"-"+version+".tar.gz", r, dir, root); err != nil {
+		return err
+	}
+	for p, b := range rowBuilds(r) {
+		if p != "linux/arm64" {
+			return fmt.Errorf("%s %s: unknown platform %q", slug, version, p)
+		}
+		name := slug + "-" + version + "-" + strings.ReplaceAll(p, "/", "-") + ".tar.gz"
+		if err := checkBuild(slug, version, name, b, dir, root); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkBuild ties one build to files/<name> and to a release key of the trust list.
+func checkBuild(slug, version, name string, r map[string]any, dir string, root *catalogtrust.Root) error {
 	if url, _ := r["download_url"].(string); url != root.Catalog+"/files/"+name {
 		return fmt.Errorf("%s %s: download_url %q is not %s/files/%s", slug, version, url, root.Catalog, name)
 	}

@@ -26,29 +26,51 @@ build, sign and fork it.
   reporting decision, not a security one: hiding unfixed vulnerabilities makes a patch
   queue tidier and a risk review wrong.
 
-## On a native install
+## Where Trivy and Grype come from
 
-The container image ships the `trivy` and `grype` binaries in `/usr/local/bin`. A native
-install (tarball, .deb or .rpm) ships neither, so the plugins fetch their own:
+McHarbor ships neither program, in the container image or in a native install. Each plugin fetches
+its own:
 
-- When the plugin starts and finds no binary on McHarbor's `PATH`, it downloads one pinned
-  release into its own install folder, `<data>/plugins/<slug>@<version>/bin/`: Trivy
-  **0.77.0**, Grype **0.124.0**, for `linux/amd64` or `linux/arm64`.
+- When the plugin starts and finds no `trivy` or `grype` on McHarbor's `PATH`, it downloads one
+  pinned release into its own install folder, `<data>/plugins/<slug>@<version>/bin/`: Trivy
+  **0.77.0**, Grype **0.124.0**, for `linux/amd64` or `linux/arm64`. That is about 50 MB per
+  scanner.
 - Both are McHarbor's own builds of the unmodified upstream source, published as a release of
-  [McHarbor-Catalog](https://github.com/therealmcsparrow/McHarbor-Catalog/releases) and the same
-  programs the container image ships. The official binaries of these versions carry known
-  vulnerabilities in the libraries they were built with.
+  [McHarbor-Catalog](https://github.com/therealmcsparrow/McHarbor-Catalog/releases). The official
+  binaries of these versions carry known vulnerabilities in the libraries they were built with.
 - The archive is refused unless its SHA-256 matches the value pinned in the plugin, and the
   binary is moved into place only once it is complete. Nothing else in the archive is kept.
-- Uninstalling the plugin deletes its install folder, and the binary with it. A newer plugin
-  build may pin a newer release; the scanner moves with the plugin.
-- A binary already on `PATH` always wins, so the container never downloads anything, and an
-  air-gapped host can put its own copy in `/usr/local/bin`.
+- The folder is on the data volume, so a restart or a new container downloads nothing. Uninstalling
+  the plugin deletes the folder and the binary with it. A newer plugin build may pin a newer
+  release; the scanner moves with the plugin.
+- A binary already on `PATH` always wins.
+
+The container image carried both programs up to 2026.12.03 build 202612232139. After an upgrade from
+such a build the plugins download theirs at the first start, and scans work again within a few
+minutes.
+
+### Without internet access
+
+Put your own copy on the `PATH`. On a native install that is `/usr/local/bin/trivy` or
+`/usr/local/bin/grype`. For the container, mount the file:
+
+```yaml
+services:
+  mcharbor:
+    volumes:
+      - ./bin/trivy:/usr/local/bin/trivy:ro
+```
+
+The archives are on the McHarbor-Catalog release above; unpack one and make the file executable. The
+vulnerability database is a separate download the scanner makes itself, so an air-gapped host also
+needs a mirror of that.
+
+### While the download runs
 
 The download needs outbound access to `github.com` (and its release storage) once per
 plugin install. Until it finishes the scanner reads **Binary missing**, and its **Test** says
 whether the download is still running or why it failed; the reason is also logged as
-`scanner-trivy: downloading trivy failed`. Their vulnerability databases are cached under the
+`scanner-trivy: downloading trivy failed`. After a failed download the next scan or **Test** starts a new one. Their vulnerability databases are cached under the
 `mcharbor` user's home, `/var/lib/mcharbor`. Clair needs no binary; it reads **Not
 configured** until it has a server URL.
 

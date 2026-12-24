@@ -239,6 +239,7 @@
     "failed": "Herstel mislukt"
   },
   "card": {
+    "noBuild": "Niet voor deze processor",
     "createdBy": "Gemaakt door",
     "readOnlyShort": "ro",
     "prerelease": "Voorlopige versie",

@@ -218,6 +218,9 @@ breaking change from v1. The contract is `src/contracts/plugincatalog/v2.yaml`.
   a host reads its channel to choose between the two lists.
 - Each row carries `version`, `build`, `download_url`, `min_mcharbor` and `signature`.
   A version that does not parse is refused by the reader.
+- Those fields describe the `linux/amd64` build, which `platform` says. `platforms["linux/arm64"]`
+  holds the ARM64 build with its own `build`, `download_url`, `checksum`, `signature` and SBOM
+  fields. See [Two processors](#two-processors).
 - The writer merges with the entry already on disk, reads both lists so an entry an earlier writer
   left with a prerelease inside `versions[]` is rewritten into the split, and refuses a version or floor that does
   not parse, an existing entry that is not valid JSON, and an incoming row older than the
@@ -225,6 +228,29 @@ breaking change from v1. The contract is `src/contracts/plugincatalog/v2.yaml`.
 
 Every plugin is rebuilt once for this change, because the host and the catalog reader moved
 together.
+
+### Two processors
+
+A plugin is machine code, so it needs one build for each processor McHarbor runs on.
+`MCHARBOR_PLUGIN_PLATFORM` chooses the one a build stage makes; the sign stage puts every build it
+finds in the stage folder into one catalog row:
+
+```bash
+export MCHARBOR_PLUGIN_STAGE_DIR=/tmp/stage
+MCHARBOR_PLUGIN_STAGE=build ./build-plugin.sh comm-slack <catalog-url>
+MCHARBOR_PLUGIN_STAGE=build MCHARBOR_PLUGIN_PLATFORM=linux/arm64 ./build-plugin.sh comm-slack <catalog-url>
+MCHARBOR_PLUGIN_STAGE=sign ./build-plugin.sh comm-slack <catalog-url>
+```
+
+The ARM64 file is `files/<slug>-<version>-linux-arm64.tar.gz`. The Catalog workflow builds it on an
+ARM machine; on an amd64 machine Docker emulates one, which takes several times as long. A run
+without a stage makes the amd64 build alone, which is enough for a local catalog. The published
+catalog refuses to lose a build it already lists.
+
+A host reads the build for its own processor. When a row says what it is built for and has nothing
+for this host, the Plugin Store shows **Not for this processor**. For a row that does not say, and for
+an uploaded file, the installer reads the processor from the `.so` itself and refuses a wrong one with
+`err.plugin.wrong_processor`.
 
 ## Uninstall
 

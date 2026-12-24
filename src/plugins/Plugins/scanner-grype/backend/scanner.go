@@ -44,7 +44,7 @@ func (c *grypeClient) Available(_ context.Context, _ map[string]string) bool {
 func (c *grypeClient) Test(ctx context.Context, _ map[string]string) error {
 	path := c.bin.path()
 	if path == "" {
-		return errors.New(c.bin.status())
+		return errors.New(c.bin.missing())
 	}
 	cmd := exec.CommandContext(ctx, path, "version")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -73,7 +73,7 @@ func (c *grypeClient) Scan(ctx context.Context, config map[string]string, imageR
 
 	path := c.bin.path()
 	if path == "" {
-		return plugin.ScanReport{}, errors.New(c.bin.status())
+		return plugin.ScanReport{}, errors.New(c.bin.missing())
 	}
 	cmd := exec.CommandContext(ctx, path, args...)
 	out, err := cmd.Output()
@@ -230,7 +230,7 @@ func (c *grypeClient) TestSteps(ctx context.Context, _ map[string]string) ([]plu
 		return append(steps, plugin.ScannerTestStep{
 			Name:    "binary",
 			Status:  "fail",
-			Detail:  c.bin.status(),
+			Detail:  c.bin.missing(),
 			Latency: since(start),
 		}), nil
 	}

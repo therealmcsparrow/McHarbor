@@ -4,7 +4,7 @@ Aqua Security's Trivy: OS packages and language dependencies, scanned locally.
 
 ## What it does
 
-Wraps the Trivy CLI that ships in the McHarbor container image.
+Wraps the Trivy CLI, which the plugin downloads into its own folder when none is on the PATH.
 
 Trivy was the built-in default scanner before the engines moved into
 plugins, so the host auto-installs this plugin on an upgrade that had

@@ -36,27 +36,31 @@ current="$(tr -d '[:space:]' < "$root/VERSION")"
 expect "the current version has release text" 0 bash "$here/changelog-section.sh" "$current" "$root/CHANGELOG.md"
 
 shards() { bash "$here/plugin-shards.sh" "$@"; }
-same "one machine" '[{"index":0,"slugs":"a b c"}]' "$(shards 1 'a b  c')"
-same "four machines" '[{"index":0,"slugs":"a e"},{"index":1,"slugs":"b"},{"index":2,"slugs":"c"},{"index":3,"slugs":"d"}]' "$(shards 4 'a b c d e')"
-same "no more machines than plugins" '[{"index":0,"slugs":"a"},{"index":1,"slugs":"b"}]' "$(shards 8 'a b')"
+amd() { printf '{"index":%s,"slugs":"%s","platform":"linux/amd64","runner":"ubuntu-latest"}' "$1" "$2"; }
+arm() { printf '{"index":%s,"slugs":"%s","platform":"linux/arm64","runner":"ubuntu-24.04-arm"}' "$1" "$2"; }
+same "one machine per processor" "[$(amd 0 'a b c'),$(arm 1 'a b c')]" "$(shards 1 'a b  c')"
+same "four machines per processor" "[$(amd 0 'a e'),$(amd 1 b),$(amd 2 c),$(amd 3 d),$(arm 4 'a e'),$(arm 5 b),$(arm 6 c),$(arm 7 d)]" "$(shards 4 'a b c d e')"
+same "no more machines than plugins" "[$(amd 0 a),$(amd 1 b),$(arm 2 a),$(arm 3 b)]" "$(shards 8 'a b')"
 expect "a slug twice" 1 shards 4 'a b a'
 expect "not a slug" 1 shards 1 'a "b'
 expect "an unsupported count" 2 shards 3 'a'
 total="$(grep -cvE '^[[:space:]]*(#|$)' "$root/scripts/development/plugins.list")"
 for n in 1 4 8; do
-  same "$n machines cover plugins.list" "$total $n" "$(shards "$n" all | jq -r '"\([.[].slugs | split(" ")] | add | unique | length) \(length)"' | tr -d '\r')"
+  same "$n machines cover plugins.list" "$total $total $((n * 2))" "$(shards "$n" all | jq -r '. as $all | [("linux/amd64", "linux/arm64") as $p | [$all[] | select(.platform == $p) | .slugs | split(" ")] | add | unique | length] + [$all | length] | join(" ")' | tr -d '\r')"
 done
 
 stage="$work/stage"
-plan='[{"index":0,"slugs":"a c"},{"index":1,"slugs":"a-b"}]'
+plan="[$(amd 0 'a c'),$(amd 1 a-b),$(arm 2 'a c a-b')]"
 hash() { (cd "$stage" && find . -type f "$@" | sort | xargs sha256sum | base64 | tr -d '\n'); }
 sums() {
-  SUMS_JSON="$(jq -nc --arg a "$(hash ! -name 'a-b*')" --arg b "$(hash -name 'a-b*')" '{sums_0: $a, sums_1: $b}')"
+  SUMS_JSON="$(jq -nc --arg a "$(hash ! -name 'a-b*' ! -name '*-linux-arm64*')" --arg b "$(hash -name 'a-b*' ! -name '*-linux-arm64*')" --arg c "$(hash -name '*-linux-arm64*')" '{sums_0: $a, sums_1: $b, sums_2: $c}')"
   export SUMS_JSON
 }
 fill() {
   rm -rf "$stage"; mkdir -p "$stage"
-  for s in a c a-b; do echo "$s" > "$stage/$s-1.0.0.tar.gz"; echo 1 > "$stage/$s.build"; echo "{}" > "$stage/$s-1.0.0.tar.gz.spdx.json"; done
+  for s in a c a-b; do for p in "" -linux-arm64; do
+    echo "$s$p" > "$stage/$s-1.0.0$p.tar.gz"; echo 1 > "$stage/$s$p.build"; echo "{}" > "$stage/$s-1.0.0$p.tar.gz.spdx.json"
+  done; done
   sums
 }
 check() { bash "$here/check-plugin-stage.sh" "$stage" "$plan"; }
@@ -65,9 +69,11 @@ fill; rm "$stage/c-1.0.0.tar.gz.spdx.json"; sums; expect "a plugin without an SB
 fill; echo x >> "$stage/a-1.0.0.tar.gz"; expect "a changed tarball" 1 check
 fill; echo x > "$stage/evil-1.0.0.tar.gz"; expect "a file nobody hashed" 1 check
 fill; rm "$stage/a-b-1.0.0.tar.gz"; expect "a missing tarball" 1 check
+fill; rm "$stage"/a-b-1.0.0-linux-arm64.tar.gz*; sums; expect "a plugin without its ARM64 build" 1 check
+fill; rm "$stage"/a-b-1.0.0.tar.gz*; sums; expect "a plugin with only its ARM64 build" 1 check
 fill; SUMS_JSON="$(jq -c 'del(.sums_1)' <<< "$SUMS_JSON")"; expect "a machine without hashes" 1 check
 fill; SUMS_JSON="$(jq -c '.sums_1 = .sums_0' <<< "$SUMS_JSON")"; expect "a plugin from two machines" 1 check
-fill; plan='[{"index":0,"slugs":"a c d"},{"index":1,"slugs":"a-b"}]'; expect "a plugin that was never built" 1 check
+fill; plan="[$(amd 0 'a c d'),$(amd 1 a-b),$(arm 2 'a c a-b')]"; expect "a plugin that was never built" 1 check
 
 mkdir -p "$work/bare"
 expect "no trust metadata yet" 0 bash "$here/sign-catalog-timestamp.sh" "$work/bare"

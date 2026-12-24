@@ -139,6 +139,7 @@ func readLocalCatalogDir(dir string) ([]PluginEntry, error) {
 		// DownloadURL, Checksum, Signature) on the same file.
 		versions := make([]PluginVersion, 0, len(raw_catalogFile.Versions)+1)
 		for _, v := range raw_catalogFile.Versions {
+			v = v.forPlatform(hostPlatform())
 			if strings.TrimSpace(v.Version) == "" || strings.TrimSpace(v.DownloadURL) == "" || !usableVersion(v.Version) {
 				slog.Warn("plugin catalog: version row missing or unparsable version/url",
 					"file", name, "version", v.Version)
@@ -148,6 +149,7 @@ func readLocalCatalogDir(dir string) ([]PluginEntry, error) {
 			versions = append(versions, v)
 		}
 		versions = append(versions, prereleaseRows(raw_catalogFile, func(v PluginVersion) (PluginVersion, bool) {
+			v = v.forPlatform(hostPlatform())
 			if strings.TrimSpace(v.DownloadURL) == "" {
 				return v, false
 			}
