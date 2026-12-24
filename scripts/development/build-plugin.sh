@@ -155,6 +155,9 @@ ENVIRONMENT OVERRIDES
     MCHARBOR_PLUGIN_TRUST_KEY             default: ${TRUST_KEY}
     MCHARBOR_PLUGIN_STAGE                 all (default), build or sign; build and sign need MCHARBOR_PLUGIN_STAGE_DIR
     MCHARBOR_PLUGIN_STAGE_DIR             folder that carries the tarball between the build and sign stages
+    MCHARBOR_PLUGIN_PLATFORM              linux/amd64 (default) or linux/arm64, for the build stage. The
+                                          published catalog needs both: run the build stage once for each,
+                                          then one sign stage, which writes them into one catalog row
     MCHARBOR_PREBUILT_FRONTEND            1 uses the existing frontend/<slug>.umd.cjs instead of running npm
     MCHARBOR_PLUGIN_NO_CACHE              1 builds the packager image with --no-cache
     MCHARBOR_SYFT_IMAGE                   default: ${SYFT_IMAGE}
@@ -284,6 +287,23 @@ case "${stage}" in
     build|sign) [ -n "${stage_dir}" ] || die "MCHARBOR_PLUGIN_STAGE=${stage} needs MCHARBOR_PLUGIN_STAGE_DIR" ;;
     *) die "MCHARBOR_PLUGIN_STAGE must be all, build or sign, got '${stage}'" ;;
 esac
+platform="${MCHARBOR_PLUGIN_PLATFORM:-linux/amd64}"
+case "${platform}" in
+    linux/amd64) platform_suffix="" ;;
+    linux/arm64) platform_suffix="-linux-arm64" ;;
+    *) die "MCHARBOR_PLUGIN_PLATFORM must be linux/amd64 or linux/arm64, got '${platform}'" ;;
+esac
+if [ "${stage}" != build ] && [ "${platform}" != linux/amd64 ]; then
+    die "${platform} is built with MCHARBOR_PLUGIN_STAGE=build; the sign stage then picks it up from the stage dir"
+fi
+
+check_so() {
+    so_member="$(tar -tzf "$1" | grep -E "^(\./)?backend/${slug}\.so$" | head -n 1)"
+    [ -n "${so_member}" ] || die "$(basename "$1") holds no backend/${slug}.so"
+    case "$2" in linux/amd64) so_want=62 ;; linux/arm64) so_want=183 ;; esac
+    so_got="$(tar -xzOf "$1" "${so_member}" 2>/dev/null | od -An -tu1 -j18 -N1 | tr -d '[:space:]')"
+    [ "${so_got}" = "${so_want}" ] || die "backend/${slug}.so in $(basename "$1") is not built for $2 (ELF machine ${so_got:-none})"
+}
 
 if [ "${stage}" != build ]; then
     [ -f "${SIGNING_KEY}" ] || die "signing key not found: ${SIGNING_KEY} (see --help)"
@@ -396,34 +416,39 @@ fi
 # does not understand MSYS paths. MSYS auto-converts bare arguments but not a
 # value embedded after a comma, so `type=tar,dest=/tmp/...` would land in
 # C:\tmp\... while the shell looks under the MSYS root. Convert explicitly.
-tarball_name="${slug}-${version}.tar.gz"
+tarball_name="${slug}-${version}${platform_suffix}.tar.gz"
 sbom_name="${tarball_name}.spdx.json"
+arm_name="${slug}-${version}-linux-arm64.tar.gz"
+arm_stamp=""
+
+take_from_stage() {
+    take_tarball="$1"; take_stamp="$2"; take_platform="$3"
+    for f in "${take_tarball}" "${take_tarball}.sha256" "${take_stamp}" "${take_tarball}.spdx.json" "${take_tarball}.spdx.json.sha256"; do
+        [ -f "${stage_dir}/${f}" ] || die "stage dir has no ${f}; run the build stage for ${take_platform} first"
+    done
+    taken_stamp="$(tr -d '[:space:]' < "${stage_dir}/${take_stamp}")"
+    case "${taken_stamp}" in
+        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
+        *) die "stage build stamp '${taken_stamp}' is not yyyyMMddHHmm" ;;
+    esac
+    for f in "${take_tarball}" "${take_tarball}.spdx.json"; do
+        cp "${stage_dir}/${f}" "${tmp_dir}/packaged/${f}" || die "cannot stage ${f}"
+        expected_sum="$(awk '{print $1; exit}' "${stage_dir}/${f}.sha256")"
+        actual_sum="$(sha256sum "${tmp_dir}/packaged/${f}" | awk '{print $1}')"
+        [ -n "${expected_sum}" ] && [ "${expected_sum}" = "${actual_sum}" ] || die "${f} does not match its recorded sha256"
+        step "verified ${f} (sha256 ${actual_sum})"
+    done
+    check_so "${tmp_dir}/packaged/${take_tarball}" "${take_platform}"
+}
 
 if [ "${stage}" = sign ]; then
     mkdir -p "${tmp_dir}/packaged"
-    for f in "${tarball_name}" "${tarball_name}.sha256" "${slug}.build"; do
-        [ -f "${stage_dir}/${f}" ] || die "stage dir has no ${f}; run the build stage first"
-    done
-    build_stamp="$(tr -d '[:space:]' < "${stage_dir}/${slug}.build")"
-    case "${build_stamp}" in
-        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
-        *) die "stage build stamp '${build_stamp}' is not yyyyMMddHHmm" ;;
-    esac
-    cp "${stage_dir}/${tarball_name}" "${tmp_dir}/packaged/${tarball_name}" || die "cannot stage ${tarball_name}"
-    expected_sum="$(awk '{print $1; exit}' "${stage_dir}/${tarball_name}.sha256")"
-    actual_sum="$(sha256sum "${tmp_dir}/packaged/${tarball_name}" | awk '{print $1}')"
-    [ -n "${expected_sum}" ] && [ "${expected_sum}" = "${actual_sum}" ] || die "${tarball_name} does not match its recorded sha256"
-    tar -tzf "${tmp_dir}/packaged/${tarball_name}" | grep -qE "^(\./)?backend/${slug}\.so$" \
-        || die "${tarball_name} holds no backend/${slug}.so"
-    step "verified ${tarball_name} (sha256 ${actual_sum})"
-    for f in "${sbom_name}" "${sbom_name}.sha256"; do
-        [ -f "${stage_dir}/${f}" ] || die "stage dir has no ${f}; run the build stage first"
-    done
-    cp "${stage_dir}/${sbom_name}" "${tmp_dir}/packaged/${sbom_name}" || die "cannot stage ${sbom_name}"
-    expected_sbom="$(awk '{print $1; exit}' "${stage_dir}/${sbom_name}.sha256")"
-    actual_sbom="$(sha256sum "${tmp_dir}/packaged/${sbom_name}" | awk '{print $1}')"
-    [ -n "${expected_sbom}" ] && [ "${expected_sbom}" = "${actual_sbom}" ] || die "${sbom_name} does not match its recorded sha256"
-    step "verified ${sbom_name} (sha256 ${actual_sbom})"
+    take_from_stage "${tarball_name}" "${slug}.build" linux/amd64
+    build_stamp="${taken_stamp}"
+    if [ -f "${stage_dir}/${arm_name}" ]; then
+        take_from_stage "${arm_name}" "${slug}-linux-arm64.build" linux/arm64
+        arm_stamp="${taken_stamp}"
+    fi
 else
 if command -v cygpath >/dev/null 2>&1; then
     docker_context="$(cygpath -w "${REPO_ROOT}")"
@@ -440,6 +465,7 @@ no_cache_flag=()
 [ "${MCHARBOR_PLUGIN_NO_CACHE:-0}" = "1" ] && no_cache_flag=(--no-cache)
 docker buildx build \
     "${no_cache_flag[@]}" \
+    --platform "${platform}" \
     --target "${PACKAGER_TARGET}" \
     --build-arg "PLUGIN_SLUG=${slug}" \
     --build-arg "PLUGIN_VERSION=${version}" \
@@ -449,13 +475,14 @@ docker buildx build \
     "${docker_context}" \
     || die "docker buildx build failed for ${slug}@${version}"
 
-step "extracting packaged/${tarball_name}"
-tar -x -f "${tmp_dir}/packager.tar" -C "${tmp_dir}" "packaged/${tarball_name}" \
-    || die "packager output did not contain packaged/${tarball_name}"
-[ -f "${tmp_dir}/packaged/${tarball_name}" ] || \
-    die "packager output did not contain packaged/${tarball_name}"
-tar -tzf "${tmp_dir}/packaged/${tarball_name}" | grep -qE "^(\./)?backend/${slug}\.so$" \
-    || die "${tarball_name} holds no backend/${slug}.so"
+packager_name="${slug}-${version}.tar.gz"
+step "extracting packaged/${packager_name}"
+tar -x -f "${tmp_dir}/packager.tar" -C "${tmp_dir}" "packaged/${packager_name}" \
+    || die "packager output did not contain packaged/${packager_name}"
+if [ "${packager_name}" != "${tarball_name}" ]; then
+    mv "${tmp_dir}/packaged/${packager_name}" "${tmp_dir}/packaged/${tarball_name}" || die "cannot name ${tarball_name}"
+fi
+check_so "${tmp_dir}/packaged/${tarball_name}" "${platform}"
 fi
 
 # ---------------------------------------------------------------------------
@@ -489,7 +516,7 @@ if [ "${stage}" = build ]; then
     ( cd "${stage_dir}" && sha256sum "${sbom_name}" > "${sbom_name}.sha256" ) || die "cannot hash ${sbom_name}"
     cp "${tmp_dir}/packaged/${tarball_name}" "${stage_dir}/${tarball_name}" || die "cannot write the stage tarball"
     ( cd "${stage_dir}" && sha256sum "${tarball_name}" > "${tarball_name}.sha256" ) || die "cannot hash ${tarball_name}"
-    printf '%s\n' "${build_stamp}" > "${stage_dir}/${slug}.build"
+    printf '%s\n' "${build_stamp}" > "${stage_dir}/${slug}${platform_suffix}.build"
     step "build stage done: ${stage_dir}/${tarball_name} (unsigned)"
     exit 0
 fi
@@ -525,34 +552,36 @@ fi
 # shellcheck disable=SC2086
 ( cd "${REPO_ROOT}/src/backend"     && GOTOOLCHAIN="${MCHARBOR_GOTOOLCHAIN:-auto}" go run ./cmd/pluginsigner ${signer_args} )     || die "signing failed for ${tarball_name}"
 
-[ -f "${tmp_dir}/packaged/${sig_name}" ] || die "signer did not produce ${sig_name}"
+signed_tarballs="${tarball_name}"
+[ -n "${arm_stamp}" ] && signed_tarballs="${tarball_name} ${arm_name}"
+for f in ${signed_tarballs}; do
+    [ -f "${tmp_dir}/packaged/${f}.sig" ] || die "signer did not produce ${f}.sig"
+done
 
 # The SBOM must still describe this tarball before a key covers it.
-"${python_bin}" -I "${script_dir}/sbom_bind.py" verify --sbom "${tmp_dir}/packaged/${sbom_name}" \
-    --slug "${slug}" --tarball "${tmp_dir}/packaged/${tarball_name}" \
-    || die "${sbom_name} is not bound to ${tarball_name}; refusing to sign it"
-
-sbom_signer_args="-file ${tmp_dir}/packaged/${sbom_name} -key ${SIGNING_KEY}"
-[ -f "${TRUST_KEY}" ] && sbom_signer_args="${sbom_signer_args} -trust ${TRUST_KEY}"
-step "signing ${sbom_name}"
-# shellcheck disable=SC2086
-( cd "${REPO_ROOT}/src/backend" && GOTOOLCHAIN="${MCHARBOR_GOTOOLCHAIN:-auto}" go run ./cmd/pluginsigner ${sbom_signer_args} ) \
-    || die "signing failed for ${sbom_name}"
-[ -f "${tmp_dir}/packaged/${sbom_name}.sig" ] || die "signer did not produce ${sbom_name}.sig"
+for f in ${signed_tarballs}; do
+    "${python_bin}" -I "${script_dir}/sbom_bind.py" verify --sbom "${tmp_dir}/packaged/${f}.spdx.json" \
+        --slug "${slug}" --tarball "${tmp_dir}/packaged/${f}" \
+        || die "${f}.spdx.json is not bound to ${f}; refusing to sign it"
+    sbom_signer_args="-file ${tmp_dir}/packaged/${f}.spdx.json -key ${SIGNING_KEY}"
+    [ -f "${TRUST_KEY}" ] && sbom_signer_args="${sbom_signer_args} -trust ${TRUST_KEY}"
+    step "signing ${f}.spdx.json"
+    # shellcheck disable=SC2086
+    ( cd "${REPO_ROOT}/src/backend" && GOTOOLCHAIN="${MCHARBOR_GOTOOLCHAIN:-auto}" go run ./cmd/pluginsigner ${sbom_signer_args} ) \
+        || die "signing failed for ${f}.spdx.json"
+    [ -f "${tmp_dir}/packaged/${f}.spdx.json.sig" ] || die "signer did not produce ${f}.spdx.json.sig"
+done
 
 # ---------------------------------------------------------------------------
 # 4. Fill the output folder in the shape of a live catalog
 # ---------------------------------------------------------------------------
 
-cp "${tmp_dir}/packaged/${tarball_name}" "${output_files_dir}/${tarball_name}" \
-    || die "cannot write ${output_files_dir}/${tarball_name}"
-cp "${tmp_dir}/packaged/${sig_name}" "${output_files_dir}/${sig_name}" \
-    || die "cannot write ${output_files_dir}/${sig_name}"
-
-cp "${tmp_dir}/packaged/${sbom_name}" "${output_files_dir}/${sbom_name}" \
-    || die "cannot write ${output_files_dir}/${sbom_name}"
-cp "${tmp_dir}/packaged/${sbom_name}.sig" "${output_files_dir}/${sbom_name}.sig" \
-    || die "cannot write ${output_files_dir}/${sbom_name}.sig"
+for f in ${signed_tarballs}; do
+    for side in "" .sig .spdx.json .spdx.json.sig; do
+        cp "${tmp_dir}/packaged/${f}${side}" "${output_files_dir}/${f}${side}" \
+            || die "cannot write ${output_files_dir}/${f}${side}"
+    done
+done
 
 # Drop the un-versioned copies an older packaging convention left behind, so
 # files/ holds exactly one artifact per plugin version.
@@ -587,13 +616,20 @@ fi
 signature="$(tr -d '[:space:]' < "${output_files_dir}/${sig_name}")"
 sbom_signature="$(tr -d '[:space:]' < "${output_files_dir}/${sbom_name}.sig")"
 
+arm_args=()
+if [ -n "${arm_stamp}" ]; then
+    arm_args=(--arm64-url "${catalog_url}/files/${arm_name}" --arm64-build "${arm_stamp}"
+        --arm64-signature="$(tr -d '[:space:]' < "${output_files_dir}/${arm_name}.sig")"
+        --arm64-sbom-signature="$(tr -d '[:space:]' < "${output_files_dir}/${arm_name}.spdx.json.sig")")
+fi
+
 step "generating $(basename "${entry_out}")"
-MSYS2_ARG_CONV_EXCL="--signature=;--sbom-signature=" "${python_bin}" -I "${script_dir}/catalog_entry.py" write \
+MSYS2_ARG_CONV_EXCL="--signature=;--sbom-signature=;--arm64-signature=;--arm64-sbom-signature=" "${python_bin}" -I "${script_dir}/catalog_entry.py" write \
     --src "${entry_src}" --out "${entry_out}" --slug "${slug}" --version "${version}" \
     --url "${download_url}" --manifest "${plugin_dir}/plugin.yaml" \
     --min-mcharbor "${min_mcharbor}" --signature="${signature}" \
     --build "${build_stamp}" \
-    --sbom-url "${download_url}.spdx.json" --sbom-signature="${sbom_signature}" \
+    --sbom-url "${download_url}.spdx.json" --sbom-signature="${sbom_signature}" "${arm_args[@]}" \
     || die "failed to generate ${entry_out}"
 
 size="$(du -h "${output_files_dir}/${tarball_name}" | cut -f1)"
@@ -603,6 +639,11 @@ step "wrote ${entry_out}"
 step "wrote ${output_files_dir}/${tarball_name} (${size})"
 step "wrote ${output_files_dir}/${sig_name}"
 step "wrote ${output_files_dir}/${sbom_name} and its .sig"
+if [ -n "${arm_stamp}" ]; then
+    step "wrote ${output_files_dir}/${arm_name}, its SBOM and both signatures"
+else
+    step "this row has no linux/arm64 build; the published catalog refuses to drop one it already lists"
+fi
 step "wrote ${output_icons_dir}/ (${icon_count} icon(s))"
 echo ""
 echo "    download_url: ${download_url}"

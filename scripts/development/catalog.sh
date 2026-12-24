@@ -454,7 +454,8 @@ for p in (j if isinstance(j,list) else j.get("plugins",[])): print(p.get("slug",
 j=json.load(io.open(sys.argv[1],encoding="utf-8")); pre=sys.argv[2].rstrip("/")+"/files/"
 for p in (j if isinstance(j,list) else j.get("plugins",[])):
     for v in (p.get("versions") or [])+(p.get("prerelease_versions") or []):
-        u=str(v.get("download_url") or "")
+      for b in [v]+list((v.get("platforms") or {}).values()):
+        u=str(b.get("download_url") or "")
         if u.startswith(pre) and re.fullmatch(r"[A-Za-z0-9._-]+\.tar\.gz", u[len(pre):]): print(u[len(pre):])' "${CATALOG_DIR}/index.json" "${base}")"
     printf '  files/: every tarball the index lists\n'
 }

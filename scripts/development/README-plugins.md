@@ -147,6 +147,8 @@ output/
   files/<slug>-<version>.tar.gz.sig  ed25519 signature
   files/<slug>-<version>.tar.gz.spdx.json      SPDX SBOM, tarball hash bound inside
   files/<slug>-<version>.tar.gz.spdx.json.sig  ed25519 signature over the SBOM
+  files/<slug>-<version>-linux-arm64.tar.gz    the ARM64 build, with the same three
+                                     files beside it, when the stage dir holds one
   icons/<slug>/plugin.svg            brand icon (plus any others the plugin ships)
 ```
 

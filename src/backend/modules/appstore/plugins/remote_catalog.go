@@ -202,11 +202,13 @@ func entryFromCatalogFile(cf catalogFile) (PluginEntry, bool) {
 
 	var versions []PluginVersion
 	for _, v := range cf.Versions {
+		v = v.forPlatform(hostPlatform())
 		if v.Version != "" && v.DownloadURL != "" && usableVersion(v.Version) {
 			versions = append(versions, v)
 		}
 	}
 	versions = append(versions, prereleaseRows(cf, func(v PluginVersion) (PluginVersion, bool) {
+		v = v.forPlatform(hostPlatform())
 		return v, v.DownloadURL != ""
 	})...)
 	if cf.Version != "" && cf.DownloadURL != "" && usableVersion(cf.Version) {

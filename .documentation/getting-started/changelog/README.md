@@ -68,7 +68,10 @@ has room. The console stays still in a Linux installer.
 
 **Stacks and scanners.** Portainer Swarm and Kubernetes stacks can be imported, stopped. Kubernetes can deploy
 a workload from a template. The [Trivy and Grype plugins](../../plugins/scanners/README.md) (2026.12.02)
-download McHarbor's own, current builds.
+download McHarbor's own, current builds. The scanners are no longer in the McHarbor image, which
+is 257 MB smaller on disk and 85 MB smaller to download.
+
+**ARM64 servers.** The image is published for ARM64 again, and McHarbor's own plugins now have an ARM64 build.
 
 **Beta, not yet tested on real hardware:** the TPM-protected folder for sealed secrets, the vault seal with
 several servers behind a load balancer, and the Synology and TrueNAS snapshot plugins. Try them on a test
@@ -76,6 +79,9 @@ server first.
 
 **What an upgrade asks of you:**
 
+- If you scan images with Trivy or Grype: each plugin downloads its scanner from `github.com` when McHarbor first
+  starts after the upgrade, about 50 MB. Without internet access, or if you call `trivy` or `grype` in the
+  container yourself, [provide the program](../../plugins/scanners/README.md#without-internet-access).
 - Update McHarbor first, then all plugins and agents together, because every one of them is rebuilt.
 - Compose examples and the HA template read the session secret and master key from files. Before you switch an
   existing deployment to the new file, put today's values in those files; a missing file stops

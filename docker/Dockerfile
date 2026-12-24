@@ -205,8 +205,6 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends docker-ce-cli docker-compose-plugin docker-buildx-plugin \
     && apt-get clean && find /var/lib/apt/lists -mindepth 1 -delete
 
-COPY --from=scanners /out/trivy /out/grype /usr/local/bin/
-
 WORKDIR /app
 
 COPY --from=backend /mcharbor ./mcharbor
@@ -223,7 +221,8 @@ COPY VERSION ./VERSION
 COPY BUILD demo_mod[e] ./
 # Served by GET /api/agent/binary/{os}/{arch}, so a deploy or a self-update
 # installs this build rather than a GitHub release that may not exist.
-COPY --from=agentbin /mcharbor-agent-linux-amd64 ./agent-bin/mcharbor-agent-linux-amd64
+ARG TARGETARCH
+COPY --from=agentbin /mcharbor-agent-linux-amd64 ./agent-bin/mcharbor-agent-linux-${TARGETARCH}
 COPY --from=busybox-amd64 /out/busybox-amd64 ./debug/busybox-amd64
 COPY --from=busybox-arm64 /out/busybox-arm64 ./debug/busybox-arm64
 COPY --from=cli /mcharbor-cli /usr/local/bin/mcharbor

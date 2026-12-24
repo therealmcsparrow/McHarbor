@@ -132,6 +132,8 @@ export interface PluginVersion {
   sbom_state?: SbomState;
   /** Lowest McHarbor release this build runs on, as a version or a range such as `>=2026.12.01`. */
   min_mcharbor?: string;
+  /** True when the catalog has no build of this release for the processor McHarbor runs on. */
+  unsupported_platform?: boolean;
 }
 
 // POST /api/appstore/plugins/install body. For local catalog

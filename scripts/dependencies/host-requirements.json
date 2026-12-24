@@ -130,27 +130,27 @@
     },
     "scanner-trivy": {
       "host": [
-        "The `trivy` binary — installed into the McHarbor image by `docker/Dockerfile` from the upstream install script; when none is on PATH (a native install) the plugin downloads pinned v0.75.0 into its own install folder"
+        "The `trivy` binary — not in the McHarbor image; when none is on PATH the plugin downloads McHarbor's own build of v0.77.0 into its own install folder"
       ],
       "binaries": [
         "trivy"
       ],
       "services": [
-        "Trivy's vulnerability database endpoints (or a mirrored DB for air-gapped installs)", "github.com/aquasecurity/trivy/releases (the pinned binary, only when none is on PATH)"
+        "Trivy's vulnerability database endpoints (or a mirrored DB for air-gapped installs)", "github.com/therealmcsparrow/McHarbor-Catalog/releases (the pinned binary, only when none is on PATH)"
       ],
-      "notes": "The Dockerfile binary is not version-pinned and tracks the upstream installer's latest; the plugin's own download is pinned to v0.75.0 with a SHA-256 per platform in backend/binary.go."
+      "notes": "The version and a SHA-256 per platform are pinned in backend/binary.go; docker/Dockerfile's scanners stage builds the archives, scanners.yml publishes them."
     },
     "scanner-grype": {
       "host": [
-        "The `grype` binary — installed into the McHarbor image by `docker/Dockerfile` from the upstream install script; when none is on PATH (a native install) the plugin downloads pinned v0.120.0 into its own install folder"
+        "The `grype` binary — not in the McHarbor image; when none is on PATH the plugin downloads McHarbor's own build of v0.124.0 into its own install folder"
       ],
       "binaries": [
         "grype"
       ],
       "services": [
-        "Anchore's Grype DB endpoints", "github.com/anchore/grype/releases (the pinned binary, only when none is on PATH)"
+        "Anchore's Grype DB endpoints", "github.com/therealmcsparrow/McHarbor-Catalog/releases (the pinned binary, only when none is on PATH)"
       ],
-      "notes": "The Dockerfile binary is not version-pinned and tracks the upstream installer's latest; the plugin's own download is pinned to v0.120.0 with a SHA-256 per platform in backend/binary.go."
+      "notes": "The version and a SHA-256 per platform are pinned in backend/binary.go; docker/Dockerfile's scanners stage builds the archives, scanners.yml publishes them."
     },
     "scanner-clair": {
       "host": [],
@@ -609,7 +609,7 @@
     "image-vulnerability-scan": {
       "libs": [],
       "host": [
-        "`trivy` or `grype` in the McHarbor image"
+        "The `trivy` or `grype` binary the scanner plugin downloads"
       ],
       "services": [
         "Scanner vulnerability database endpoints"

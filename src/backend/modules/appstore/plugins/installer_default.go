@@ -247,6 +247,10 @@ func (d *DefaultInstaller) stage(ctx context.Context, src Source, progress Progr
 		d.removeAll(installDir)
 		return nil, fmt.Errorf("%w: %w", ErrManifestInvalid, err)
 	}
+	if err := checkProcessor(installDir, manifest.Slug, runtime.GOARCH); err != nil {
+		d.removeAll(installDir)
+		return nil, err
+	}
 	src.Tarball = tarball
 	return &Staged{
 		Source:   src,

@@ -239,6 +239,7 @@
     "failed": "La reparación falló"
   },
   "card": {
+    "noBuild": "No para este procesador",
     "createdBy": "Creado por",
     "readOnlyShort": "ro",
     "prerelease": "Versión preliminar",

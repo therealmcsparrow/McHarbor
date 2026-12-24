@@ -1,6 +1,6 @@
 # Grype
 
-Scans images with Anchore's Grype, covering OS and language packages. Like Trivy it runs where McHarbor runs (shipped in the container image, downloaded by the plugin into its own folder on a [native install](../README.md#on-a-native-install)) and needs no external service.
+Scans images with Anchore's Grype, covering OS and language packages. Like Trivy it runs where McHarbor runs (the plugin [downloads the program](../README.md#where-trivy-and-grype-come-from) into its own folder) and needs no external service.
 
 - **Slug** `scanner-grype`, **version** 2026.12.02, **scanner type** `grype`
 - **Host range** `>=2026.12.03`

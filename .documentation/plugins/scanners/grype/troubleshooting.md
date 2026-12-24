@@ -2,7 +2,7 @@
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| **Binary missing** on a native install | The plugin's own download is still running, or failed (no outbound access to `github.com`, or a checksum that does not match the pin) | Run **Test**: the binary step says which. Allow the download, or put `grype` on McHarbor's `PATH`; see [On a native install](../README.md#on-a-native-install) |
+| **Binary missing** | The plugin's own download is still running, or failed (no outbound access to `github.com`, or a checksum that does not match the pin) | Run **Test**: the binary step says which. Allow the download, or put `grype` on McHarbor's `PATH`; see [Where Trivy and Grype come from](../README.md#where-trivy-and-grype-come-from) |
 | Grype and Trivy disagree on counts | Different feeds and different matching rules | Expected. Compare each scanner against its own history rather than against the other. |
 | Scan finds nothing on a distroless image | No package manager metadata to match against | Add `add_cpes_if_none`, and accept the extra noise. |
 

@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useIsNative } from '@resources/hooks/useInstallKind';
 import { IconPencil, IconPlayerPlay, IconPuzzle, IconTrash } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { Badge } from '@resources/components/ui/Badge';
@@ -47,12 +46,11 @@ function scannerSummary(scanner: ScannerConfig): string {
  * Three states get their own badge because they have three different
  * fixes, and collapsing them into one "unavailable" is what sends an
  * operator looking in the wrong place: the plugin is gone (reinstall
- * it), the binary is missing (rebuild the image), the engine is off
+ * it), the binary is missing (the plugin is fetching it, or could not), the engine is off
  * (switch it on).
  */
 export function ScannerCard({ scanner, onEdit }: ScannerCardProps) {
   const { t } = useTranslation('security');
-  const native = useIsNative();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
 
@@ -120,7 +118,7 @@ export function ScannerCard({ scanner, onEdit }: ScannerCardProps) {
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{scanner.displayName}</p>
-            {native && scanner.installed && !scanner.available && scanner.requiresLocalBinary && (
+            {scanner.installed && !scanner.available && scanner.requiresLocalBinary && (
               <p className="mt-1 text-xs text-muted-foreground">
                 {t('scanning.binaryMissingNativeHint', { engine: scanner.displayName })}
               </p>

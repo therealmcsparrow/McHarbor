@@ -117,6 +117,13 @@ type PluginVersion struct {
 	SBOMURL       string `json:"sbom_url,omitempty"`
 	SBOMSHA256    string `json:"sbom_sha256,omitempty"`
 	SBOMSignature string `json:"sbom_signature,omitempty"`
+	// Platform is what the fields above were built for ("linux/amd64"), empty in an older or
+	// third-party catalog. Platforms holds the builds for other platforms, read once by forPlatform.
+	Platform  string                   `json:"platform,omitempty"`
+	Platforms map[string]PlatformBuild `json:"platforms,omitempty"`
+	// UnsupportedPlatform is this host's own verdict: the catalog names the platforms this release
+	// is built for, and this host is none of them.
+	UnsupportedPlatform bool `json:"unsupported_platform,omitempty"`
 	// SBOMState is this host's own verdict on the SBOM (verified, invalid, pending, unverified or
 	// absent); it is computed per request and never read from a catalog file.
 	SBOMState string `json:"sbom_state,omitempty"`

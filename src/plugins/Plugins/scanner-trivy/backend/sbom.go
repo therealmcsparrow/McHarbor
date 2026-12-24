@@ -36,7 +36,7 @@ func (c *trivyClient) GenerateSBOM(ctx context.Context, config map[string]string
 	}
 	path := c.bin.path()
 	if path == "" {
-		return nil, errors.New(c.bin.status())
+		return nil, errors.New(c.bin.missing())
 	}
 	args := []string{"image", "--format", trivyFormat, "--quiet"}
 	if isTrue(config["insecure_registry"]) {

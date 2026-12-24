@@ -4,7 +4,7 @@ Anchore's Grype: OS and language package vulnerabilities, scanned locally.
 
 ## What it does
 
-Wraps the Grype CLI that ships in the McHarbor container image.
+Wraps the Grype CLI, which the plugin downloads into its own folder when none is on the PATH.
 
 Grype and Trivy draw on overlapping but not identical advisory feeds,
 so running both is a reasonable arrangement rather than a redundant

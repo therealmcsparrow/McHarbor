@@ -11,7 +11,7 @@ shards="${2:-}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 machines="$(jq -er 'length' <<< "$shards")"
-jq -r '.[].slugs' <<< "$shards" | tr ' ' '\n' | tr -d '\r' | grep . > "$work/slugs"
+jq -r '.[] | .platform as $p | .slugs | split(" ")[] | select(. != "") | "\(.) \($p)"' <<< "$shards" | tr -d '\r' > "$work/slugs"
 
 : > "$work/sums"
 for ((i = 0; i < machines; i++)); do
@@ -30,16 +30,20 @@ if ! diff "$work/hashed" "$work/found" >&2; then
 fi
 (cd "$stage" && sha256sum -c --strict --quiet "$work/sums")
 
-while read -r slug; do
-  count="$(find "$stage" -maxdepth 1 -name "$slug-[0-9]*.tar.gz" | wc -l)"
-  [ "$count" -eq 1 ] || { echo "::error::$count tarballs for $slug, expected 1." >&2; exit 1; }
+while read -r slug platform; do
+  case "$platform" in
+    linux/amd64) count="$(find "$stage" -maxdepth 1 -name "$slug-[0-9]*.tar.gz" ! -name '*-linux-arm64.tar.gz' | wc -l)" ;;
+    linux/arm64) count="$(find "$stage" -maxdepth 1 -name "$slug-[0-9]*-linux-arm64.tar.gz" | wc -l)" ;;
+    *) echo "::error::Unknown platform '$platform' for $slug." >&2; exit 1 ;;
+  esac
+  [ "$count" -eq 1 ] || { echo "::error::$count tarballs of $slug for $platform, expected 1." >&2; exit 1; }
 done < "$work/slugs"
 for tarball in "$stage"/*.tar.gz; do
   [ -s "$tarball.spdx.json" ] || { echo "::error::No SBOM for ${tarball##*/}." >&2; exit 1; }
 done
 tarballs="$(find "$stage" -maxdepth 1 -name '*.tar.gz' | wc -l)"
 if [ "$tarballs" -ne "$(wc -l < "$work/slugs")" ]; then
-  echo "::error::The stage holds $tarballs tarballs for $(wc -l < "$work/slugs") requested plugins." >&2
+  echo "::error::The stage holds $tarballs tarballs for $(wc -l < "$work/slugs") requested plugin builds." >&2
   exit 1
 fi
-echo "$tarballs plugins from $machines build machines, every hash checked"
+echo "$tarballs plugin builds from $machines build machines, every hash checked"

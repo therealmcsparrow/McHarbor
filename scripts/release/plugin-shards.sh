@@ -30,7 +30,11 @@ for i in "${!slugs[@]}"; do
   parts[part]="${parts[part]:-}${parts[part]:+ }${slugs[i]}"
 done
 out=""
-for i in "${!parts[@]}"; do
-  out+="${out:+,}{\"index\":$i,\"slugs\":\"${parts[i]}\"}"
+index=0
+for target in "linux/amd64 ubuntu-latest" "linux/arm64 ubuntu-24.04-arm"; do
+  for part in "${parts[@]}"; do
+    out+="${out:+,}{\"index\":$index,\"slugs\":\"$part\",\"platform\":\"${target% *}\",\"runner\":\"${target#* }\"}"
+    index=$((index + 1))
+  done
 done
 printf '[%s]\n' "$out"

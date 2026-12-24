@@ -157,8 +157,7 @@ def _check_signature(sig):
         raise ValueError("signature decodes to %d bytes, not the 64 of an ed25519 signature" % len(raw))
 
 
-def _check_sbom(args):
-    url, sig = args.sbom_url, args.sbom_signature
+def _check_sbom(download, url, sig):
     if not url and not sig:
         return
     if not url:
@@ -166,13 +165,29 @@ def _check_sbom(args):
     if not sig:
         raise ValueError("--sbom-url without --sbom-signature: an SBOM nothing signed is refused")
     _check_signature(sig)
-    if not url.startswith("https://") or url != args.url + ".spdx.json":
-        raise ValueError("sbom url %r is not the https sibling %s.spdx.json of the download" % (url, args.url))
+    if not url.startswith("https://") or url != download + ".spdx.json":
+        raise ValueError("sbom url %r is not the https sibling %s.spdx.json of the download" % (url, download))
+
+
+def _arm64_build(args):
+    if not args.arm64_url:
+        return None
+    if not args.arm64_url.endswith("-linux-arm64.tar.gz"):
+        raise ValueError("arm64 url %r does not name a -linux-arm64.tar.gz" % args.arm64_url)
+    _check_signature(args.arm64_signature)
+    build = {"build": args.arm64_build, "download_url": args.arm64_url, "signature": args.arm64_signature}
+    if args.arm64_sbom_signature:
+        sbom = args.arm64_url + ".spdx.json"
+        _check_sbom(args.arm64_url, sbom, args.arm64_sbom_signature)
+        build["sbom_url"] = sbom
+        build["sbom_signature"] = args.arm64_sbom_signature
+    return build
 
 
 def write_entry(args):
     _check_signature(args.signature)
-    _check_sbom(args)
+    _check_sbom(args.url, args.sbom_url, args.sbom_signature)
+    arm64 = _arm64_build(args)
     if parse(args.version) is None:
         raise ValueError("version %r is not MAJOR.MINOR.PATCH[-suffix]" % args.version)
     if parse(args.min_mcharbor) is None:
@@ -201,10 +216,13 @@ def write_entry(args):
         "download_url": args.url,
         "min_mcharbor": args.min_mcharbor,
         "signature": args.signature,
+        "platform": "linux/amd64",
     }
     if args.sbom_url:
         row["sbom_url"] = args.sbom_url
         row["sbom_signature"] = args.sbom_signature
+    if arm64:
+        row["platforms"] = {"linux/arm64": arm64}
     stable, pre = merge_versions(existing, row)
     entry["versions"] = stable
     if pre:
@@ -235,6 +253,8 @@ def main(argv):
         w.add_argument("--" + name, required=True)
     w.add_argument("--sbom-url", default="")
     w.add_argument("--sbom-signature", default="")
+    for name in ("url", "build", "signature", "sbom-signature"):
+        w.add_argument("--arm64-" + name, default="")
     args = top.parse_args(argv)
     if args.compare:
         print(compare(*args.compare))

@@ -48,7 +48,6 @@ Built in three stages (Go for the backend, Node for the frontend,
 | The `mcharbor` binary | The whole application: API, scheduler, metrics collector, reconciler, static file server |
 | `docker-cli` and `docker-cli-compose` | Compose stack operations shell out to the Compose CLI |
 | `sqlite`, `curl`, `bash`, `ca-certificates`, `tzdata` | Maintenance, health checks, and time-zone data for the scheduler |
-| `trivy` and `grype` | The two scanner plugins run these binaries in-process rather than calling a service |
 | Every bundled plugin `.so` under `/tmp`, and its tarball under `/app/ai-plugin-catalog` | Installed on demand from the App Store, and refreshed at each start |
 | The built frontend under `/app/static` | Served by the same process |
 

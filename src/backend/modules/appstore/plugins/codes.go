@@ -22,6 +22,7 @@ const (
 	ErrPluginManifestInvalid      i18n.MsgCode = "err.plugin.manifest_invalid"
 	ErrPluginPermissionInUse      i18n.MsgCode = "err.plugin.permission_in_use"
 	ErrPluginSBOMUnreadable       i18n.MsgCode = "err.plugin.sbom_unreadable"
+	ErrPluginWrongProcessor       i18n.MsgCode = "err.plugin.wrong_processor"
 )
 
 // pluginsMessages holds the six translations of every code above.
@@ -41,6 +42,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Invalid plugin manifest",
 		ErrPluginPermissionInUse:      "The plugin permission is still in use",
 		ErrPluginSBOMUnreadable:       "This host could not download the SBOM for this release",
+		ErrPluginWrongProcessor:       "This plugin has no version for the processor of this server",
 	},
 	i18n.NL: {
 		ErrPluginListFailed:           "Kan plug-ins niet ophalen",
@@ -57,6 +59,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Ongeldig plug-inmanifest",
 		ErrPluginPermissionInUse:      "De plug-inpermissie is nog in gebruik",
 		ErrPluginSBOMUnreadable:       "Deze host kon de SBOM van deze release niet downloaden",
+		ErrPluginWrongProcessor:       "Deze plug-in heeft geen versie voor de processor van deze server",
 	},
 	i18n.DE: {
 		ErrPluginListFailed:           "Plugins konnten nicht aufgelistet werden",
@@ -73,6 +76,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Ungültiges Plugin-Manifest",
 		ErrPluginPermissionInUse:      "Die Plugin-Berechtigung wird noch verwendet",
 		ErrPluginSBOMUnreadable:       "Dieser Host konnte die SBOM dieses Releases nicht herunterladen",
+		ErrPluginWrongProcessor:       "Für den Prozessor dieses Servers gibt es keine Version dieses Plugins",
 	},
 	i18n.ES: {
 		ErrPluginListFailed:           "No se pudieron enumerar los complementos",
@@ -89,6 +93,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Manifiesto de complemento no válido",
 		ErrPluginPermissionInUse:      "El permiso del complemento aún está en uso",
 		ErrPluginSBOMUnreadable:       "Este host no pudo descargar la SBOM de esta versión",
+		ErrPluginWrongProcessor:       "Este complemento no tiene una versión para el procesador de este servidor",
 	},
 	i18n.FR: {
 		ErrPluginListFailed:           "Échec de la liste des plugins",
@@ -105,6 +110,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Manifeste de plugin invalide",
 		ErrPluginPermissionInUse:      "L’autorisation du plugin est encore utilisée",
 		ErrPluginSBOMUnreadable:       "Cet hôte n’a pas pu télécharger la SBOM de cette version",
+		ErrPluginWrongProcessor:       "Ce plugin n’a pas de version pour le processeur de ce serveur",
 	},
 	i18n.PT: {
 		ErrPluginListFailed:           "Falha ao listar plug-ins",
@@ -121,6 +127,7 @@ var pluginsMessages = i18n.Messages{
 		ErrPluginManifestInvalid:      "Manifesto de plugin inválido",
 		ErrPluginPermissionInUse:      "A permissão do plugin ainda está em utilização",
 		ErrPluginSBOMUnreadable:       "Este anfitrião não conseguiu transferir a SBOM desta versão",
+		ErrPluginWrongProcessor:       "Este plugin não tem uma versão para o processador deste servidor",
 	},
 }
 
