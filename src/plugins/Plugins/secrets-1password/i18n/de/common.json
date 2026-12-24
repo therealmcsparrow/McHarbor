@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Geben Sie die http- oder https-Adresse des Connect-Servers ein."
+  },
+  "setup": {
+    "title": "1Password verbinden",
+    "account": {
+      "title": "Dienstkonto anlegen",
+      "body": "Öffnen Sie auf 1Password.com Developer → Directory, wählen Sie unter Infrastructure Secrets Management „Other“ und dann „Create a Service Account“. Geben Sie Lesezugriff auf die benötigten Tresore. Die Tresore lassen sich später nicht ändern, und die eingebauten Tresore Personal, Private, Employee und Shared sind nicht wählbar."
+    },
+    "token": {
+      "title": "Token kopieren",
+      "body": "1Password zeigt das Token des Dienstkontos nur einmal an. Es beginnt mit ops_."
+    },
+    "connect": {
+      "title": "Oder eigenen Connect-Server nutzen",
+      "body": "Mit einem Dienstkonto überspringen Sie diesen Schritt. Diese Befehle erzeugen die Anmeldedatei für Connect und ein Zugriffstoken für einen Tresor; ersetzen Sie Servers durch den Namen Ihres Tresors."
+    },
+    "store": {
+      "title": "Anmeldung in McHarbor speichern",
+      "body": "Legen Sie unter Sicherheit → Secrets ein globales Geheimnis mit dem Token als Wert an."
+    },
+    "fill": {
+      "title": "Formular ausfüllen und testen",
+      "body": "Wählen Sie dieses Geheimnis unter „Anmelde-Geheimnis“. Wählen Sie unter „Verbinden über“ das Dienstkonto oder den 1Password-Connect-Server mit seiner Adresse. Speichern Sie und klicken Sie in der Liste der Quellen auf „Testen“."
+    },
+    "reference": {
+      "title": "Geheimnis in einem Stack verwenden",
+      "body": "Am Anfang steht der Name dieser Quelle, hier op, dann Tresor und Eintrag. Hinter # steht das Feld; ohne Angabe liest McHarbor password."
+    }
   }
 }

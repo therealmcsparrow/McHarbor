@@ -38,5 +38,28 @@
   },
   "errors": {
     "address": "Geben Sie eine http- oder https-Adresse ein."
+  },
+  "setup": {
+    "title": "HashiCorp Vault oder OpenBao verbinden",
+    "policy": {
+      "title": "Richtlinie nur zum Lesen anlegen",
+      "body": "Ersetzen Sie secret durch Ihren KV-v2-Einhängepunkt und app durch Ihren Ordner. Im Pfad der Richtlinie steht data/ hinter dem Einhängepunkt. Bei OpenBao geben Sie bao statt vault ein."
+    },
+    "login": {
+      "title": "AppRole anlegen",
+      "body": "Die letzten beiden Befehle zeigen Role ID und Secret ID an. Ein Token mit derselben Richtlinie geht auch, McHarbor verlängert es aber nicht: Läuft es ab, funktioniert die Quelle nicht mehr."
+    },
+    "store": {
+      "title": "Anmeldung in McHarbor speichern",
+      "body": "Legen Sie unter Sicherheit → Secrets ein globales Geheimnis mit diesem JSON als Wert an. Bei einem Token ist der Wert das Token selbst."
+    },
+    "fill": {
+      "title": "Formular ausfüllen und testen",
+      "body": "Wählen Sie dieses Geheimnis unter „Anmelde-Geheimnis“, geben Sie Adresse und KV-v2-Einhängepunkt ein und stellen Sie das Anmeldeverfahren auf AppRole oder Token. Speichern Sie und klicken Sie in der Liste der Quellen auf „Testen“."
+    },
+    "reference": {
+      "title": "Geheimnis in einem Stack verwenden",
+      "body": "Am Anfang steht der Name dieser Quelle, hier bao. Der Pfad enthält weder den Einhängepunkt noch data/. Hinter # steht der Schlüssel im Geheimnis; bei nur einem Schlüssel lassen Sie ihn weg."
+    }
   }
 }

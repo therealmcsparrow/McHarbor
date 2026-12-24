@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Enter the Connect server's http or https address."
+  },
+  "setup": {
+    "title": "Connect 1Password",
+    "account": {
+      "title": "Create a service account",
+      "body": "On 1Password.com, open Developer → Directory, choose Other under Infrastructure Secrets Management, then Create a Service Account. Give it read access to the vaults you need. You cannot change the vaults later, and the built-in Personal, Private, Employee and Shared vaults cannot be chosen."
+    },
+    "token": {
+      "title": "Copy the token",
+      "body": "1Password shows the service account token once. It starts with ops_."
+    },
+    "connect": {
+      "title": "Or use your own Connect server",
+      "body": "Skip this if you use a service account. These commands create the Connect credentials file and an access token for one vault; replace Servers with the name of your vault."
+    },
+    "store": {
+      "title": "Store the login in McHarbor",
+      "body": "Under Security → Secrets, add a global secret with the token as its value."
+    },
+    "fill": {
+      "title": "Fill in this form and test",
+      "body": "Choose that secret under Credentials secret. Under Connect through, pick Service account, or 1Password Connect server with its address. Save, then press Test in the list of sources."
+    },
+    "reference": {
+      "title": "Use a secret in a stack",
+      "body": "Start with the name you give this source, here op, then the vault and the item. The part after # is the field; without it McHarbor reads password."
+    }
   }
 }

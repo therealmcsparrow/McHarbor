@@ -54,7 +54,7 @@ var Plugin plugin.Plugin = &OnePasswordPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "secrets-1password",
 		Name:    "1Password",
-		Version: "1.0.0",
+		Version: "2026.12.01",
 	},
 	handler: newHandler(),
 }

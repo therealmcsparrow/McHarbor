@@ -3,7 +3,34 @@
     "label": "Gestor de secretos de Keeper"
   },
   "help": {
-    "credentials": "En la Keeper Admin Console, abra la aplicación de Secrets Manager, añada un dispositivo y elija una configuración en base64. Guárdela como secreto de credenciales; contiene el servidor y las claves, así que aquí no hace falta nada más.",
+    "credentials": "En su Keeper Vault, abra la aplicación de Secrets Manager, añada un dispositivo y elija una configuración en base64. Guárdela como secreto de credenciales; contiene el servidor y las claves, así que aquí no hace falta nada más.",
     "reference": "Refiérase a un campo de registro como ${secret:ext://<fuente>/<uid-del-registro>#<campo>}; el campo por defecto es password. Para un campo personalizado: ${secret:ext://<fuente>/<uid-del-registro>/custom_field#<etiqueta>}."
+  },
+  "setup": {
+    "title": "Conectar Keeper Secrets Manager",
+    "enable": {
+      "title": "Active Secrets Manager",
+      "body": "Su plan de Keeper necesita el complemento Secrets Manager. En la Keeper Admin Console, abra su rol, luego Enforcement Policies, y active las políticas de Secrets Manager. Después aparece la pestaña Secrets Manager en su Keeper Vault."
+    },
+    "application": {
+      "title": "Cree una aplicación",
+      "body": "En el Keeper Vault, abra Secrets Manager y elija Create Application. Seleccione las carpetas compartidas que contienen sus secretos y deje el acceso en solo lectura."
+    },
+    "device": {
+      "title": "Añada un dispositivo para McHarbor",
+      "body": "Abra la aplicación, elija Edit → Add Device en la pestaña Devices y seleccione Base64 Configuration, no el token de un solo uso. Keeper puede limitar el dispositivo a la primera dirección IP que lo use; desactívelo si la dirección pública de McHarbor cambia."
+    },
+    "store": {
+      "title": "Guarde las credenciales en McHarbor",
+      "body": "En Seguridad → Secretos, añada un secreto global con todo el texto base64 como valor."
+    },
+    "fill": {
+      "title": "Rellene este formulario y pruébelo",
+      "body": "Elija ese secreto en Secreto de credenciales. Keeper no necesita más ajustes. Guarde y pulse Probar en la lista de fuentes."
+    },
+    "reference": {
+      "title": "Use un secreto en un stack",
+      "body": "Empiece por el nombre que da a esta fuente, aquí keeper, seguido del Record UID de Keeper. Lo que sigue a # es el campo; si falta, McHarbor lee password. La segunda línea lee un campo personalizado por su etiqueta."
+    }
   }
 }

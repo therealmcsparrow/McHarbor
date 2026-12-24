@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Introduza o endereço http ou https do servidor Connect."
+  },
+  "setup": {
+    "title": "Ligar o 1Password",
+    "account": {
+      "title": "Crie uma conta de serviço",
+      "body": "Em 1Password.com, abra Developer → Directory, escolha Other em Infrastructure Secrets Management e depois Create a Service Account. Dê-lhe acesso de leitura aos cofres de que precisa. Não pode mudar os cofres depois, e os cofres integrados Personal, Private, Employee e Shared não podem ser escolhidos."
+    },
+    "token": {
+      "title": "Copie o token",
+      "body": "O 1Password mostra o token da conta de serviço uma só vez. Começa por ops_."
+    },
+    "connect": {
+      "title": "Ou use o seu próprio servidor Connect",
+      "body": "Ignore este passo se usar uma conta de serviço. Estes comandos criam o ficheiro de credenciais do Connect e um token de acesso para um cofre; substitua Servers pelo nome do seu cofre."
+    },
+    "store": {
+      "title": "Guarde as credenciais no McHarbor",
+      "body": "Em Segurança → Segredos, adicione um segredo global com o token como valor."
+    },
+    "fill": {
+      "title": "Preencha este formulário e teste",
+      "body": "Escolha esse segredo em Segredo de credenciais. Em Ligar através de, escolha Conta de serviço, ou Servidor 1Password Connect com o endereço. Guarde e carregue em Testar na lista de origens."
+    },
+    "reference": {
+      "title": "Use um segredo num stack",
+      "body": "Comece pelo nome que dá a esta origem, aqui op, e depois o cofre e o item. Depois de # vem o campo; sem ele, o McHarbor lê password."
+    }
   }
 }

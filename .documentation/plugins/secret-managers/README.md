@@ -26,6 +26,16 @@ offered**: LastPass has no supported, non-interactive machine API for reading se
 API manages users and shared folders, and `lpass` needs a person's master password), so there is no
 safe way to sign in as a service.
 
+## Setup guide
+
+Each of these plugins has a step-by-step guide. Under **Security → Secrets → External sources**, choose
+**Add source**, pick the provider and press **Setup guide** under it. The guide opens next to the form and
+covers creating a login with read-only access in that manager, storing it as a global vault secret,
+filling in the form, and an example reference. It is also there when you edit a source.
+
+The button appears only when the installed plugin version contains a guide: `2026.12.01` or later for these
+five. Update an older one under **Plugins**.
+
 ## Sources
 
 A source is a name, a provider type, non-secret settings (address, mount, project) and **a vault secret

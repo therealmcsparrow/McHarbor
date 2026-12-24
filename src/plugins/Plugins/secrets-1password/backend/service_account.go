@@ -38,7 +38,7 @@ func (r realSDK) listVaults(ctx context.Context) error {
 func newSDKClient(ctx context.Context, token string) (sdkClient, error) {
 	c, err := onepassword.NewClient(ctx,
 		onepassword.WithServiceAccountToken(token),
-		onepassword.WithIntegrationInfo("McHarbor secrets-1password", "1.0.0"),
+		onepassword.WithIntegrationInfo("McHarbor secrets-1password", "2026.12.01"),
 	)
 	if err != nil {
 		return nil, classifySDK(err)

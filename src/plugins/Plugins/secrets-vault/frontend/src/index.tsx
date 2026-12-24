@@ -3,26 +3,21 @@
 
 import { type Root } from 'react-dom/client';
 import { ConfigForm } from './ConfigForm';
+import { SetupGuide } from './SetupGuide';
 import { guardedRoot } from './mountGuard';
+
+export type Translate = (key: string, vars?: Record<string, unknown>) => string;
 
 type MountCtx = {
   value: Record<string, string>;
   onChange: (v: Record<string, string>) => void;
   onError?: (field: string, msg: string | null) => void;
-  t?: (key: string, vars?: Record<string, unknown>) => string;
+  kind?: 'config_form' | 'setup_guide';
+  t?: Translate;
 };
 
-let root: Root | null = null;
-let currentCtx: MountCtx | null = null;
-
-function render() {
-  if (!root || !currentCtx) return;
-  const { value, onChange, onError, t } = currentCtx;
-  root.render(<ConfigForm value={value} onChange={onChange} onError={onError} t={t} />);
-}
-
-// The host's secret-source dialog mounts this into its config_form slot for provider type
-// "vault"; update() pushes new values without remounting, so inputs keep focus.
+// Mounted into the host's secret-source dialog for provider type "vault". The form and the guide
+// are open side by side, so every mount keeps its own root.
 export function mount(
   el: HTMLElement,
   ctx: MountCtx,
@@ -30,18 +25,23 @@ export function mount(
   cleanup: () => void;
   update: (patch: Partial<MountCtx>) => void;
 } {
-  root = guardedRoot(el);
-  currentCtx = ctx;
+  let current = ctx;
+  const root: Root = guardedRoot(el);
+  const render = () => {
+    const { kind, value, onChange, onError, t = (key: string) => key } = current;
+    root.render(
+      kind === 'setup_guide' ? (
+        <SetupGuide t={t} />
+      ) : (
+        <ConfigForm value={value} onChange={onChange} onError={onError} t={t} />
+      ),
+    );
+  };
   render();
   return {
-    cleanup: () => {
-      root?.unmount();
-      root = null;
-      currentCtx = null;
-    },
+    cleanup: () => root.unmount(),
     update: (patch) => {
-      if (!currentCtx) return;
-      currentCtx = { ...currentCtx, ...patch };
+      current = { ...current, ...patch };
       render();
     },
   };

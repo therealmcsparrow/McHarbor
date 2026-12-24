@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Voer het http- of https-adres van de Connect-server in."
+  },
+  "setup": {
+    "title": "1Password koppelen",
+    "account": {
+      "title": "Maak een serviceaccount",
+      "body": "Open op 1Password.com Developer → Directory, kies Other onder Infrastructure Secrets Management en daarna Create a Service Account. Geef leestoegang tot de kluizen die je nodig hebt. Je kunt de kluizen later niet wijzigen, en de ingebouwde kluizen Personal, Private, Employee en Shared kun je niet kiezen."
+    },
+    "token": {
+      "title": "Kopieer het token",
+      "body": "1Password toont het token van het serviceaccount één keer. Het begint met ops_."
+    },
+    "connect": {
+      "title": "Of gebruik je eigen Connect-server",
+      "body": "Sla dit over als je een serviceaccount gebruikt. Deze opdrachten maken het bestand met inloggegevens voor Connect en een toegangstoken voor één kluis; vervang Servers door de naam van je kluis."
+    },
+    "store": {
+      "title": "Sla de inloggegevens op in McHarbor",
+      "body": "Voeg onder Beveiliging → Geheimen een globaal geheim toe met het token als waarde."
+    },
+    "fill": {
+      "title": "Vul dit formulier in en test",
+      "body": "Kies dat geheim bij Geheim met inloggegevens. Kies bij Verbinden via Serviceaccount, of 1Password Connect-server met het adres. Sla op en klik op Testen in de lijst met bronnen."
+    },
+    "reference": {
+      "title": "Gebruik een geheim in een stack",
+      "body": "Begin met de naam die je deze bron geeft, hier op, en dan de kluis en het item. Na # staat het veld; zonder veld leest McHarbor password."
+    }
   }
 }

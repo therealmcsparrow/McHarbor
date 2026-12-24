@@ -3,7 +3,34 @@
     "label": "Gestionnaire de secrets Keeper"
   },
   "help": {
-    "credentials": "Dans la Keeper Admin Console, ouvrez l'application Secrets Manager, ajoutez un appareil et choisissez une configuration en base64. Enregistrez-la comme secret d'identification ; elle contient le serveur et les clés, rien d'autre n'est nécessaire ici.",
+    "credentials": "Dans votre Keeper Vault, ouvrez l'application Secrets Manager, ajoutez un appareil et choisissez une configuration en base64. Enregistrez-la comme secret d'identification ; elle contient le serveur et les clés, rien d'autre n'est nécessaire ici.",
     "reference": "Référencez un champ d'enregistrement par ${secret:ext://<source>/<uid-enregistrement>#<champ>} ; le champ par défaut est password. Pour un champ personnalisé : ${secret:ext://<source>/<uid-enregistrement>/custom_field#<libellé>}."
+  },
+  "setup": {
+    "title": "Connecter Keeper Secrets Manager",
+    "enable": {
+      "title": "Activez Secrets Manager",
+      "body": "Votre offre Keeper doit inclure le module Secrets Manager. Dans la Keeper Admin Console, ouvrez votre rôle, puis Enforcement Policies, et activez les politiques Secrets Manager. L'onglet Secrets Manager apparaît alors dans votre Keeper Vault."
+    },
+    "application": {
+      "title": "Créez une application",
+      "body": "Dans le Keeper Vault, ouvrez Secrets Manager et choisissez Create Application. Sélectionnez les dossiers partagés qui contiennent vos secrets et laissez l'accès en lecture seule."
+    },
+    "device": {
+      "title": "Ajoutez un appareil pour McHarbor",
+      "body": "Ouvrez l'application, choisissez Edit → Add Device dans l'onglet Devices, puis Base64 Configuration, et non le jeton à usage unique. Keeper peut lier l'appareil à la première adresse IP qui l'utilise ; désactivez cette option si l'adresse publique de McHarbor change."
+    },
+    "store": {
+      "title": "Enregistrez les identifiants dans McHarbor",
+      "body": "Sous Sécurité → Secrets, ajoutez un secret global avec tout le texte base64 comme valeur."
+    },
+    "fill": {
+      "title": "Remplissez ce formulaire et testez",
+      "body": "Choisissez ce secret sous Secret d'identification. Keeper n'a besoin d'aucun autre réglage. Enregistrez, puis cliquez sur Tester dans la liste des sources."
+    },
+    "reference": {
+      "title": "Utilisez un secret dans une stack",
+      "body": "Commencez par le nom donné à cette source, ici keeper, suivi du Record UID de Keeper. Après # vient le champ ; sans lui, McHarbor lit password. La deuxième ligne lit un champ personnalisé par son libellé."
+    }
   }
 }

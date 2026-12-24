@@ -31,5 +31,32 @@
   },
   "errors": {
     "required": "This field is required."
+  },
+  "setup": {
+    "title": "Connect Infisical",
+    "identity": {
+      "title": "Create a machine identity",
+      "body": "In your Infisical organization, open Access Control → Machine Identities and create one. It must sign in with Universal Auth."
+    },
+    "secret": {
+      "title": "Create a client secret",
+      "body": "Open the identity, copy its client ID and choose Add Client Secret in its Universal Auth settings. Copy the client secret before you close the window. With a TTL of 0 it never expires."
+    },
+    "access": {
+      "title": "Give it read access to the project",
+      "body": "In the project, open Access Control → Machine Identities, choose Add Machine Identity to Project and give it the Viewer role. Viewer can read every environment of the project; use a custom role to allow only one."
+    },
+    "store": {
+      "title": "Store the login in McHarbor",
+      "body": "Under Security → Secrets, add a global secret with this JSON as its value."
+    },
+    "fill": {
+      "title": "Fill in this form and test",
+      "body": "Choose that secret under Credentials secret. Enter the project ID and the environment slug, both from the project settings in Infisical, and the site address if you are not on the US cloud. Save, then press Test in the list of sources."
+    },
+    "reference": {
+      "title": "Use a secret in a stack",
+      "body": "Start with the name you give this source, here infisical. Then comes the folder below the base folder, and last the name of the secret."
+    }
   }
 }

@@ -10,6 +10,16 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-23 23:55 — McHarbor 2026.12.03 — Setup guides for external secret managers
+
+### Added
+
+- `plugins/secret-managers/README.md` — where the setup guide of each manager plugin is and what it covers.
+
+### Changed
+
+- `plugins/catalog.md`, `plugins/compatibility.md` — the five `secrets-*` plugins are at `2026.12.01`.
+
 ## 2026-12-23 21:32 — McHarbor 2026.12.03 — Changelog page
 
 ### Changed

@@ -27,5 +27,32 @@
   "help": {
     "credentials": "El secreto de credenciales contiene el token de acceso de la cuenta de máquina, que Bitwarden muestra una sola vez al crearlo.",
     "reference": "Refiérase a un secreto por su ID: ${secret:ext://<fuente>/<id-del-secreto>}. Añada #key o #note para leerlos en lugar del valor."
+  },
+  "setup": {
+    "title": "Conectar Bitwarden Secrets Manager",
+    "account": {
+      "title": "Cree una cuenta de máquina",
+      "body": "En Bitwarden Secrets Manager (no en el gestor de contraseñas), elija New → Machine account, póngale un nombre y guarde."
+    },
+    "access": {
+      "title": "Dele acceso de lectura",
+      "body": "Abra la cuenta de máquina, vaya a Projects y añada los proyectos que contienen sus secretos, con el permiso Can read."
+    },
+    "token": {
+      "title": "Cree un token de acceso",
+      "body": "En la pestaña Access tokens, elija Create access token. Bitwarden muestra el token una sola vez, así que cópielo ahora. Si pone fecha de caducidad, sustituya el token en McHarbor antes de ese día."
+    },
+    "store": {
+      "title": "Guarde las credenciales en McHarbor",
+      "body": "En Seguridad → Secretos, añada un secreto global con el token de acceso completo como valor."
+    },
+    "fill": {
+      "title": "Rellene este formulario y pruébelo",
+      "body": "Elija ese secreto en Secreto de credenciales y el servidor de su cuenta. Si es autoalojado, indique también las direcciones de la API y de identidad. Guarde y pulse Probar en la lista de fuentes."
+    },
+    "reference": {
+      "title": "Use un secreto en un stack",
+      "body": "Empiece por el nombre que da a esta fuente, aquí bitwarden, seguido del ID del secreto. Use el ID, no el nombre; puede copiarlo del secreto en Bitwarden Secrets Manager."
+    }
   }
 }

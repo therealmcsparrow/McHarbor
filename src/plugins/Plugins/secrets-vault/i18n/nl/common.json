@@ -38,5 +38,28 @@
   },
   "errors": {
     "address": "Voer een http- of https-adres in."
+  },
+  "setup": {
+    "title": "HashiCorp Vault of OpenBao koppelen",
+    "policy": {
+      "title": "Maak een beleid met alleen leesrechten",
+      "body": "Vervang secret door je KV v2-koppelpunt en app door je map. In het pad van het beleid staat data/ achter het koppelpunt. Typ bij OpenBao bao in plaats van vault."
+    },
+    "login": {
+      "title": "Maak een AppRole",
+      "body": "De laatste twee opdrachten tonen het role ID en het secret ID. Een token met hetzelfde beleid werkt ook, maar McHarbor verlengt het niet: als het verloopt, werkt de bron niet meer."
+    },
+    "store": {
+      "title": "Sla de inloggegevens op in McHarbor",
+      "body": "Voeg onder Beveiliging → Geheimen een globaal geheim toe met deze JSON als waarde. Gebruik je een token, dan is het token zelf de waarde."
+    },
+    "fill": {
+      "title": "Vul dit formulier in en test",
+      "body": "Kies dat geheim bij Geheim met inloggegevens, vul het adres en het KV v2-koppelpunt in en zet de aanmeldmethode op AppRole of token. Sla op en klik op Testen in de lijst met bronnen."
+    },
+    "reference": {
+      "title": "Gebruik een geheim in een stack",
+      "body": "Begin met de naam die je deze bron geeft, hier bao. Laat het koppelpunt en data/ weg uit het pad. Na # staat de sleutel in het geheim; laat die weg als het geheim één sleutel heeft."
+    }
   }
 }
