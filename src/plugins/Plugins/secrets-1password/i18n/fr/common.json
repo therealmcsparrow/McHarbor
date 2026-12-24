@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Saisissez l'adresse http ou https du serveur Connect."
+  },
+  "setup": {
+    "title": "Connecter 1Password",
+    "account": {
+      "title": "Créez un compte de service",
+      "body": "Sur 1Password.com, ouvrez Developer → Directory, choisissez Other sous Infrastructure Secrets Management, puis Create a Service Account. Donnez-lui un accès en lecture aux coffres nécessaires. Vous ne pourrez plus les changer ensuite, et les coffres intégrés Personal, Private, Employee et Shared ne peuvent pas être choisis."
+    },
+    "token": {
+      "title": "Copiez le jeton",
+      "body": "1Password n'affiche le jeton du compte de service qu'une fois. Il commence par ops_."
+    },
+    "connect": {
+      "title": "Ou utilisez votre propre serveur Connect",
+      "body": "Ignorez cette étape si vous utilisez un compte de service. Ces commandes créent le fichier d'identification de Connect et un jeton d'accès pour un coffre ; remplacez Servers par le nom de votre coffre."
+    },
+    "store": {
+      "title": "Enregistrez les identifiants dans McHarbor",
+      "body": "Sous Sécurité → Secrets, ajoutez un secret global avec le jeton comme valeur."
+    },
+    "fill": {
+      "title": "Remplissez ce formulaire et testez",
+      "body": "Choisissez ce secret sous Secret d'identification. Sous Se connecter via, choisissez Compte de service, ou Serveur 1Password Connect avec son adresse. Enregistrez, puis cliquez sur Tester dans la liste des sources."
+    },
+    "reference": {
+      "title": "Utilisez un secret dans une stack",
+      "body": "Commencez par le nom donné à cette source, ici op, puis le coffre et l'élément. Après # vient le champ ; sans lui, McHarbor lit password."
+    }
   }
 }

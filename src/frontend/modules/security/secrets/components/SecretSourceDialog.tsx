@@ -3,6 +3,8 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconHelpCircle } from '@tabler/icons-react';
+import { SetupGuidePanel } from '@resources/components/SetupGuidePanel';
 import { Button } from '@resources/components/ui/Button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@resources/components/ui/Dialog';
 import { FormField } from '@resources/components/ui/FormField';
@@ -11,6 +13,7 @@ import { NumberInput } from '@resources/components/ui/NumberInput';
 import { Select } from '@resources/components/ui/Select';
 import { ProviderFormOutlet } from '@core/plugins/ProviderFormOutlet';
 import { usePluginCapabilities } from '@core/plugins/capabilities';
+import { usePluginForms } from '@core/plugins/loader';
 import { PERM } from '@core/auth/permissionKeys';
 import { useSecretsList } from '@resources/hooks/useSecretsList';
 import { useEnvironmentList } from '@resources/hooks/useEnvironmentList';
@@ -57,8 +60,14 @@ export function SecretSourceDialog({ open: isOpen, onOpenChange, source }: Secre
   const [input, setInput] = useState<SecretSourceInput>(() => initialInput(source));
   const [seeded, setSeeded] = useState<SecretSource | null | undefined>(source);
 
+  const [guideOpen, setGuideOpen] = useState(false);
+  const hasGuide = usePluginForms().some(
+    (form) => form.resource === 'secret_source' && form.kind === 'setup_guide' && form.key === input.providerType,
+  );
+
   if (seeded !== source) {
     setSeeded(source);
+    setGuideOpen(false);
     setInput(initialInput(source));
   }
 
@@ -115,6 +124,31 @@ export function SecretSourceDialog({ open: isOpen, onOpenChange, source }: Secre
               disabled={Boolean(source) || providers.length === 0}
             />
           </FormField>
+          {hasGuide && (
+            <div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setGuideOpen((shown) => !shown)}
+                aria-expanded={guideOpen}
+              >
+                <IconHelpCircle className="size-4" aria-hidden="true" />
+                {guideOpen ? t('sources.form.hideSetupGuide') : t('sources.form.showSetupGuide')}
+              </Button>
+              {guideOpen && (
+                <SetupGuidePanel>
+                  <ProviderFormOutlet
+                    resource="secret_source"
+                    kind="setup_guide"
+                    keyName={input.providerType}
+                    value={input.config}
+                    onChange={(next) => set('config', next)}
+                  />
+                </SetupGuidePanel>
+              )}
+            </div>
+          )}
           <FormField label={t('sources.form.environment')} description={t('sources.form.environmentHelp')}>
             <Select
               value={input.environmentId || ALL_ENVIRONMENTS}

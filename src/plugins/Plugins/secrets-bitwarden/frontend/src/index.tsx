@@ -3,24 +3,20 @@
 
 import { type Root } from 'react-dom/client';
 import { ConfigForm } from './ConfigForm';
+import { SetupGuide } from './SetupGuide';
 import { guardedRoot } from './mountGuard';
+
+export type Translate = (key: string, vars?: Record<string, unknown>) => string;
 
 type MountCtx = {
   value: Record<string, string>;
   onChange: (v: Record<string, string>) => void;
-  t?: (key: string, vars?: Record<string, unknown>) => string;
+  kind?: 'config_form' | 'setup_guide';
+  t?: Translate;
 };
 
-let root: Root | null = null;
-let currentCtx: MountCtx | null = null;
-
-function render() {
-  if (!root || !currentCtx) return;
-  const { value, onChange, t } = currentCtx;
-  root.render(<ConfigForm value={value} onChange={onChange} t={t} />);
-}
-
-// Mounted into the host's secret-source dialog for provider type "bitwarden".
+// Mounted into the host's secret-source dialog for provider type "bitwarden". The form and the guide
+// are open side by side, so every mount keeps its own root.
 export function mount(
   el: HTMLElement,
   ctx: MountCtx,
@@ -28,18 +24,17 @@ export function mount(
   cleanup: () => void;
   update: (patch: Partial<MountCtx>) => void;
 } {
-  root = guardedRoot(el);
-  currentCtx = ctx;
+  let current = ctx;
+  const root: Root = guardedRoot(el);
+  const render = () => {
+    const { kind, value, onChange, t = (key: string) => key } = current;
+    root.render(kind === 'setup_guide' ? <SetupGuide t={t} /> : <ConfigForm value={value} onChange={onChange} t={t} />);
+  };
   render();
   return {
-    cleanup: () => {
-      root?.unmount();
-      root = null;
-      currentCtx = null;
-    },
+    cleanup: () => root.unmount(),
     update: (patch) => {
-      if (!currentCtx) return;
-      currentCtx = { ...currentCtx, ...patch };
+      current = { ...current, ...patch };
       render();
     },
   };

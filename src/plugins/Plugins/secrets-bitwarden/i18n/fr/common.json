@@ -27,5 +27,32 @@
   "help": {
     "credentials": "Le secret d'identification contient le jeton d'accès du compte machine, que Bitwarden affiche une seule fois à sa création.",
     "reference": "Référencez un secret par son identifiant : ${secret:ext://<source>/<id-du-secret>}. Ajoutez #key ou #note pour les lire au lieu de la valeur."
+  },
+  "setup": {
+    "title": "Connecter Bitwarden Secrets Manager",
+    "account": {
+      "title": "Créez un compte machine",
+      "body": "Dans Bitwarden Secrets Manager (pas dans le gestionnaire de mots de passe), choisissez New → Machine account, donnez-lui un nom et enregistrez."
+    },
+    "access": {
+      "title": "Donnez-lui un accès en lecture",
+      "body": "Ouvrez le compte machine, allez dans Projects et ajoutez les projets qui contiennent vos secrets, avec l'autorisation Can read."
+    },
+    "token": {
+      "title": "Créez un jeton d'accès",
+      "body": "Dans l'onglet Access tokens, choisissez Create access token. Bitwarden n'affiche le jeton qu'une fois : copiez-le tout de suite. Si vous fixez une date d'expiration, remplacez le jeton dans McHarbor avant ce jour."
+    },
+    "store": {
+      "title": "Enregistrez les identifiants dans McHarbor",
+      "body": "Sous Sécurité → Secrets, ajoutez un secret global avec le jeton d'accès complet comme valeur."
+    },
+    "fill": {
+      "title": "Remplissez ce formulaire et testez",
+      "body": "Choisissez ce secret sous Secret d'identification, puis le serveur de votre compte. Pour un serveur auto-hébergé, saisissez aussi les adresses de l'API et d'identité. Enregistrez, puis cliquez sur Tester dans la liste des sources."
+    },
+    "reference": {
+      "title": "Utilisez un secret dans une stack",
+      "body": "Commencez par le nom donné à cette source, ici bitwarden, suivi de l'ID du secret. Utilisez l'ID, pas le nom ; vous pouvez le copier depuis le secret dans Bitwarden Secrets Manager."
+    }
   }
 }

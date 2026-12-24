@@ -38,5 +38,28 @@
   },
   "errors": {
     "address": "Saisissez une adresse http ou https."
+  },
+  "setup": {
+    "title": "Connecter HashiCorp Vault ou OpenBao",
+    "policy": {
+      "title": "Créez une politique en lecture seule",
+      "body": "Remplacez secret par votre point de montage KV v2 et app par votre dossier. Le chemin de la politique contient data/ après le point de montage. Avec OpenBao, tapez bao au lieu de vault."
+    },
+    "login": {
+      "title": "Créez un AppRole",
+      "body": "Les deux dernières commandes affichent le role ID et le secret ID. Un jeton avec la même politique convient aussi, mais McHarbor ne le renouvelle pas : la source cesse de fonctionner à son expiration."
+    },
+    "store": {
+      "title": "Enregistrez les identifiants dans McHarbor",
+      "body": "Sous Sécurité → Secrets, ajoutez un secret global avec ce JSON comme valeur. Avec un jeton, la valeur est le jeton lui-même."
+    },
+    "fill": {
+      "title": "Remplissez ce formulaire et testez",
+      "body": "Choisissez ce secret sous Secret d'identification, saisissez l'adresse et le point de montage KV v2, puis réglez la méthode de connexion sur AppRole ou jeton. Enregistrez, puis cliquez sur Tester dans la liste des sources."
+    },
+    "reference": {
+      "title": "Utilisez un secret dans une stack",
+      "body": "Commencez par le nom donné à cette source, ici bao. Le chemin ne contient ni le point de montage ni data/. Après # vient la clé dans le secret ; omettez-la si le secret n'a qu'une clé."
+    }
   }
 }

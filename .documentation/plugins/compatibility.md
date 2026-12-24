@@ -92,11 +92,11 @@ plugin's `backend/main.go`. Do not edit this page by hand — re-run the generat
 | `scanner-clair` | Image scanner | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `scanner-grype` | Image scanner | `2026.12.02` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `scanner-trivy` | Image scanner | `2026.12.02` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `secrets-1password` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `secrets-bitwarden` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `secrets-infisical` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `secrets-keeper` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
-| `secrets-vault` | Other | `1.0.0` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `secrets-1password` | Other | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `secrets-bitwarden` | Other | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `secrets-infisical` | Other | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `secrets-keeper` | Other | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
+| `secrets-vault` | Other | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `snapshot-synology` | Snapshot driver | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `snapshot-truenas` | Snapshot driver | `2026.12.01` | `>=2026.12.03` | yes | no | `>=1.23` | yes |
 | `storage-azure-blob` | Storage | `2026.12.02` | `>=2026.12.03` | yes | no | `>=1.23` | yes |

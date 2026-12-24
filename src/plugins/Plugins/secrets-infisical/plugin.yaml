@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "secrets-infisical"
 name:     "Infisical"
-version:  "1.0.0"
+version:  "2026.12.01"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -40,6 +40,9 @@ contributes:
   forms:
     - resource: "secret_source"
       kind:     "config_form"
+      key:      "infisical"
+    - resource: "secret_source"
+      kind:     "setup_guide"
       key:      "infisical"
   capabilities:
     - kind: secret-source

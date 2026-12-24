@@ -27,5 +27,32 @@
   "help": {
     "credentials": "The credentials secret holds the machine account's access token, as Bitwarden shows it once when it is created.",
     "reference": "Reference a secret by its ID: ${secret:ext://<source>/<secret-id>}. Add #key or #note to read those instead of the value."
+  },
+  "setup": {
+    "title": "Connect Bitwarden Secrets Manager",
+    "account": {
+      "title": "Create a machine account",
+      "body": "In Bitwarden Secrets Manager (not the password manager), choose New → Machine account, give it a name and save."
+    },
+    "access": {
+      "title": "Give it read access",
+      "body": "Open the machine account, go to Projects and add the projects that hold your secrets, with the permission Can read."
+    },
+    "token": {
+      "title": "Create an access token",
+      "body": "On the Access tokens tab, choose Create access token. Bitwarden shows the token once, so copy it now. If you set an expiry date, replace the token in McHarbor before that day."
+    },
+    "store": {
+      "title": "Store the login in McHarbor",
+      "body": "Under Security → Secrets, add a global secret with the whole access token as its value."
+    },
+    "fill": {
+      "title": "Fill in this form and test",
+      "body": "Choose that secret under Credentials secret and pick the server your account is on. For a self-hosted server, also enter its API and identity addresses. Save, then press Test in the list of sources."
+    },
+    "reference": {
+      "title": "Use a secret in a stack",
+      "body": "Start with the name you give this source, here bitwarden, followed by the ID of the secret. Use the ID, not the name; you can copy it from the secret in Bitwarden Secrets Manager."
+    }
   }
 }

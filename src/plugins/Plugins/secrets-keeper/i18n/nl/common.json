@@ -3,7 +3,34 @@
     "label": "Keeper-geheimbeheer"
   },
   "help": {
-    "credentials": "Open in de Keeper Admin Console de Secrets Manager-toepassing, voeg een apparaat toe en kies een base64-configuratie. Sla die configuratie op als geheim met inloggegevens; ze bevat de server en de sleutels, dus hier is verder niets nodig.",
+    "credentials": "Open in je Keeper Vault de Secrets Manager-toepassing, voeg een apparaat toe en kies een base64-configuratie. Sla die configuratie op als geheim met inloggegevens; ze bevat de server en de sleutels, dus hier is verder niets nodig.",
     "reference": "Verwijs naar een recordveld als ${secret:ext://<bron>/<record-uid>#<veld>}; het veld is standaard password. Voor een aangepast veld: ${secret:ext://<bron>/<record-uid>/custom_field#<label>}."
+  },
+  "setup": {
+    "title": "Keeper Secrets Manager koppelen",
+    "enable": {
+      "title": "Zet Secrets Manager aan",
+      "body": "Je Keeper-abonnement heeft de add-on Secrets Manager nodig. Open in de Keeper Admin Console je rol en dan Enforcement Policies, en zet het beleid voor Secrets Manager aan. Daarna verschijnt het tabblad Secrets Manager in je Keeper Vault."
+    },
+    "application": {
+      "title": "Maak een toepassing",
+      "body": "Open in de Keeper Vault Secrets Manager en kies Create Application. Selecteer de gedeelde mappen met je geheimen en houd de toegang op alleen lezen."
+    },
+    "device": {
+      "title": "Voeg een apparaat toe voor McHarbor",
+      "body": "Open de toepassing, kies Edit → Add Device op het tabblad Devices en kies Base64 Configuration, niet het eenmalige toegangstoken. Keeper kan het apparaat vastzetten op het eerste IP-adres dat het gebruikt; zet dat uit als het publieke adres van McHarbor verandert."
+    },
+    "store": {
+      "title": "Sla de inloggegevens op in McHarbor",
+      "body": "Voeg onder Beveiliging → Geheimen een globaal geheim toe met de volledige base64-tekst als waarde."
+    },
+    "fill": {
+      "title": "Vul dit formulier in en test",
+      "body": "Kies dat geheim bij Geheim met inloggegevens. Keeper heeft geen andere instellingen nodig. Sla op en klik op Testen in de lijst met bronnen."
+    },
+    "reference": {
+      "title": "Gebruik een geheim in een stack",
+      "body": "Begin met de naam die je deze bron geeft, hier keeper, gevolgd door de Record UID uit Keeper. Na # staat het veld; zonder veld leest McHarbor password. De tweede regel leest een aangepast veld op label."
+    }
   }
 }

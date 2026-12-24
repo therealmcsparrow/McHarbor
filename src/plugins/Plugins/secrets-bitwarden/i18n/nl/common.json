@@ -27,5 +27,32 @@
   "help": {
     "credentials": "Het geheim met inloggegevens bevat de toegangstoken van het machineaccount, zoals Bitwarden die eenmalig toont bij het aanmaken.",
     "reference": "Verwijs naar een geheim met zijn ID: ${secret:ext://<bron>/<geheim-id>}. Voeg #key of #note toe om die te lezen in plaats van de waarde."
+  },
+  "setup": {
+    "title": "Bitwarden Secrets Manager koppelen",
+    "account": {
+      "title": "Maak een machineaccount",
+      "body": "Kies in Bitwarden Secrets Manager (niet in de wachtwoordbeheerder) New → Machine account, geef het een naam en sla op."
+    },
+    "access": {
+      "title": "Geef leestoegang",
+      "body": "Open het machineaccount, ga naar Projects en voeg de projecten met je geheimen toe, met het recht Can read."
+    },
+    "token": {
+      "title": "Maak een toegangstoken",
+      "body": "Kies op het tabblad Access tokens Create access token. Bitwarden toont het token één keer, dus kopieer het meteen. Stel je een vervaldatum in, vervang het token in McHarbor dan vóór die dag."
+    },
+    "store": {
+      "title": "Sla de inloggegevens op in McHarbor",
+      "body": "Voeg onder Beveiliging → Geheimen een globaal geheim toe met het volledige toegangstoken als waarde."
+    },
+    "fill": {
+      "title": "Vul dit formulier in en test",
+      "body": "Kies dat geheim bij Geheim met inloggegevens en daarna de server van je account. Vul bij een zelf gehoste server ook het API-adres en het identiteitsadres in. Sla op en klik op Testen in de lijst met bronnen."
+    },
+    "reference": {
+      "title": "Gebruik een geheim in een stack",
+      "body": "Begin met de naam die je deze bron geeft, hier bitwarden, gevolgd door het ID van het geheim. Gebruik het ID, niet de naam; je kunt het kopiëren bij het geheim in Bitwarden Secrets Manager."
+    }
   }
 }

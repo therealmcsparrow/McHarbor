@@ -55,7 +55,7 @@ var Plugin plugin.Plugin = &VaultPlugin{
 		Schema:  "mcharbor.plugin/v1",
 		Slug:    "secrets-vault",
 		Name:    "HashiCorp Vault and OpenBao",
-		Version: "1.0.0",
+		Version: "2026.12.01",
 	},
 	handler: newHandler(newVaultClient()),
 }

@@ -38,5 +38,28 @@
   },
   "errors": {
     "address": "Enter an http or https address."
+  },
+  "setup": {
+    "title": "Connect HashiCorp Vault or OpenBao",
+    "policy": {
+      "title": "Create a read-only policy",
+      "body": "Replace secret with your KV v2 mount and app with your folder. The policy path needs data/ after the mount. On OpenBao, type bao instead of vault."
+    },
+    "login": {
+      "title": "Create an AppRole",
+      "body": "The last two commands show the role ID and the secret ID. A token with the same policy also works, but McHarbor does not renew it, so the source stops working when the token expires."
+    },
+    "store": {
+      "title": "Store the login in McHarbor",
+      "body": "Under Security → Secrets, add a global secret with this JSON as its value. If you use a token, the value is the token itself."
+    },
+    "fill": {
+      "title": "Fill in this form and test",
+      "body": "Choose that secret under Credentials secret, enter the address and the KV v2 mount, and set Sign-in method to AppRole or Token. Save, then press Test in the list of sources."
+    },
+    "reference": {
+      "title": "Use a secret in a stack",
+      "body": "Start with the name you give this source, here bao. The path leaves out the mount and data/. The part after # is the key inside the secret; leave it out when the secret has one key."
+    }
   }
 }

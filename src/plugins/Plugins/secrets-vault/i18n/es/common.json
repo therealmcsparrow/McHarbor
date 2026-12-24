@@ -38,5 +38,28 @@
   },
   "errors": {
     "address": "Introduzca una dirección http o https."
+  },
+  "setup": {
+    "title": "Conectar HashiCorp Vault u OpenBao",
+    "policy": {
+      "title": "Cree una política de solo lectura",
+      "body": "Sustituya secret por su montaje KV v2 y app por su carpeta. La ruta de la política lleva data/ después del montaje. En OpenBao, escriba bao en lugar de vault."
+    },
+    "login": {
+      "title": "Cree un AppRole",
+      "body": "Los dos últimos comandos muestran el role ID y el secret ID. Un token con la misma política también sirve, pero McHarbor no lo renueva: cuando caduca, la fuente deja de funcionar."
+    },
+    "store": {
+      "title": "Guarde las credenciales en McHarbor",
+      "body": "En Seguridad → Secretos, añada un secreto global con este JSON como valor. Si usa un token, el valor es el propio token."
+    },
+    "fill": {
+      "title": "Rellene este formulario y pruébelo",
+      "body": "Elija ese secreto en Secreto de credenciales, indique la dirección y el montaje KV v2, y ponga el método de inicio de sesión en AppRole o token. Guarde y pulse Probar en la lista de fuentes."
+    },
+    "reference": {
+      "title": "Use un secreto en un stack",
+      "body": "Empiece por el nombre que da a esta fuente, aquí bao. La ruta no lleva el montaje ni data/. Lo que sigue a # es la clave dentro del secreto; omítala si el secreto tiene una sola clave."
+    }
   }
 }

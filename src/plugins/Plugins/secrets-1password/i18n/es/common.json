@@ -28,5 +28,32 @@
   },
   "errors": {
     "connectUrl": "Introduzca la dirección http o https del servidor Connect."
+  },
+  "setup": {
+    "title": "Conectar 1Password",
+    "account": {
+      "title": "Cree una cuenta de servicio",
+      "body": "En 1Password.com, abra Developer → Directory, elija Other en Infrastructure Secrets Management y luego Create a Service Account. Dele acceso de lectura a los almacenes que necesite. No podrá cambiarlos después, y los almacenes integrados Personal, Private, Employee y Shared no se pueden elegir."
+    },
+    "token": {
+      "title": "Copie el token",
+      "body": "1Password muestra el token de la cuenta de servicio una sola vez. Empieza por ops_."
+    },
+    "connect": {
+      "title": "O use su propio servidor Connect",
+      "body": "Omita este paso si usa una cuenta de servicio. Estos comandos crean el archivo de credenciales de Connect y un token de acceso para un almacén; sustituya Servers por el nombre de su almacén."
+    },
+    "store": {
+      "title": "Guarde las credenciales en McHarbor",
+      "body": "En Seguridad → Secretos, añada un secreto global con el token como valor."
+    },
+    "fill": {
+      "title": "Rellene este formulario y pruébelo",
+      "body": "Elija ese secreto en Secreto de credenciales. En Conectar mediante, elija Cuenta de servicio, o Servidor 1Password Connect con su dirección. Guarde y pulse Probar en la lista de fuentes."
+    },
+    "reference": {
+      "title": "Use un secreto en un stack",
+      "body": "Empiece por el nombre que da a esta fuente, aquí op, y siga con el almacén y el elemento. Lo que sigue a # es el campo; si falta, McHarbor lee password."
+    }
   }
 }
