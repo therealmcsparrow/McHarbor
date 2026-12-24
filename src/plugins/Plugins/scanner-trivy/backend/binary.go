@@ -49,7 +49,9 @@ type binaryInstaller struct {
 
 	mu      sync.Mutex
 	running bool
+	stopped bool
 	lastErr error
+	log     func(msg string, args ...any)
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -92,18 +94,23 @@ func (b *binaryInstaller) status() string {
 }
 
 // start downloads the pinned release in the background unless a binary is already there.
-// The goroutine ends when the download does or when stop cancels it.
-func (b *binaryInstaller) start(log func(msg string, args ...any)) {
+// The goroutine ends when the download does or when stop cancels it. It reports whether a download runs.
+func (b *binaryInstaller) start(log func(msg string, args ...any)) bool {
 	if b.path() != "" {
-		return
+		return false
 	}
 	if _, ok := trivyArchives[runtime.GOARCH]; !ok || runtime.GOOS != "linux" {
 		b.setErr(fmt.Errorf("no pinned trivy release for %s/%s", runtime.GOOS, runtime.GOARCH))
-		return
+		return false
+	}
+	b.mu.Lock()
+	if b.running || b.stopped {
+		running := b.running
+		b.mu.Unlock()
+		return running
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	b.mu.Lock()
-	b.running, b.lastErr, b.cancel, b.done = true, nil, cancel, make(chan struct{})
+	b.running, b.lastErr, b.log, b.cancel, b.done = true, nil, log, cancel, make(chan struct{})
 	done := b.done
 	b.mu.Unlock()
 	go func() { // goroutine lifecycle: ends with the download, or when stop cancels ctx
@@ -116,11 +123,29 @@ func (b *binaryInstaller) start(log func(msg string, args ...any)) {
 			log("scanner-trivy: downloading trivy failed", "version", pinnedTrivyVersion, "error", err)
 		}
 	}()
+	return true
+}
+
+// missing says why there is no binary and, when the last download failed, starts the next one: nothing
+// else would before a restart, and a scan or a Test is when somebody needs it.
+func (b *binaryInstaller) missing() string {
+	reason := b.status()
+	if b == nil {
+		return reason
+	}
+	b.mu.Lock()
+	failed, log := b.lastErr != nil, b.log
+	b.mu.Unlock()
+	if failed && b.start(log) {
+		reason += "; downloading it again now, try again in a minute"
+	}
+	return reason
 }
 
 // stop cancels a download in flight and waits for it to give up.
 func (b *binaryInstaller) stop() {
 	b.mu.Lock()
+	b.stopped = true
 	cancel, done := b.cancel, b.done
 	b.mu.Unlock()
 	if cancel != nil {

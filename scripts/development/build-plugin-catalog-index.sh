@@ -66,6 +66,7 @@ WHAT IT DOES
 INPUT
     ${OUTPUT_DIR}/<slug>.json
     ${OUTPUT_DIR}/files/<slug>-<version>.tar.gz
+    ${OUTPUT_DIR}/files/<slug>-<version>-linux-arm64.tar.gz
     ${OUTPUT_DIR}/icons/<slug>/plugin.svg
 
 OUTPUT
@@ -253,6 +254,44 @@ if not entries:
 # --- checksum + integrity cross-checks ---------------------------------------
 
 listed_tarballs = set()
+
+
+def describe(slug, number, row, tarball):
+    tar_path = os.path.join(files_dir, tarball)
+    if os.path.isfile(tar_path):
+        listed_tarballs.add(tarball)
+        row["checksum"] = sha256(tar_path)
+        if not os.path.isfile(tar_path + ".sig"):
+            warnings.append("%s %s: no .sig sidecar next to %s" % (slug, number, tarball))
+    else:
+        warnings.append("%s %s: files/%s is missing" % (slug, number, tarball))
+
+    row.pop("sbom_sha256", None)
+    if row.get("sbom_url"):
+        fail = lambda why: (sys.stderr.write("error: %s %s: %s" % (slug, number, why) + chr(10)), sys.exit(1))
+        sbom_path = tar_path + ".spdx.json"
+        if not os.path.isfile(tar_path):
+            fail("a row with an sbom_url needs its tarball in files/ so checksum can be written")
+        if not os.path.isfile(sbom_path):
+            fail("files/%s.spdx.json is missing but the row names an SBOM" % tarball)
+        if not row.get("sbom_signature"):
+            fail("the row names an SBOM but carries no sbom_signature")
+        if row["sbom_url"] != str(row.get("download_url")) + ".spdx.json":
+            fail("sbom_url is not the sibling of download_url")
+        try:
+            sbom_bind.verify_file(sbom_path, slug, tar_path)
+        except (ValueError, OSError) as exc:
+            fail(str(exc))
+        sig_path = sbom_path + ".sig"
+        if not os.path.isfile(sig_path):
+            warnings.append("%s %s: no .sig sidecar next to %s.spdx.json" % (slug, number, tarball))
+        else:
+            with open(sig_path, encoding="utf-8") as fh:
+                if fh.read().strip() != row["sbom_signature"]:
+                    fail("sbom_signature differs from the .spdx.json.sig next to the SBOM")
+        row["sbom_sha256"] = sha256(sbom_path)
+
+
 for slug in sorted(entries):
     entry = entries[slug]
 
@@ -265,40 +304,9 @@ for slug in sorted(entries):
         # Later duplicates lose to the first, matching the host's merge.
         seen.setdefault(number, version)
 
-        tarball = "%s-%s.tar.gz" % (slug, number)
-        tar_path = os.path.join(files_dir, tarball)
-        if os.path.isfile(tar_path):
-            listed_tarballs.add(tarball)
-            version["checksum"] = sha256(tar_path)
-            if not os.path.isfile(tar_path + ".sig"):
-                warnings.append("%s %s: no .sig sidecar next to %s" % (slug, number, tarball))
-        else:
-            warnings.append("%s %s: files/%s is missing" % (slug, number, tarball))
-
-        version.pop("sbom_sha256", None)
-        if version.get("sbom_url"):
-            fail = lambda why: (sys.stderr.write("error: %s %s: %s" % (slug, number, why) + chr(10)), sys.exit(1))
-            sbom_path = tar_path + ".spdx.json"
-            if not os.path.isfile(tar_path):
-                fail("a row with an sbom_url needs its tarball in files/ so checksum can be written")
-            if not os.path.isfile(sbom_path):
-                fail("files/%s.spdx.json is missing but the row names an SBOM" % tarball)
-            if not version.get("sbom_signature"):
-                fail("the row names an SBOM but carries no sbom_signature")
-            if version["sbom_url"] != str(version.get("download_url")) + ".spdx.json":
-                fail("sbom_url is not the sibling of download_url")
-            try:
-                sbom_bind.verify_file(sbom_path, slug, tar_path)
-            except (ValueError, OSError) as exc:
-                fail(str(exc))
-            sig_path = sbom_path + ".sig"
-            if not os.path.isfile(sig_path):
-                warnings.append("%s %s: no .sig sidecar next to %s.spdx.json" % (slug, number, tarball))
-            else:
-                with open(sig_path, encoding="utf-8") as fh:
-                    if fh.read().strip() != version["sbom_signature"]:
-                        fail("sbom_signature differs from the .spdx.json.sig next to the SBOM")
-            version["sbom_sha256"] = sha256(sbom_path)
+        describe(slug, number, version, "%s-%s.tar.gz" % (slug, number))
+        for platform, build in sorted((version.get("platforms") or {}).items()):
+            describe(slug, number, build, "%s-%s-%s.tar.gz" % (slug, number, platform.replace("/", "-")))
 
     ranked = sorted(seen.values(), key=version_key, reverse=True)
     entry["versions"] = [v for v in ranked if not catalog_entry.is_prerelease(str(v.get("version")))]

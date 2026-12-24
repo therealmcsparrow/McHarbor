@@ -9,7 +9,7 @@ What has to be true before McHarbor will start, and what each requirement is act
 | Ubuntu Server 24.04.5 LTS or 26.04.1 LTS | The preferred distribution. Any host that runs Docker Engine works; these two are what McHarbor is developed and tested against |
 | Docker Engine 20.10 or newer | With the Compose v2 plugin, which stacks and encrypted backups both use end to end. [Installing Docker Engine](../installation/docker-engine.md) has the procedure for every supported distribution |
 | Access to a Docker socket | `/var/run/docker.sock` on Linux, the Docker Desktop socket on macOS and Windows |
-| x86-64 or arm64 | The runtime image is Debian-based and published for both |
+| x86-64 or arm64 | The runtime image is Debian-based and published for both. Every plugin is built for one processor; a plugin without an arm64 build shows **Not for this processor** in the Plugin Store |
 | One writable volume | About 200 MB is plenty to start. Metrics history, installed plugins and the vulnerability databases grow it; backup archives normally go somewhere else entirely |
 | One free TCP port | 8705 for HTTPS in the shipped mapping |
 
@@ -86,7 +86,7 @@ in front of McHarbor has to allow WebSocket upgrades.
 | Multi-node McHarbor (active/passive) | PostgreSQL 16+ or MySQL 8 / MariaDB 10.6+. The default SQLite database is single-node only |
 | Email, chat or push notifications | A communication-channel plugin and credentials for it |
 | Backups to anywhere but a local path | A storage-destination plugin and credentials for it |
-| Image vulnerability scanning | Nothing extra for Trivy or Grype; both binaries ship in the image. Clair needs a Clair v4 server you run |
+| Image vulnerability scanning | Outbound access to `github.com` once, for the Trivy or Grype plugin to [download its scanner](../../plugins/scanners/README.md#where-trivy-and-grype-come-from). Clair needs a Clair v4 server you run |
 | Virtual machines or system containers | A Linux host with systemd and the agent installed, plus KVM support for VMs |
 
 ## What McHarbor does not require

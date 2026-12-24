@@ -119,7 +119,7 @@ func (h *Handler) Reconcile(ctx context.Context, logger Logger) {
 // accept for p, so a repair is only attempted when it can succeed.
 func repairAvailable(catalog []PluginEntry, p InstalledPlugin, current string, optedIn, releaseChanged bool) bool {
 	v, ok := catalogPick(catalog, p, current, optedIn, releaseChanged)
-	return ok && hostMeets(current, v.MinMcharbor)
+	return ok && !v.UnsupportedPlatform && hostMeets(current, v.MinMcharbor)
 }
 
 // catalogPick returns the artifact pickRepair chooses for p from the catalog.

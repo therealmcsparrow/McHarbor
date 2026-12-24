@@ -31,7 +31,7 @@ func (c *grypeClient) GenerateSBOM(ctx context.Context, config map[string]string
 	}
 	path := c.bin.path()
 	if path == "" {
-		return nil, errors.New(c.bin.status())
+		return nil, errors.New(c.bin.missing())
 	}
 	// The reference is its own argv element, as in Scan, never shell text.
 	args := []string{imageRef, "-o", "cyclonedx-json"}

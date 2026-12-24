@@ -174,6 +174,69 @@ func TestGuardRefusesAPlantedTarball(t *testing.T) {
 	}
 }
 
+// withARM64 adds the row's linux/arm64 build, signed with keyPath, the way catalog_entry.py writes it.
+func withARM64(t *testing.T, row map[string]any, dir, slug, version, keyPath, content string) map[string]any {
+	t.Helper()
+	arm := signedRow(t, dir, slug, version+"-linux-arm64", keyPath, content)
+	delete(arm, "version")
+	row["platform"] = "linux/amd64"
+	row["platforms"] = map[string]any{"linux/arm64": arm}
+	return row
+}
+
+// TestGuardChecksEveryPlatformBuild: the ARM64 build of a row is held to the same signature,
+// checksum and address as the row itself, and a rebuild may not drop a build the index already has.
+func TestGuardChecksEveryPlatformBuild(t *testing.T) {
+	p := publishedCatalog(t)
+	index := filepath.Join(p.dir, "index.json")
+	const v = "2026.12.01"
+	release := p.keys.release + ".key"
+	row := func(armKey string) map[string]any {
+		return withARM64(t, signedRow(t, p.dir, "addon-x", v, release, "x"), p.dir, "addon-x", v, armKey, "x arm")
+	}
+	publish := func(r map[string]any) error {
+		idx := p.currentIndex(t)
+		idx[0] = entry("addon-x", r)
+		writeIndex(t, index, idx)
+		_, err := guardPublish(p.options("addon-x"))
+		return err
+	}
+	if err := publish(row(release)); err != nil {
+		t.Fatalf("a row with both builds: %v", err)
+	}
+	other := filepath.Join(t.TempDir(), "evil")
+	if err := generateKeyPair(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := publish(row(other + ".key")); err == nil || !strings.Contains(err.Error(), "release key") {
+		t.Fatalf("ARM64 build signed by another key: want a release-key refusal, got %v", err)
+	}
+	bad := row(release)
+	bad["platforms"].(map[string]any)["linux/arm64"].(map[string]any)["download_url"] = "https://evil.invalid/x.tar.gz"
+	if err := publish(bad); err == nil || !strings.Contains(err.Error(), "download_url") {
+		t.Fatalf("ARM64 build from another address: want a refusal, got %v", err)
+	}
+	if err := publish(row(release)); err != nil {
+		t.Fatal(err)
+	}
+	signed, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.signedIndex, signed, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := signSnapshot(p.dir, release, guardNow); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := signTimestamp(p.dir, p.keys.stamp+".key", guardNow); err != nil {
+		t.Fatal(err)
+	}
+	if err := publish(signedRow(t, p.dir, "addon-x", "2026.12.02", release, "amd64 only")); err == nil || !strings.Contains(err.Error(), "linux/arm64") {
+		t.Fatalf("a rebuild without the ARM64 build: want a refusal naming it, got %v", err)
+	}
+}
+
 func TestGuardRefusesARollback(t *testing.T) {
 	p := publishedCatalog(t)
 	idx := p.currentIndex(t)

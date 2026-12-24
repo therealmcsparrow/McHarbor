@@ -34,6 +34,8 @@ export function PluginCardActions({
 }: PluginCardActionsProps) {
   const { t } = useTranslation(['common', 'plugins']);
   const reconcile = useReconcilePlugin();
+  const noBuild = !!plugin.versions[0]?.unsupported_platform;
+  const noBuildLabel = t('card.noBuild', { ns: 'plugins' });
 
   return (
     <div className="flex items-center justify-between gap-2">
@@ -55,11 +57,12 @@ export function PluginCardActions({
             variant={hasUpdate ? 'default' : 'outline'}
             size="sm"
             onClick={onInstall}
-            aria-label={t(hasUpdate ? 'store.updateAction' : 'appStore.install')}
+            disabled={noBuild}
+            aria-label={noBuild ? noBuildLabel : t(hasUpdate ? 'store.updateAction' : 'appStore.install')}
             data-testid={`plugin-install-${plugin.slug}`}
           >
             <IconDownload className="size-3.5" />
-            {t(hasUpdate ? 'store.updateAction' : 'appStore.install')}
+            {noBuild ? noBuildLabel : t(hasUpdate ? 'store.updateAction' : 'appStore.install')}
           </Button>
         )}
         {/* Update + Uninstall both show when installed and a newer
@@ -81,7 +84,7 @@ export function PluginCardActions({
             {t('repair.action', { ns: 'plugins' })}
           </Button>
         )}
-        {plugin.installed && hasUpdate && !needsRepair && (
+        {plugin.installed && hasUpdate && !needsRepair && !noBuild && (
           <Button
             permission={PERM.PLUGINS_MANAGE}
             variant="default"

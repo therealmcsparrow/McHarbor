@@ -239,6 +239,7 @@
     "failed": "O reparo falhou"
   },
   "card": {
+    "noBuild": "Não para este processador",
     "createdBy": "Criado por",
     "readOnlyShort": "só leitura",
     "prerelease": "Pré-lançamento",

@@ -10,6 +10,22 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-24 05:38 — McHarbor 2026.12.03 — Plugins on ARM64, scanners out of the image
+
+### Added
+
+- `how-to/plugin/packaging.md` — "Two processors": building the ARM64 build of a plugin, the `platform` and
+  `platforms` fields of a catalog row, and what a host does without a build for its processor.
+
+### Changed
+
+- `plugins/scanners/README.md` — "Where Trivy and Grype come from" replaces "On a native install": the image no
+  longer carries them, so every install downloads them; how to provide them without internet access. The Trivy and
+  Grype pages and their troubleshooting point there.
+- `getting-started/installation/README.md`, `getting-started/prerequisites/README.md` — the scanners left the image
+  list; scanning needs `github.com` once; plugins need a build for the processor.
+- `getting-started/changelog/README.md` — both changes under 2026.12.03, with the upgrade step.
+
 ## 2026-12-23 23:55 — McHarbor 2026.12.03 — Setup guides for external secret managers
 
 ### Added

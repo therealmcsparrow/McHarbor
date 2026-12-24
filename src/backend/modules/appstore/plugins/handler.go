@@ -418,6 +418,8 @@ func streamErrorCode(err error, fallback i18n.MsgCode) i18n.MsgCode {
 		return ErrPluginManifestInvalid
 	case errors.Is(err, ErrHostBelowMinimum):
 		return i18n.ErrPluginRequiresNewerHost
+	case errors.Is(err, ErrWrongProcessor):
+		return ErrPluginWrongProcessor
 	case errors.Is(err, ErrPrereleaseNotEnabled):
 		return i18n.ErrPluginPrereleaseNotEnabled
 	default:
@@ -447,6 +449,8 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 		response.NotFoundCode(w, r, ErrCodePluginNotFound)
 	case errors.Is(err, ErrPlatformUnsupported):
 		response.BadRequestCode(w, r, i18n.ErrPlatformUnsupported)
+	case errors.Is(err, ErrWrongProcessor):
+		response.BadRequestCause(w, r, ErrPluginWrongProcessor, err)
 	case errors.Is(err, ErrPrereleaseNotEnabled):
 		response.ConflictCause(w, r, i18n.ErrPluginPrereleaseNotEnabled, err)
 	case errors.Is(err, ErrHostBelowMinimum):

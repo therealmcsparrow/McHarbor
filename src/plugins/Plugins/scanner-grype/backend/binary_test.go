@@ -9,10 +9,14 @@ import (
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -103,5 +107,53 @@ func TestInstallRefusesAnArchiveThatDoesNotMatchThePin(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("the plugin folder should be empty, holds %d entries", len(entries))
+	}
+}
+
+// The image carries no scanner, so an install whose first download failed has none until a later one
+// succeeds; a scan has to start that, because nothing else does before a restart.
+func TestAScanStartsAFailedDownloadAgain(t *testing.T) {
+	if _, ok := grypeArchives[runtime.GOARCH]; !ok || runtime.GOOS != "linux" {
+		t.Skip("the plugin downloads on Linux only")
+	}
+	archive := releaseArchive(t, []byte("grype binary"))
+	sum := sha256.Sum256(archive)
+	var online atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if !online.Load() {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		if _, err := w.Write(archive); err != nil {
+			t.Errorf("serving the archive: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	prevURL, prevPin := grypeReleaseURL, grypeArchives[runtime.GOARCH]
+	grypeReleaseURL = srv.URL + "/"
+	grypeArchives[runtime.GOARCH] = struct{ name, sha256 string }{prevPin.name, hex.EncodeToString(sum[:])}
+	t.Cleanup(func() { grypeReleaseURL, grypeArchives[runtime.GOARCH] = prevURL, prevPin })
+	t.Setenv("PATH", "")
+
+	b := newBinaryInstaller(filepath.Join(t.TempDir(), "bin"))
+	if !b.start(nil) {
+		t.Fatal("the first download did not start")
+	}
+	<-b.done
+	online.Store(true)
+	if got := b.missing(); !strings.Contains(got, "HTTP 502") || !strings.Contains(got, "again now") {
+		t.Fatalf("missing() = %q, want the reason and the new try", got)
+	}
+	<-b.done
+	if b.path() == "" {
+		t.Fatalf("no binary after the second download: %s", b.status())
+	}
+	b.stop()
+	if err := os.Remove(b.path()); err != nil {
+		t.Fatal(err)
+	}
+	b.setErr(errors.New("gone"))
+	if got := b.missing(); strings.Contains(got, "again now") {
+		t.Fatalf("a stopped plugin started a download: %q", got)
 	}
 }

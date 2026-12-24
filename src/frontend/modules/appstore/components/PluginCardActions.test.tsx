@@ -16,13 +16,52 @@ const plugin = {
   name: 'Slack',
   version: '2026.09.02',
   installed: true,
-} as PluginEntry & { installed: boolean };
+  versions: [],
+} as unknown as PluginEntry & { installed: boolean };
 
 function mount(installedEnabled = true) {
   return renderWithProviders(
     <PluginCardActions plugin={plugin} installedEnabled={installedEnabled} onInstall={vi.fn()} onUpdate={vi.fn()} />,
   );
 }
+
+describe('PluginCardActions without a build for this processor', () => {
+  const release = { version: '2026.12.01', download_url: 'https://c.invalid/x.tar.gz' };
+  const entry = (installed: boolean, unsupported: boolean) => ({
+    ...plugin,
+    installed,
+    versions: [{ ...release, unsupported_platform: unsupported }],
+  });
+
+  beforeEach(() => grantPermissions(['plugins.manage']));
+
+  it('says so in place of Install and starts nothing', async () => {
+    const onInstall = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<PluginCardActions plugin={entry(false, true)} onInstall={onInstall} onUpdate={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Not for this processor' });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(onInstall).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument();
+  });
+
+  it('offers Install and Update when there is a build, and no Update when there is none', () => {
+    const { unmount } = renderWithProviders(
+      <PluginCardActions plugin={entry(false, false)} onInstall={vi.fn()} onUpdate={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: 'Install' })).toBeEnabled();
+    unmount();
+    const update = (unsupported: boolean) => (
+      <PluginCardActions plugin={entry(true, unsupported)} hasUpdate onInstall={vi.fn()} onUpdate={vi.fn()} />
+    );
+    const second = renderWithProviders(update(false));
+    expect(screen.getByTestId('plugin-update-sample-tool')).toBeEnabled();
+    second.unmount();
+    renderWithProviders(update(true));
+    expect(screen.queryByTestId('plugin-update-sample-tool')).not.toBeInTheDocument();
+  });
+});
 
 describe('PluginCardActions reconcile', () => {
   const calls = vi.fn();

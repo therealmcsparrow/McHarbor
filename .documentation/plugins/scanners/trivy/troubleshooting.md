@@ -2,7 +2,7 @@
 
 | Symptom | Usual cause | Fix |
 |---|---|---|
-| **Binary missing** on a native install | The plugin's own download is still running, or failed (no outbound access to `github.com`, or a checksum that does not match the pin) | Run **Test**: the binary step says which. Allow the download, or put `trivy` on McHarbor's `PATH`; see [On a native install](../README.md#on-a-native-install) |
+| **Binary missing** | The plugin's own download is still running, or failed (no outbound access to `github.com`, or a checksum that does not match the pin) | Run **Test**: the binary step says which. Allow the download, or put `trivy` on McHarbor's `PATH`; see [Where Trivy and Grype come from](../README.md#where-trivy-and-grype-come-from) |
 | First scan is very slow | The vulnerability database is being downloaded | Expected once; later scans reuse it. |
 | `unable to initialize a scanner` behind a proxy | No outbound access to the database mirror | Set the proxy variables on the McHarbor container, or in `/etc/mcharbor/mcharbor.env` on a native install. |
 | Findings disappear after enabling `ignore_unfixed` | Working as configured | Turn it off for risk review; keep it on for patch triage. |

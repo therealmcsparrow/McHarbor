@@ -364,8 +364,8 @@ jobs:
     if: inputs.plugins == true
     strategy:
       matrix:
-        part: ${{ fromJSON(needs.guard.outputs.plugin_parts || '[{"index":0,"slugs":""}]') }}
-    runs-on: ubuntu-latest
+        part: ${{ fromJSON(needs.guard.outputs.plugin_parts || '[{"index":0,"slugs":"","platform":"linux/amd64","runner":"ubuntu-latest"}]') }}
+    runs-on: ${{ matrix.part.runner }}
     timeout-minutes: 340
     permissions:
       contents: read
@@ -380,6 +380,14 @@ jobs:
       sums_5: ${{ steps.sums.outputs.sums_5 }}
       sums_6: ${{ steps.sums.outputs.sums_6 }}
       sums_7: ${{ steps.sums.outputs.sums_7 }}
+      sums_8: ${{ steps.sums.outputs.sums_8 }}
+      sums_9: ${{ steps.sums.outputs.sums_9 }}
+      sums_10: ${{ steps.sums.outputs.sums_10 }}
+      sums_11: ${{ steps.sums.outputs.sums_11 }}
+      sums_12: ${{ steps.sums.outputs.sums_12 }}
+      sums_13: ${{ steps.sums.outputs.sums_13 }}
+      sums_14: ${{ steps.sums.outputs.sums_14 }}
+      sums_15: ${{ steps.sums.outputs.sums_15 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -430,6 +438,7 @@ jobs:
       - name: Package unsigned plugins
         env:
           MCHARBOR_PLUGIN_STAGE: build
+          MCHARBOR_PLUGIN_PLATFORM: ${{ matrix.part.platform }}
           MCHARBOR_PLUGIN_STAGE_DIR: ${{ env.PLUGIN_STAGE_DIR }}
           MCHARBOR_PREBUILT_FRONTEND: '1'
           PLUGIN_SLUGS: ${{ matrix.part.slugs }}
@@ -576,11 +585,12 @@ jobs:
           const doc = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
           const plugins = Array.isArray(doc) ? doc : doc.plugins;
           const bad = [];
+          const builds = (rows) => rows.flatMap((v) => [v, ...Object.values(v.platforms || {}).map((b) => ({ ...b, version: v.version }))]);
           for (const p of plugins) {
             for (const v of p.versions || []) {
               if (/^[0-9]+\.[0-9]+\.[0-9]+-/.test(String(v.version))) bad.push(`${p.slug || p.id}: prerelease ${v.version} sits in versions[]`);
             }
-            for (const v of [...(p.versions || []), ...(p.prerelease_versions || [])]) {
+            for (const v of builds([...(p.versions || []), ...(p.prerelease_versions || [])])) {
               const url = v.download_url || '';
               if (!url.startsWith(prefix)) bad.push(`${p.slug || p.id}: ${url}`);
               else if (!fs.existsSync(path.join(dir, 'files', url.slice(prefix.length)))) bad.push(`${p.slug || p.id}: missing ${url.slice(prefix.length)}`);

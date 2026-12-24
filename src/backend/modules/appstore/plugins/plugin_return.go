@@ -299,6 +299,8 @@ func (h *Handler) returnFail(w http.ResponseWriter, r *http.Request, slug string
 		response.BadRequestCode(w, r, ErrPluginSignatureInvalid)
 	case errors.Is(err, ErrManifestInvalid):
 		response.BadRequestCode(w, r, ErrPluginManifestInvalid)
+	case errors.Is(err, ErrWrongProcessor):
+		response.BadRequestCause(w, r, ErrPluginWrongProcessor, err)
 	case errors.Is(err, ErrHostBelowMinimum):
 		response.BadRequestCause(w, r, i18n.ErrPluginRequiresNewerHost, err)
 	default:
