@@ -1553,6 +1553,13 @@
                      "description":  "A quick tour of the latest changes.",
                      "dismiss":  "Dismiss",
                      "gotIt":  "Got it",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "SLA targets", "description":  "Promise an uptime and an availability for a container, pod, virtual machine or other workload, or a default for a whole type. The SLA targets page shows how much disruption is still allowed over 30 days, and reports list it too." },
+                                        "statusPages":  { "title":  "A new layout for status pages", "description":  "Visitors select a service to see its last 30 days and its outages. Switch on \"Show SLA targets\" in the page's editor to show the targets as well." },
+                                        "scannerDownload":  { "title":  "Trivy and Grype are downloaded", "description":  "The McHarbor image no longer contains the scanners. Each plugin downloads its scanner from github.com when McHarbor first starts, about 50 MB. Without internet access, provide the program yourself." },
+                                        "armPlugins":  { "title":  "Plugins on ARM64 servers", "description":  "McHarbor's own plugins now have an ARM64 build. A server that has the wrong build gets the right one at the next start." },
+                                        "secretGuides":  { "title":  "Setup guides for secret managers", "description":  "The dialog for Vault, Infisical, Bitwarden, 1Password or Keeper opens numbered steps next to the form. Update the plugin in the Plugin Store to get its guide." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Vault seal", "description":  "Keep the master key off the disk: turn on the seal under Security → Management → Encryption, and McHarbor asks for a passphrase or key shares after each restart before it uses stored secrets." },
                                         "passkeys":  { "title":  "Sign in with a passkey", "description":  "Use your fingerprint, face, PIN or a security key instead of your password, also where McHarbor asks for it again. An administrator sets the web address under Security → Authentication; then add one in your profile. Your password keeps working." },

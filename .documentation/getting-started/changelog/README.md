@@ -39,6 +39,34 @@ backing up the data volume is step 1.
 
 ## Current release
 
+### 2026.12.04 (2026-12-26)
+
+**SLA targets.** Under [SLA targets](../../observability/availability/README.md) you set the uptime and availability
+promised for a container, pod, virtual machine, LXC container or other workload, and see how much disruption that still
+allows. [Reports](../../reporting/reports/README.md) list them, and a
+[status page](../../status-pages/README.md) can show them. Status pages have a new layout.
+
+**Secret managers.** The dialog for an [external source](../../plugins/secret-managers/README.md) opens a setup guide next
+to the form. It needs version 2026.12.01 of the plugin; update it in the Plugin Store.
+
+**ARM64 servers.** McHarbor's own plugins now have an ARM64 build. A server that has the wrong build gets the right one at
+the next start.
+
+**Virtual machines.** The delete window closes when the machine is gone, and says why when the delete fails.
+
+**Smaller image.** Trivy and Grype are no longer in the McHarbor image, which is 257 MB smaller on disk and 85 MB
+smaller to download.
+
+**What an upgrade asks of you:**
+
+- If you scan images with Trivy or Grype: each plugin downloads its scanner from `github.com` when McHarbor first
+  starts after the upgrade, about 50 MB. Without internet access, or if you call `trivy` or `grype` in the
+  container yourself, [provide the program](../../plugins/scanners/README.md#without-internet-access).
+- Setting targets needs the new permission `availability.manage`. Every role with `containers.manage` gets it
+  automatically.
+
+The full entry is in [`CHANGELOG.md`](../../../CHANGELOG.md).
+
 ### 2026.12.03 (2026-12-23)
 
 **Signing in and approvals.** You can [sign in with a passkey](../../screens/security/passkeys/README.md)
@@ -48,11 +76,6 @@ OIDC token for a short-lived key, so no API key is stored in CI. A
 [service principal](../../screens/security/service-principals/README.md) can decide an
 [approval](../../screens/security/governance/approvals.md) on behalf of a named person, which is how Home
 Assistant approves from a phone. An API key can require signed requests.
-
-**SLA targets.** Under [SLA targets](../../observability/availability/README.md) you set the uptime and availability
-promised for a container, pod, virtual machine, LXC container or other workload, and see how much disruption that still
-allows. [Reports](../../reporting/reports/README.md) list them, and a
-[status page](../../status-pages/README.md) can show them. Status pages have a new layout.
 
 **Encryption keys.** Encryption and passkeys moved from Settings to the Security page. The
 [vault seal](../../settings/system/vault-seal/README.md), off by default, keeps the master key off the
@@ -73,10 +96,7 @@ has room. The console stays still in a Linux installer.
 
 **Stacks and scanners.** Portainer Swarm and Kubernetes stacks can be imported, stopped. Kubernetes can deploy
 a workload from a template. The [Trivy and Grype plugins](../../plugins/scanners/README.md) (2026.12.02)
-download McHarbor's own, current builds. The scanners are no longer in the McHarbor image, which
-is 257 MB smaller on disk and 85 MB smaller to download.
-
-**ARM64 servers.** The image is published for ARM64 again, and McHarbor's own plugins now have an ARM64 build.
+download McHarbor's own, current builds.
 
 **Beta, not yet tested on real hardware:** the TPM-protected folder for sealed secrets, the vault seal with
 several servers behind a load balancer, and the Synology and TrueNAS snapshot plugins. Try them on a test
@@ -84,9 +104,6 @@ server first.
 
 **What an upgrade asks of you:**
 
-- If you scan images with Trivy or Grype: each plugin downloads its scanner from `github.com` when McHarbor first
-  starts after the upgrade, about 50 MB. Without internet access, or if you call `trivy` or `grype` in the
-  container yourself, [provide the program](../../plugins/scanners/README.md#without-internet-access).
 - Update McHarbor first, then all plugins and agents together, because every one of them is rebuilt.
 - Compose examples and the HA template read the session secret and master key from files. Before you switch an
   existing deployment to the new file, put today's values in those files; a missing file stops
@@ -237,6 +254,7 @@ The full 2026.10.01 entry, including Fixed and Security, is in
 
 | Version | Date | What landed |
 |---|---|---|
+| **2026.12.04** | 2026-12-26 | SLA targets for uptime and availability, a new status page layout, plugins for ARM64 servers, setup guides for secret managers, and an image without Trivy and Grype; new `availability.manage` permission. |
 | **2026.12.03** | 2026-12-23 | Sign-in with a passkey, the vault seal, changing the master key on the Encryption page, secrets in sealed volumes, OIDC workload identity for CI, the leak scan, `alerts.acknowledge`, approvals on behalf of a person, and fixes for virtual machines and snapshots. |
 | **2026.12.02** | 2026-12-06 | Data root per environment, with a safe move of existing workloads; Podman and Compute follow it; new `data_root.move` permission. |
 | **2026.12.01** | 2026-12-05 | Safe container updates, builds from Git, two-way GitOps, SBOMs, configuration as code, maintenance mode, public status pages, Podman environments, MCP server; signed generic webhooks and no SOCKS proxy for Git. |

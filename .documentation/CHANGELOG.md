@@ -10,6 +10,14 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-26 11:17 — McHarbor 2026.12.04 — Release 2026.12.04
+
+### Changed
+
+- `getting-started/changelog/README.md` — 2026.12.04 is the current release. SLA targets, ARM64 plugins and the scanners
+  leaving the image moved there from 2026.12.03, whose published build does not have them.
+- `comparison/README.md` — names 2026.12.04.
+
 ## 2026-12-26 02:51 — McHarbor 2026.12.03 — SLA targets
 
 ### Added

@@ -12,6 +12,19 @@ describe('getReleaseItems', () => {
     expect(getReleaseItems('2026.12.03-rc.4')).toEqual(getReleaseItems('2026.12.03'));
   });
 
+  it('gives 2026.12.04 its own highlights and keeps them out of 2026.12.03', () => {
+    const keys = getReleaseItems('2026.12.04').map((item) => item.titleKey);
+    expect(keys).toEqual([
+      'whatsNew.2026_12_04.slaTargets.title',
+      'whatsNew.2026_12_04.statusPages.title',
+      'whatsNew.2026_12_04.scannerDownload.title',
+      'whatsNew.2026_12_04.armPlugins.title',
+      'whatsNew.2026_12_04.secretGuides.title',
+    ]);
+    const previous = getReleaseItems('2026.12.03').map((item) => item.titleKey);
+    expect(previous.filter((key) => key.includes('2026_12_04'))).toEqual([]);
+  });
+
   it('gives 2026.12.03 its own highlights and keeps them out of 2026.12.02', () => {
     const keys = getReleaseItems('2026.12.03').map((item) => item.titleKey);
     expect(keys).toEqual([

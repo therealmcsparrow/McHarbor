@@ -1553,6 +1553,13 @@
                      "description":  "Eine kurze Übersicht über die neuesten Änderungen.",
                      "dismiss":  "Schließen",
                      "gotIt":  "Verstanden",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "SLA-Ziele", "description":  "Sagen Sie eine Betriebszeit und eine Verfügbarkeit für einen Container, einen Pod, eine virtuelle Maschine oder einen anderen Workload zu, oder einen Standard für einen ganzen Typ. Die Seite SLA-Ziele zeigt, wie viel Störung in 30 Tagen noch zulässig ist, und Berichte zeigen es auch." },
+                                        "statusPages":  { "title":  "Ein neues Layout für Statusseiten", "description":  "Besucher wählen einen Dienst und sehen dessen letzte 30 Tage und Ausfälle. Schalten Sie im Editor der Seite \"SLA-Ziele anzeigen\" ein, um auch die Ziele zu zeigen." },
+                                        "scannerDownload":  { "title":  "Trivy und Grype werden heruntergeladen", "description":  "Das McHarbor-Image enthält die Scanner nicht mehr. Jedes Plugin lädt seinen Scanner beim ersten Start von McHarbor von github.com herunter, etwa 50 MB. Ohne Internetzugang stellen Sie das Programm selbst bereit." },
+                                        "armPlugins":  { "title":  "Plugins auf ARM64-Servern", "description":  "Die eigenen Plugins von McHarbor haben jetzt einen ARM64-Build. Ein Server mit dem falschen Build erhält beim nächsten Start den richtigen." },
+                                        "secretGuides":  { "title":  "Einrichtungsanleitungen für Secret-Manager", "description":  "Der Dialog für Vault, Infisical, Bitwarden, 1Password oder Keeper öffnet nummerierte Schritte neben dem Formular. Aktualisieren Sie das Plugin im Plugin Store, um die Anleitung zu erhalten." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Tresorversiegelung", "description":  "Halten Sie den Hauptschlüssel von der Festplatte fern: Schalten Sie die Versiegelung unter Sicherheit → Verwaltung → Verschlüsselung ein. Nach jedem Neustart fragt McHarbor nach einer Passphrase oder Schlüsselanteilen, bevor es gespeicherte Geheimnisse verwendet." },
                                         "passkeys":  { "title":  "Mit einem Passkey anmelden", "description":  "Verwenden Sie Fingerabdruck, Gesicht, PIN oder einen Sicherheitsschlüssel statt Ihres Passworts, auch dort, wo McHarbor erneut danach fragt. Ein Administrator legt die Webadresse unter Sicherheit → Authentifizierung fest; fügen Sie dann einen in Ihrem Profil hinzu. Ihr Passwort funktioniert weiterhin." },

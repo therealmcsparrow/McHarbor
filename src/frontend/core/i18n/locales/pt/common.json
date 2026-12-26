@@ -1553,6 +1553,13 @@
                      "description":  "Um tour rápido pelas últimas mudanças.",
                      "dismiss":  "Dispensar",
                      "gotIt":  "Entendi",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "Metas de SLA", "description":  "Prometa um tempo de atividade e uma disponibilidade para um contentor, um pod, uma máquina virtual ou outra carga de trabalho, ou um valor predefinido para todo um tipo. A página Metas de SLA mostra quanta interrupção ainda é permitida em 30 dias, e os relatórios também a mostram." },
+                                        "statusPages":  { "title":  "Uma nova apresentação das páginas de estado", "description":  "Os visitantes escolhem um serviço e veem os seus últimos 30 dias e as suas falhas. Ative \"Mostrar as metas de SLA\" no editor da página para mostrar também as metas." },
+                                        "scannerDownload":  { "title":  "O Trivy e o Grype são transferidos", "description":  "A imagem do McHarbor já não contém os scanners. Cada plugin transfere o seu scanner de github.com quando o McHarbor arranca pela primeira vez, cerca de 50 MB. Sem acesso à Internet, forneça o programa manualmente." },
+                                        "armPlugins":  { "title":  "Plugins em servidores ARM64", "description":  "Os plugins do próprio McHarbor têm agora uma compilação ARM64. Um servidor com a compilação errada recebe a certa no arranque seguinte." },
+                                        "secretGuides":  { "title":  "Guias de configuração para gestores de segredos", "description":  "A caixa de diálogo do Vault, Infisical, Bitwarden, 1Password ou Keeper abre passos numerados ao lado do formulário. Atualize o plugin na Plugin Store para obter o respetivo guia." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Selagem do cofre", "description":  "Mantenha a chave mestra fora do disco: ative a selagem em Segurança → Gerenciamento → Criptografia e o McHarbor pede uma frase-passe ou partes da chave após cada reinício antes de usar os segredos guardados." },
                                         "passkeys":  { "title":  "Iniciar sessão com uma passkey", "description":  "Use a impressão digital, o rosto, um PIN ou uma chave de segurança em vez da palavra-passe, também onde o McHarbor volta a pedi-la. Um administrador define o endereço web em Segurança → Autenticação; depois, adicione uma no seu perfil. A palavra-passe continua a funcionar." },

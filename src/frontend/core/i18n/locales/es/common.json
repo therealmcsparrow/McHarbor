@@ -1553,6 +1553,13 @@
                      "description":  "Un recorrido rápido por los últimos cambios.",
                      "dismiss":  "Descartar",
                      "gotIt":  "Entendido",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "Objetivos de SLA", "description":  "Prometa un tiempo de actividad y una disponibilidad para un contenedor, un pod, una máquina virtual u otra carga de trabajo, o un valor predeterminado para todo un tipo. La página Objetivos de SLA muestra cuánta interrupción se permite todavía en 30 días, y los informes también lo muestran." },
+                                        "statusPages":  { "title":  "Un nuevo diseño para las páginas de estado", "description":  "Los visitantes eligen un servicio y ven sus últimos 30 días y sus interrupciones. Active \"Mostrar los objetivos de SLA\" en el editor de la página para mostrar también los objetivos." },
+                                        "scannerDownload":  { "title":  "Trivy y Grype se descargan", "description":  "La imagen de McHarbor ya no contiene los escáneres. Cada plugin descarga su escáner de github.com cuando McHarbor se inicia por primera vez, unos 50 MB. Sin acceso a Internet, proporcione usted el programa." },
+                                        "armPlugins":  { "title":  "Plugins en servidores ARM64", "description":  "Los plugins propios de McHarbor tienen ahora una compilación para ARM64. Un servidor con la compilación equivocada recibe la correcta en el siguiente inicio." },
+                                        "secretGuides":  { "title":  "Guías de configuración para gestores de secretos", "description":  "El cuadro de diálogo de Vault, Infisical, Bitwarden, 1Password o Keeper abre pasos numerados junto al formulario. Actualice el plugin en la Plugin Store para obtener su guía." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Sellado de la bóveda", "description":  "Mantenga la clave maestra fuera del disco: active el sellado en Seguridad → Gestión → Cifrado y McHarbor pedirá una frase de contraseña o fragmentos de clave tras cada reinicio antes de usar los secretos guardados." },
                                         "passkeys":  { "title":  "Iniciar sesión con una passkey", "description":  "Use su huella, rostro, PIN o una llave de seguridad en lugar de la contraseña, también donde McHarbor la vuelve a pedir. Un administrador configura la dirección web en Seguridad → Autenticación; después, añada una en su perfil. Su contraseña sigue funcionando." },

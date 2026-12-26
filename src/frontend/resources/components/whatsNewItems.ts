@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { get20261202Items } from './whatsNewItems20261202';
+import { get20261203Items } from './whatsNewItems20261203';
 import { getEarlierReleaseItems } from './whatsNewItemsHistory';
 
 export type WhatsNewItem = {
@@ -15,66 +16,31 @@ export type WhatsNewItem = {
  * which WhatsNewOverlay records as seen without opening, so a release needs its own branch here.
  */
 export function getReleaseItems(version: string): WhatsNewItem[] {
-  if (version === '2026.12.03' || version === '2026.12.03-rc.4') {
+  if (version === '2026.12.04') {
     return [
       {
-        titleKey: 'whatsNew.2026_12_03.vaultSeal.title',
-        descriptionKey: 'whatsNew.2026_12_03.vaultSeal.description',
+        titleKey: 'whatsNew.2026_12_04.slaTargets.title',
+        descriptionKey: 'whatsNew.2026_12_04.slaTargets.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.passkeys.title',
-        descriptionKey: 'whatsNew.2026_12_03.passkeys.description',
+        titleKey: 'whatsNew.2026_12_04.statusPages.title',
+        descriptionKey: 'whatsNew.2026_12_04.statusPages.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.virtualMachines.title',
-        descriptionKey: 'whatsNew.2026_12_03.virtualMachines.description',
+        titleKey: 'whatsNew.2026_12_04.scannerDownload.title',
+        descriptionKey: 'whatsNew.2026_12_04.scannerDownload.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.securityPage.title',
-        descriptionKey: 'whatsNew.2026_12_03.securityPage.description',
+        titleKey: 'whatsNew.2026_12_04.armPlugins.title',
+        descriptionKey: 'whatsNew.2026_12_04.armPlugins.description',
       },
       {
-        titleKey: 'whatsNew.2026_12_03.alertsAcknowledge.title',
-        descriptionKey: 'whatsNew.2026_12_03.alertsAcknowledge.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.approveOnBehalf.title',
-        descriptionKey: 'whatsNew.2026_12_03.approveOnBehalf.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.secretPolicy.title',
-        descriptionKey: 'whatsNew.2026_12_03.secretPolicy.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.leakScan.title',
-        descriptionKey: 'whatsNew.2026_12_03.leakScan.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.statusSources.title',
-        descriptionKey: 'whatsNew.2026_12_03.statusSources.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.templateDeploy.title',
-        descriptionKey: 'whatsNew.2026_12_03.templateDeploy.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.signedRequests.title',
-        descriptionKey: 'whatsNew.2026_12_03.signedRequests.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.sealedMounts.title',
-        descriptionKey: 'whatsNew.2026_12_03.sealedMounts.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.workloadIdentity.title',
-        descriptionKey: 'whatsNew.2026_12_03.workloadIdentity.description',
-      },
-      {
-        titleKey: 'whatsNew.2026_12_03.pluginCommands.title',
-        descriptionKey: 'whatsNew.2026_12_03.pluginCommands.description',
+        titleKey: 'whatsNew.2026_12_04.secretGuides.title',
+        descriptionKey: 'whatsNew.2026_12_04.secretGuides.description',
       },
     ];
   }
+  if (version === '2026.12.03' || version === '2026.12.03-rc.4') return get20261203Items();
   if (version === '2026.12.02') return get20261202Items();
   if (version === '2026.12.01' || version === '2026.12.01-rc.1') {
     return [

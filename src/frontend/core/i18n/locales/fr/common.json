@@ -1553,6 +1553,13 @@
                      "description":  "Un aperçu rapide des derniers changements.",
                      "dismiss":  "Ignorer",
                      "gotIt":  "Compris",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "Objectifs de SLA", "description":  "Promettez un temps de fonctionnement et une disponibilité pour un conteneur, un pod, une machine virtuelle ou une autre charge de travail, ou une valeur par défaut pour tout un type. La page Objectifs de SLA montre l'interruption encore permise sur 30 jours, et les rapports la montrent aussi." },
+                                        "statusPages":  { "title":  "Une nouvelle présentation des pages d'état", "description":  "Les visiteurs choisissent un service et voient ses 30 derniers jours et ses pannes. Activez « Afficher les objectifs de SLA » dans l'éditeur de la page pour montrer aussi les objectifs." },
+                                        "scannerDownload":  { "title":  "Trivy et Grype sont téléchargés", "description":  "L'image de McHarbor ne contient plus les scanners. Chaque plugin télécharge le sien depuis github.com au premier démarrage de McHarbor, environ 50 Mo. Sans accès à Internet, fournissez le programme vous-même." },
+                                        "armPlugins":  { "title":  "Plugins sur les serveurs ARM64", "description":  "Les plugins de McHarbor ont maintenant une version ARM64. Un serveur qui a la mauvaise version reçoit la bonne au prochain démarrage." },
+                                        "secretGuides":  { "title":  "Guides de configuration pour les gestionnaires de secrets", "description":  "La boîte de dialogue de Vault, Infisical, Bitwarden, 1Password ou Keeper ouvre des étapes numérotées à côté du formulaire. Mettez le plugin à jour dans le Plugin Store pour obtenir son guide." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Scellement du coffre", "description":  "Gardez la clé maîtresse hors du disque : activez le scellement sous Sécurité → Gestion → Chiffrement, et McHarbor demande une phrase secrète ou des fragments de clé après chaque redémarrage avant d'utiliser les secrets enregistrés." },
                                         "passkeys":  { "title":  "Se connecter avec une passkey", "description":  "Utilisez votre empreinte, votre visage, un code PIN ou une clé de sécurité au lieu de votre mot de passe, y compris lorsque McHarbor le redemande. Un administrateur définit l'adresse web dans Sécurité → Authentification ; ajoutez-en ensuite une dans votre profil. Votre mot de passe continue de fonctionner." },

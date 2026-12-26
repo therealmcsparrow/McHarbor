@@ -1553,6 +1553,13 @@
                      "description":  "Een korte rondleiding langs de nieuwste wijzigingen.",
                      "dismiss":  "Sluiten",
                      "gotIt":  "Begrepen",
+                     "2026_12_04":  {
+                                        "slaTargets":  { "title":  "SLA-doelen", "description":  "Beloof een uptime en een beschikbaarheid voor een container, pod, virtuele machine of andere workload, of een standaard voor een heel type. De pagina SLA-doelen toont hoeveel verstoring nog is toegestaan over 30 dagen, en rapporten tonen dat ook." },
+                                        "statusPages":  { "title":  "Een nieuwe indeling voor statuspagina's", "description":  "Bezoekers kiezen een dienst en zien de laatste 30 dagen en de storingen. Zet \"SLA-doelen tonen\" aan in de editor van de pagina om ook de doelen te tonen." },
+                                        "scannerDownload":  { "title":  "Trivy en Grype worden gedownload", "description":  "De image van McHarbor bevat de scanners niet meer. Elke plugin downloadt zijn scanner van github.com als McHarbor voor het eerst start, ongeveer 50 MB. Zonder internettoegang levert u het programma zelf aan." },
+                                        "armPlugins":  { "title":  "Plugins op ARM64-servers", "description":  "De eigen plugins van McHarbor hebben nu een ARM64-build. Een server met de verkeerde build krijgt de juiste bij de volgende start." },
+                                        "secretGuides":  { "title":  "Stappenplannen voor secretmanagers", "description":  "Het venster voor Vault, Infisical, Bitwarden, 1Password of Keeper opent genummerde stappen naast het formulier. Werk de plugin bij in de Plugin Store om het stappenplan te krijgen." }
+                     },
                      "2026_12_03":  {
                                         "vaultSeal":  { "title":  "Kluisverzegeling", "description":  "Houd de hoofdsleutel van de schijf: zet de verzegeling aan onder Beveiliging → Beheer → Versleuteling, en McHarbor vraagt na elke herstart om een wachtzin of sleuteldelen voordat het opgeslagen geheimen gebruikt." },
                                         "passkeys":  { "title":  "Aanmelden met een passkey", "description":  "Gebruik je vingerafdruk, gezicht, pincode of een beveiligingssleutel in plaats van je wachtwoord, ook waar McHarbor er opnieuw om vraagt. Een beheerder stelt het webadres in onder Beveiliging → Authenticatie; voeg er daarna een toe in je profiel. Je wachtwoord blijft werken." },

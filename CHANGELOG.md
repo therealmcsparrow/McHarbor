@@ -2,6 +2,34 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2026.12.04] - 2026-12-26
+
+SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and
+plugins that work on ARM64 servers. Migrations run on the first start; one of them gives the new permission
+`availability.manage` to every role that holds `containers.manage`.
+
+### Action required
+
+- **Trivy and Grype are no longer in the McHarbor image.** The Trivy and Grype plugins download their scanner themselves, from `github.com`, when McHarbor first starts after the upgrade (about 50 MB each, kept on the data volume). Until that is done a scan is refused with the reason; if the download fails, the next scan or **Test** starts it again. On a server without internet access, put the program on McHarbor's `PATH`, for example by mounting it at `/usr/local/bin/trivy`. A script that runs `docker exec <mcharbor> trivy` needs its own copy too.
+
+### Added
+
+- **SLA targets.** Promise an uptime (running, even if degraded) and an availability (running and healthy) per container, environment, Kubernetes or Podman pod, deployment, virtual machine, LXC container or Swarm service, or as a default for a whole type. The new page SLA targets and the pages of a container, virtual machine, LXC container, pod and deployment show how much disruption the target still allows over 30 days. The availability reports and the custom report builder list them (Reporting plugin), `mcharbor availability sla` reads and sets them, and a status page shows them when you switch on **Show SLA targets**. The new permission `availability.manage` goes to every role that has `containers.manage`.
+- **Setup guides for external secret managers (`secrets-vault`, `secrets-infisical`, `secrets-bitwarden`, `secrets-1password`, `secrets-keeper` 2026.12.01).** Under Security → Secrets → External sources, the source dialog has a **Setup guide** button that opens numbered steps next to the form: create a read-only login in that manager, store it as a vault secret, fill in the form, and reference a value. Update the plugins to get the guides. Keeper's help text now says the Secrets Manager application is in the Keeper Vault; it named the Admin Console.
+
+### Changed
+
+- **Status pages have a new layout.** Selecting a service opens its last 30 days with how long it was down or degraded. Published pages keep their address and content.
+- **The availability card names its figures Uptime and Availability** instead of Available and Healthy, and sits above the health and uptime cards on a container's Overview.
+- **The McHarbor image is 257 MB smaller on disk and 85 MB smaller to download**, because it no longer carries Trivy and Grype.
+
+### Fixed
+
+- **The delete window of a virtual machine closes when the machine is gone.** It kept saying "Removing" until you closed it. When the host could not remove the machine, the window now says why and offers Delete again (Virtual Machines plugin).
+- **The availability card on a container's Overview no longer leaves a tall empty space.**
+- **McHarbor on ARM64 hands out the right agent.** The ARM64 image held the agent for ARM64 under the name of the amd64 one, so it offered an amd64 server an agent that could not start there and found none for its own host.
+- **Plugins work on ARM64.** Every plugin was built for amd64 only: on an ARM64 server the Plugin Store said "installed" and the plugin never loaded. McHarbor's own plugins now have an ARM64 build, and a server that already has the wrong one gets the right one at the next start. A plugin without a build for your server shows **Not for this processor**, and an upload of one is refused with the reason.
+
 ## [2026.12.03] - 2026-12-23
 
 Alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a
@@ -11,7 +39,6 @@ two columns to approval decisions.
 
 ### Action required
 
-- **Trivy and Grype are no longer in the McHarbor image.** The Trivy and Grype plugins download their scanner themselves, from `github.com`, when McHarbor first starts after the upgrade (about 50 MB each, kept on the data volume). Until that is done a scan is refused with the reason; if the download fails, the next scan or **Test** starts it again. On a server without internet access, put the program on McHarbor's `PATH`, for example by mounting it at `/usr/local/bin/trivy`. A script that runs `docker exec <mcharbor> trivy` needs its own copy too.
 - **Three features are beta: not yet tested on real hardware.** The TPM-protected folder for sealed secrets, the vault seal with several servers behind a load balancer, and the Synology and TrueNAS snapshot plugins. The screens say so. Try them on a test server before you rely on them.
 - **Editing an API key now needs a step-up, and an API key can edit keys only when it signs its own requests.** Saving an edit under Security → API keys asks for your password or an authenticator code (a five-minute window for the new step-up scope `api_keys.edit`); `PATCH /api/api-keys/{id}` from a session without one answers `403 err.auth.sudo_required`. An API key cannot step up, so a key edits other keys (`mcharbor api-key update`, the Terraform `mcharbor_api_key` resource) only when it requires signed requests itself (`403 err.api_key.signing_needs_signed_caller` otherwise), and never switches signing on or off (`403 err.api_key.signing_needs_session`). Automation that renames keys or replaces their allow-lists needs a signed key from this release on. The `--require-signed` flag of `mcharbor api-key update` is removed.
 - **Prereleases are for testing only and never install by themselves.** The options **Also install prereleases automatically** and **Also update agents to prereleases automatically** are gone, with their fields on `PUT /api/updates/channels` (`mcharborAutoPrereleases`, `agentAutoPrereleases`; sending one now answers 400) and their `mcharbor settings channels set` flags. An instance that had them on stays on its version until an admin starts the next prerelease. Automatic stable updates are unchanged.
@@ -26,8 +53,6 @@ two columns to approval decisions.
 
 ### Added
 
-- **SLA targets.** Promise an uptime (running, even if degraded) and an availability (running and healthy) per container, environment, Kubernetes or Podman pod, deployment, virtual machine, LXC container or Swarm service, or as a default for a whole type. The new page SLA targets and the pages of a container, virtual machine, LXC container, pod and deployment show how much disruption the target still allows over 30 days. The availability reports and the custom report builder list them (Reporting plugin), `mcharbor availability sla` reads and sets them, and a status page shows them when you switch on **Show SLA targets**. The new permission `availability.manage` goes to every role that has `containers.manage`.
-- **Setup guides for external secret managers (`secrets-vault`, `secrets-infisical`, `secrets-bitwarden`, `secrets-1password`, `secrets-keeper` 2026.12.01).** Under Security → Secrets → External sources, the source dialog has a **Setup guide** button that opens numbered steps next to the form: create a read-only login in that manager, store it as a vault secret, fill in the form, and reference a value. Update the plugins to get the guides. Keeper's help text now says the Secrets Manager application is in the Keeper Vault; it named the Admin Console.
 - **Built-in role Security.** It can view the settings and the encryption page and rotate the encryption keys, without other admin rights. Until now only Admin could rotate keys. If you already have a role with that name, it stays as it is and no role is added.
 - **API keys can require signed requests.** Switch on "Require signed requests" when creating or editing a key under Security → API keys (or `mcharbor api-key create --require-signed`) and the key gets a second secret, the signing secret, shown once and stored encrypted. Every request with that key must then carry `X-McHarbor-Content-SHA256`, `X-McHarbor-Timestamp`, `X-McHarbor-Nonce` and an HMAC-SHA256 `X-McHarbor-Signature` over the key's first 12 characters, its method, path, query and body hash, so a leaked key on its own, a replayed or edited request, or one replayed under another key is refused with 401 (`err.api_key.signature_*`). The signature and timestamp are checked before the body is read; the timestamp must be within five minutes, each nonce is accepted once across every node and across a key and its exchanged children (a database ledger), and only `multipart/form-data` or `application/octet-stream` uploads over 8 MiB or unsized may sign `UNSIGNED-PAYLOAD`. Refusals show as **Signature refused** in the key's usage history and are audited as `signature_refused` with the reason only, at most once per key and reason per minute. A short-lived key exchanged from a signed key gets a signing secret of its own (`mcharbor token exchange --signing-secret-file`); rotating a signed key replaces both secrets. Only a signed-in user can switch signing off (audited at warning); an API key that does not sign cannot switch it on or rotate a signed key. The signing secret is re-encrypted by data-key rotation. The CLI signs every request when `MCHARBOR_SIGNING_SECRET` is set. No new permission: the flag is part of the key (`api_keys.manage`). Module migration `api_keys/002` adds two columns and the nonce table. The Terraform provider signs with its new `signing_secret` attribute (or `MCHARBOR_SIGNING_SECRET`), and MCP clients reach the endpoint through `mcharbor mcp proxy`, a loopback-only signing proxy. Guide: `.documentation/how-to/signed-requests/`.
 - **Azure Blob Storage: managed identity and AKS workload identity, both beta (`storage-azure-blob`).** Two new sign-in methods that store no secret. **Managed identity** uses the system-assigned identity of the Azure VM, App Service, Container Apps or Arc host McHarbor runs on, or a user-assigned one chosen by its client ID; **Workload identity** exchanges the federated token an AKS pod is given for an Entra token (tenant and client ID default to the pod's `AZURE_TENANT_ID` and `AZURE_CLIENT_ID`). Grant the identity **Storage Blob Data Contributor** on the container. Tokens are cached per identity and renewed before they expire, a token request is bounded to 20 seconds, and no token or identity header appears in an error. Both methods need an https endpoint, so they do not work with Azurite. The destination form and setup guide, in all six languages, show the fields each method needs. Needs the plugin republished; no host change and no schema change.
@@ -66,16 +91,11 @@ two columns to approval decisions.
 
 ### Changed
 
-- **Status pages have a new layout.** Selecting a service opens its last 30 days with how long it was down or degraded. Published pages keep their address and content.
-- **The availability card names its figures Uptime and Availability** instead of Available and Healthy, and sits above the health and uptime cards on a container's Overview.
 - **Encryption and passkeys moved from Settings to the Security page.** The encryption keys and the vault seal are under Security → Management → Encryption, and passkeys under Security → Authentication, the new name of the Password tab. Old links still work.
 - **McHarbor's program file is 22 MB smaller**, on disk and in the download.
-- **The McHarbor image is 257 MB smaller on disk and 85 MB smaller to download**, because it no longer carries Trivy and Grype.
 
 ### Fixed
 
-- **The delete window of a virtual machine closes when the machine is gone.** It kept saying "Removing" until you closed it. When the host could not remove the machine, the window now says why and offers Delete again (Virtual Machines plugin).
-- **The availability card on a container's Overview no longer leaves a tall empty space.**
 - **Importing a VM uses the disk that has room.** An uploaded disk from Hyper-V, VMware or VirtualBox was always kept on the system disk of the VM host while it was converted, and when that filled up McHarbor said the storage pool was full. The upload now waits on the disk with the most free space, usually the pool. McHarbor checks for enough room before copying and before converting, and names the disk that is short. This needs the new agent on the VM host.
 - **"Create and start" starts a new VM.** A VM made from an image, a disc or an existing disk was only created, and was set to start with the host instead. That setting is no longer switched on for you; VMs you made this way keep it until you turn it off in their settings.
 - **The phone screen no longer scrolls past the bottom menu.** While the browser showed its address bar, the page was taller than the screen. The same is fixed for the regular interface on a phone.
@@ -117,8 +137,6 @@ two columns to approval decisions.
 - **Kubernetes policy packs: five follow-up fixes.** A rollback after a timed-out apply now runs on its own 30 second context, so the objects it created are deleted and the record is marked failed instead of every delete failing. A failed re-apply no longer overwrites the last good record: the pack, templates and labels stay as they were and the attempt is kept separately, so **Revert** clears both. The Policies table and namespace dialog show the record's state (**Applying** or **Apply failed**) and a failed apply no longer reads as drift, in the table or in the **Namespace policy drift** alert. Reverting every pack of a namespace deletes the default-deny objects before the allow objects. A network pack whose parameters do not validate is refused instead of recorded with empty ones.
 - **Ingress firewall and Compute status: follow-ups (`addon-ingress` 2026.12.03, `addon-compute` 2026.12.04).** Two routes whose prefixes differ only in case (`/api` and `/API`) can no longer be created at the same moment, on one node or several: a stored, normalized prefix key now carries a unique index, and existing ties are flagged in the route list instead of failing the upgrade. The add-on's WAF migrations now also apply on MySQL. A Compute storage pool the agent reports broken shows as down on status pages again, while an unreachable agent stays unknown; pools are sampled four at a time with a per-pool timeout.
 - **The McHarbor image is published for ARM64 again.** `latest` and the last three releases were for amd64 only, so a Raspberry Pi or another ARM server could not pull them.
-- **McHarbor on ARM64 hands out the right agent.** The ARM64 image held the agent for ARM64 under the name of the amd64 one, so it offered an amd64 server an agent that could not start there and found none for its own host.
-- **Plugins work on ARM64.** Every plugin was built for amd64 only: on an ARM64 server the Plugin Store said "installed" and the plugin never loaded. McHarbor's own plugins now have an ARM64 build, and a server that already has the wrong one gets the right one at the next start. A plugin without a build for your server shows **Not for this processor**, and an upload of one is refused with the reason.
 - **A new plugin catalog no longer waits for its signature.** The index and its signed timestamp are now published together. Before, a new installation could not load the plugin list until the timestamp followed; during 2026.12.03 that took 28 minutes.
 
 ### Security
