@@ -79,6 +79,7 @@
     "limitRanges": "Rangos de límites"
   },
   "columns": {
+    "uid": "UID",
     "kind": "Tipo",
     "name": "Nombre",
     "namespace": "Espacio de nombres",

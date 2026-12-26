@@ -8,28 +8,53 @@ import { AllowanceBar, AllowanceTargetText } from '@resources/components/Allowan
 import { Button } from '@resources/components/ui/Button';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { ALLOWANCE_FIGURES, remainingText, usedText } from '@resources/utils/allowance';
+import { usePermissionGate } from '@resources/hooks/usePermissionGate';
 import { cn } from '@resources/utils/cn';
-import { allowancesOf, useSlaStatuses, useSlaTargets } from '../hooks/useSla';
+import { allowancesOf, useSlaStatuses, useSlaTargets } from '@resources/hooks/useSla';
 import { SlaTargetDialog } from './SlaTargetDialog';
 
-type SubjectSlaPanelProps = { envId: string; subjectType: string; subjectId: string };
+type SubjectSlaPanelProps = {
+  envId: string;
+  subjectType: string;
+  subjectId: string;
+  /** Names the type and makes the button set the type's default: a replaced pod gets a new id, so its own target is lost. */
+  defaultFor?: string;
+  /** A card of its own, for a page where it does not sit inside one. */
+  framed?: boolean;
+};
 
 /** The targets of the subject on screen and what is left of them, under its availability strip. */
-export function SubjectSlaPanel({ envId, subjectType, subjectId }: SubjectSlaPanelProps) {
-  const { t } = useTranslation('availability');
+export function SubjectSlaPanel({
+  envId,
+  subjectType,
+  subjectId,
+  defaultFor,
+  framed: isFramed = false,
+}: SubjectSlaPanelProps) {
+  const { t, i18n } = useTranslation('availability');
+  // A plugin bundle also runs on a host from before SLA targets, which has neither the routes nor the words.
+  const supported = i18n.exists('sla.title', { ns: 'availability' });
+  const view = usePermissionGate(PERM.AVAILABILITY_VIEW, envId);
+  const enabled = supported && view.allowed;
   const [editing, setEditing] = useState(false);
-  const statuses = useSlaStatuses(envId, { type: subjectType, subjectId });
-  const targets = useSlaTargets(envId);
+  const statuses = useSlaStatuses(envId, { type: subjectType, subjectId }, enabled);
+  const targets = useSlaTargets(envId, enabled);
+  const targetId = defaultFor ? '' : subjectId;
   const standing = statuses.data?.items[0];
-  const own = targets.data?.find((x) => x.subjectType === subjectType && x.subjectId === subjectId);
+  const own = targets.data?.find((x) => x.subjectType === subjectType && x.subjectId === targetId);
   const figures = standing ? allowancesOf(standing) : null;
 
+  if (!supported) return null;
+  const frame = isFramed ? 'mc-glass rounded-lg p-6' : 'border-t border-border pt-4';
+  if (view.denied) {
+    return <p className={cn(frame, 'text-sm text-muted-foreground')}>{view.reason}</p>;
+  }
   if (statuses.isError || targets.isError) {
     return <ErrorState title={t('sla.loadFailed')} error={statuses.error ?? targets.error} variant="inline" />;
   }
 
   return (
-    <div className="border-t border-border pt-4">
+    <div className={frame}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">
           {t('sla.title')}{' '}
@@ -71,11 +96,24 @@ export function SubjectSlaPanel({ envId, subjectType, subjectId }: SubjectSlaPan
           })}
         </div>
       )}
+      {defaultFor && <p className="mt-2 text-xs text-muted-foreground">{t('sla.sharedHint')}</p>}
       {editing && (
         <SlaTargetDialog
-          target={own ?? { environmentId: envId, subjectType, subjectId, uptimeTarget: null, availabilityTarget: null }}
+          target={
+            own ?? {
+              environmentId: envId,
+              subjectType,
+              subjectId: targetId,
+              uptimeTarget: null,
+              availabilityTarget: null,
+            }
+          }
           exists={own !== undefined}
-          title={t('sla.dialogTitle', { name: standing?.subjectName || subjectId })}
+          title={
+            defaultFor
+              ? t('sla.dialogTitleType', { type: defaultFor })
+              : t('sla.dialogTitle', { name: standing?.subjectName || subjectId })
+          }
           onClose={() => setEditing(false)}
         />
       )}

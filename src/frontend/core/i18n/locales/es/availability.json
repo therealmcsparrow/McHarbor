@@ -62,6 +62,7 @@
     "typeLabel": "Tipo de carga de trabajo",
     "defaults": "Objetivos predeterminados",
     "defaultsHint": "Un valor predeterminado cubre todo lo de su tipo en este entorno que no tenga objetivo propio. Úselo para los pods, porque sus nombres cambian.",
+    "sharedHint": "El objetivo cubre todo lo de este tipo aquí, porque uno reemplazado recibe una nueva identidad.",
     "noDefault": "Sin valor predeterminado",
     "set": "Definir objetivo",
     "edit": "Editar objetivo",

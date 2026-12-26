@@ -17,7 +17,7 @@ import {
 import { FormField } from '@resources/components/ui/FormField';
 import { NumberInput } from '@resources/components/ui/NumberInput';
 import { ALLOWANCE_FIGURES, minutesText, type AllowanceFigure } from '@resources/utils/allowance';
-import { useSaveSlaTarget, type SlaTarget } from '../hooks/useSla';
+import { useSaveSlaTarget, type SlaTarget } from '@resources/hooks/useSla';
 
 const WINDOW_MINUTES = 30 * 24 * 60;
 

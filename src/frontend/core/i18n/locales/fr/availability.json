@@ -62,6 +62,7 @@
     "typeLabel": "Type de charge de travail",
     "defaults": "Objectifs par défaut",
     "defaultsHint": "Une valeur par défaut couvre tout ce qui est de ce type dans cet environnement et n'a pas d'objectif propre. Utilisez-la pour les pods, car leurs noms changent.",
+    "sharedHint": "L'objectif couvre ici tout ce qui est de ce type, car un élément remplacé reçoit une nouvelle identité.",
     "noDefault": "Pas de valeur par défaut",
     "set": "Définir un objectif",
     "edit": "Modifier l'objectif",

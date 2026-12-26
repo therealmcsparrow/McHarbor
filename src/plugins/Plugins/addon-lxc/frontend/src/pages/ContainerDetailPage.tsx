@@ -7,6 +7,7 @@ import { IconBox } from '@tabler/icons-react';
 import { PageHeadActions, PageHeadIdentity } from '@resources/layout/PageHeadIdentity';
 import { Badge } from '@resources/components/ui/Badge';
 import { ErrorState } from '@resources/components/ui/ErrorState';
+import { SubjectSlaPanel } from '@resources/components/sla/SubjectSlaPanel';
 import { Skeleton } from '@resources/components/ui/Skeleton';
 import { Card } from '@resources/components/ui/Card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@resources/components/ui/Tabs';
@@ -117,7 +118,16 @@ export function ContainerDetailPage({ id, onBack }: { id: string; onBack: () => 
           </TabsList>
         </Card>
 
-        <TabsContent value="overview">
+        <TabsContent value="overview" className="space-y-4">
+          {/* Must match lxcScope + id in backend/availability.go. */}
+          {!container.isTemplate && (
+            <SubjectSlaPanel
+              envId={container.environmentId}
+              subjectType="lxc"
+              subjectId={`lxc/${container.id}`}
+              framed
+            />
+          )}
           <ContainerOverviewTab container={container} />
         </TabsContent>
 

@@ -6,7 +6,7 @@ import { PERM } from '@core/auth/permissionKeys';
 import { Button } from '@resources/components/ui/Button';
 import { ALLOWANCE_FIGURES, percentText } from '@resources/utils/allowance';
 import type { AvailabilitySubjectType } from '../hooks/useAvailability';
-import type { SlaTarget } from '../hooks/useSla';
+import type { SlaTarget } from '@resources/hooks/useSla';
 
 type SlaDefaultsProps = {
   types: AvailabilitySubjectType[];

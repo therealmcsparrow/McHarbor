@@ -62,6 +62,7 @@
     "typeLabel": "Tipo de carga de trabalho",
     "defaults": "Metas padrão",
     "defaultsHint": "Um padrão cobre tudo do seu tipo neste ambiente que não tenha meta própria. Use-o para pods, porque seus nomes mudam.",
+    "sharedHint": "A meta cobre tudo deste tipo aqui, porque um item substituído recebe uma nova identidade.",
     "noDefault": "Sem padrão",
     "set": "Definir meta",
     "edit": "Editar meta",

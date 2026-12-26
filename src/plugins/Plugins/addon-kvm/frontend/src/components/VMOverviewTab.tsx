@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@resources/components/ui/Button';
+import { SubjectSlaPanel } from '@resources/components/sla/SubjectSlaPanel';
 import { InfoRow } from '@resources/components/ui/InfoRow';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@resources/components/ui/Tooltip';
 import { useHostEnvironmentNames } from '../hooks/useHostEnvironments';
@@ -53,6 +54,9 @@ export function VMOverviewTab({ vm, stats, statsUnavailable }: { vm: VM; stats?:
   return (
     <div className="space-y-6">
       <VMMetricsSection vm={vm} stats={stats} unavailable={statsUnavailable} />
+
+      {/* Must match vmScope + id in backend/availability.go. */}
+      {!vm.isTemplate && <SubjectSlaPanel envId={vm.environmentId} subjectType="vm" subjectId={`vm/${vm.id}`} framed />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Section title={t('detail.overview.general')}>

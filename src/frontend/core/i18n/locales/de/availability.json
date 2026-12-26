@@ -62,6 +62,7 @@
     "typeLabel": "Workload-Typ",
     "defaults": "Standardziele",
     "defaultsHint": "Ein Standard gilt für alles dieses Typs in dieser Umgebung ohne eigenes Ziel. Nutzen Sie ihn für Pods, da sich deren Namen ändern.",
+    "sharedHint": "Das Ziel gilt hier für alles dieses Typs, weil ein ersetztes Objekt eine neue Identität erhält.",
     "noDefault": "Kein Standard",
     "set": "Ziel festlegen",
     "edit": "Ziel bearbeiten",

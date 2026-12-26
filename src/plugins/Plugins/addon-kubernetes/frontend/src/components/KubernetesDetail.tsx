@@ -29,6 +29,7 @@ import { list } from '../format';
 import type { Row } from '../types';
 import type { ActionsKind } from './KubernetesActionsCell';
 import { ConditionsPanel, ContainersPanel } from './KubernetesDetailPanels';
+import { KubernetesSla } from './KubernetesSla';
 import { badgeVariant } from './kubernetes-facets';
 import { KubernetesDetailHeader, type KubernetesDetailActions } from './KubernetesDetailHeader';
 
@@ -123,7 +124,12 @@ export function KubernetesDetail({ kind, namespace, name: itemName, data, loadin
         aria-labelledby={`kubernetes-detail-tab-${activeTab}`}
         className="flex min-h-0 flex-col"
       >
-        {activeTab === 'overview' && <OverviewPanel data={data} />}
+        {activeTab === 'overview' && (
+          <div className="space-y-4">
+            <KubernetesSla kind={kind} uid={typeof data.uid === 'string' ? data.uid : ''} />
+            <OverviewPanel data={data} />
+          </div>
+        )}
         {activeTab === 'containers' && <ContainersPanel rows={containers} />}
         {activeTab === 'conditions' && <ConditionsPanel rows={conditions} />}
       </div>

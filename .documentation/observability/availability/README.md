@@ -107,7 +107,8 @@ within a minute, and any pod span no complete list has confirmed for **10 minute
 **SLA targets** in the sidebar sets what a container, an environment or a plugin subject (a pod, a
 deployment, a virtual machine, an LXC container, a Swarm service) is promised, and shows how much
 disruption that still allows. A target is a percentage above 0 and up to 100, for **uptime**,
-**availability** or both. A container's Overview shows the same under its availability strip.
+**availability** or both. A container's Overview shows the same under its availability strip, and so do the pages of a virtual
+machine, an LXC container, a pod and a deployment. The pod page sets the default for all pods.
 
 - **Default targets** apply to every subject of a type in the environment that has no target of its
   own. A pod gets a new identity when it is replaced, so give pods a default rather than a target each.

@@ -79,6 +79,7 @@
     "limitRanges": "Intervalos de limites"
   },
   "columns": {
+    "uid": "UID",
     "kind": "Tipo",
     "name": "Nome",
     "namespace": "Namespace",

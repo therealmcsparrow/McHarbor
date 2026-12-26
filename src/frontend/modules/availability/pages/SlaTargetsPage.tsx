@@ -16,16 +16,10 @@ import { PageHeader } from '@resources/layout/PageHeader';
 import { useEnvironmentStore } from '@resources/stores/environment';
 import { percentText, pickAllowance, type AllowanceFigure } from '@resources/utils/allowance';
 import { SlaDefaults } from '../components/SlaDefaults';
-import { SlaTargetDialog } from '../components/SlaTargetDialog';
+import { SlaTargetDialog } from '@resources/components/sla/SlaTargetDialog';
+import { useAvailabilitySubjectTypes } from '../hooks/useAvailability';
 import { useSubjectTypeLabel } from '../hooks/useSubjectTypeLabel';
-import {
-  allowancesOf,
-  useAvailabilitySubjectTypes,
-  useSlaStatuses,
-  useSlaTargets,
-  type SlaStatus,
-  type SlaTarget,
-} from '../hooks/useSla';
+import { allowancesOf, useSlaStatuses, useSlaTargets, type SlaStatus, type SlaTarget } from '@resources/hooks/useSla';
 
 type Editing = { target: SlaTarget; exists: boolean; title: string };
 

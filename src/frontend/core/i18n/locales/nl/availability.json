@@ -62,6 +62,7 @@
     "typeLabel": "Type workload",
     "defaults": "Standaarddoelen",
     "defaultsHint": "Een standaard geldt voor alles van dat type in deze omgeving zonder eigen doel. Gebruik die voor pods, want hun namen veranderen.",
+    "sharedHint": "Het doel geldt hier voor alles van dit type, omdat een vervangen exemplaar een nieuwe identiteit krijgt.",
     "noDefault": "Geen standaard",
     "set": "Doel instellen",
     "edit": "Doel wijzigen",

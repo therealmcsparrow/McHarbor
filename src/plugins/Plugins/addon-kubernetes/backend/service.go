@@ -107,7 +107,7 @@ func (s *Service) Pod(ctx context.Context, envID, namespace, name string) (PodDe
 	if err != nil {
 		return PodDetail{}, err
 	}
-	detail := PodDetail{PodItem: toPodItem(*pod), CreatedAt: pod.CreationTimestamp.Format(time.RFC3339)}
+	detail := PodDetail{PodItem: toPodItem(*pod), UID: string(pod.UID), CreatedAt: pod.CreationTimestamp.Format(time.RFC3339)}
 	for _, c := range pod.Status.ContainerStatuses {
 		detail.Containers = append(detail.Containers, toContainerInfo(c))
 	}
@@ -129,7 +129,7 @@ func (s *Service) Deployment(ctx context.Context, envID, namespace, name string)
 	if err != nil {
 		return DeploymentDetail{}, err
 	}
-	detail := DeploymentDetail{DeploymentItem: toDeploymentItem(*dep), Strategy: string(dep.Spec.Strategy.Type), CreatedAt: dep.CreationTimestamp.Format(time.RFC3339)}
+	detail := DeploymentDetail{DeploymentItem: toDeploymentItem(*dep), UID: string(dep.UID), Strategy: string(dep.Spec.Strategy.Type), CreatedAt: dep.CreationTimestamp.Format(time.RFC3339)}
 	for _, c := range dep.Status.Conditions {
 		detail.Conditions = append(detail.Conditions, ConditionSummary{Type: string(c.Type), Status: string(c.Status), Message: c.Message})
 	}

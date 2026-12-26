@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
 import type { Allowance, AllowanceFigure } from '@resources/utils/allowance';
 import { assertSuccess } from '@resources/utils/api-mutation';
-import type { AvailabilityStatus, AvailabilitySubjectType } from './useAvailability';
 
 /** Must stay in sync with `SLAFigure` in modules/availability/sla.go. */
 type SlaFigure = {
@@ -23,7 +22,7 @@ export type SlaStatus = {
   subjectType: string;
   subjectId: string;
   subjectName: string;
-  status: AvailabilityStatus | 'gone';
+  status: 'up' | 'degraded' | 'down' | 'unknown' | 'gone';
   source: 'subject' | 'type' | '';
   windowSeconds: number;
   observedSeconds: number;
@@ -80,20 +79,11 @@ export function useSlaStatuses(envId: string, filter: { type?: string; subjectId
   });
 }
 
-export function useSlaTargets(envId: string) {
+export function useSlaTargets(envId: string, enabled = true) {
   return useQuery({
     queryKey: [...SLA_KEY, 'targets', envId],
     queryFn: () => api.get<SlaTarget[]>('/availability/sla/targets', { env: envId }).then(assertSuccess),
-    enabled: envId !== '',
-  });
-}
-
-export function useAvailabilitySubjectTypes(envId: string) {
-  return useQuery({
-    queryKey: ['availability', 'subject-types', envId],
-    queryFn: () =>
-      api.get<AvailabilitySubjectType[]>('/availability/subject-types', { env: envId }).then(assertSuccess),
-    enabled: envId !== '',
+    enabled: enabled && envId !== '',
   });
 }
 

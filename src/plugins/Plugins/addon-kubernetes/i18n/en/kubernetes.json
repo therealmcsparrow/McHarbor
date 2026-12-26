@@ -79,6 +79,7 @@
     "limitRanges": "Limit ranges"
   },
   "columns": {
+    "uid": "UID",
     "kind": "Kind",
     "name": "Name",
     "namespace": "Namespace",

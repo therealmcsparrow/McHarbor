@@ -20,7 +20,7 @@ import {
   type AvailabilityWindow,
 } from '../hooks/useAvailability';
 import { AvailabilityStrip } from './AvailabilityStrip';
-import { SubjectSlaPanel } from './SubjectSlaPanel';
+import { SubjectSlaPanel } from '@resources/components/sla/SubjectSlaPanel';
 
 type SubjectAvailabilityCardProps = {
   envId: string | null | undefined;

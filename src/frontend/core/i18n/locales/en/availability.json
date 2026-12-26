@@ -62,6 +62,7 @@
     "typeLabel": "Workload type",
     "defaults": "Default targets",
     "defaultsHint": "A default covers everything of its type in this environment that has no target of its own. Use it for pods, because their names change.",
+    "sharedHint": "The target covers every item of this type here, because a replaced one gets a new identity.",
     "noDefault": "No default",
     "set": "Set target",
     "edit": "Edit target",
