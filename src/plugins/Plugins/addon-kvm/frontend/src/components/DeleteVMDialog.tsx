@@ -1,7 +1,8 @@
 // Copyright (c) 2026 McSparrow. All rights reserved.
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import {
@@ -18,8 +19,10 @@ import { Label } from '@resources/components/ui/Label';
 import { Switch } from '@resources/components/ui/Switch';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { ProgressBar } from '@resources/components/ui/ProgressBar';
+import { isApprovalRequired } from '@resources/utils/api-mutation';
 import { VM_PERM } from '../permissions';
-import { useDeleteVM, useVM } from '../hooks/useVMs';
+import { useDeleteVM, useVMRemoval } from '../hooks/useVMs';
+import { invalidateVM } from '../hooks/vmQueryKeys';
 import { formatBytes } from '../format';
 import type { VM } from '../types';
 
@@ -37,15 +40,21 @@ export function DeleteVMDialog({ vm, onClose, onDeleted }: { vm: VM; onClose: ()
 
   const [deleteVolumes, setDeleteVolumes] = useState(false);
   const [typedName, setTypedName] = useState('');
-  // Latched once the removal is under way. The work continues on the host
-  // whether or not this dialog is open, so from here the only honest control
-  // is one that closes it.
-  const [started, setStarted] = useState(false);
-  // Polled only while the removal runs. The percentage arrives on the guest
-  // row, so the dialog and the list are reading the same number rather than
-  // each inventing one.
-  const live = useVM(started ? vm.id : undefined);
-  const progress = live.data?.deleteProgress;
+  const queryClient = useQueryClient();
+  const removal = useVMRemoval(vm.id, remove.isSuccess ? remove.submittedAt : undefined);
+  const { gone, progress } = removal;
+  // The work continues on the host whether or not this dialog is open, so
+  // while it runs the only honest control is one that closes it.
+  const started = remove.isPending || (remove.isSuccess && !removal.failed);
+  // The request already waits for an approver; a second click would file another.
+  const held = remove.isError && isApprovalRequired(remove.error);
+
+  useEffect(() => {
+    if (!gone) return;
+    invalidateVM(queryClient);
+    onClose();
+    onDeleted();
+  }, [gone, queryClient, onClose, onDeleted]);
 
   const totalDisk = (vm.disks ?? []).reduce((sum, disk) => sum + disk.sizeBytes, 0);
   // The name is required only for the destructive path. Demanding it for the
@@ -100,6 +109,15 @@ export function DeleteVMDialog({ vm, onClose, onDeleted }: { vm: VM; onClose: ()
           )}
         </div>
 
+        {removal.failed && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <p className="font-medium text-foreground">{t('delete.failed')}</p>
+            {removal.reason && (
+              <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">{removal.reason}</p>
+            )}
+          </div>
+        )}
+
         {started && (
           <div className="space-y-2 rounded-md border border-border p-3">
             <div className="flex items-center gap-3">
@@ -134,13 +152,9 @@ export function DeleteVMDialog({ vm, onClose, onDeleted }: { vm: VM; onClose: ()
               <Button
                 variant="destructive"
                 permission={VM_PERM.DELETE}
-                disabled={!confirmed || remove.isPending}
-                onClick={() => {
-                  setStarted(true);
-                  remove.mutate({ id: vm.id, deleteVolumes });
-                }}
+                disabled={!confirmed || held}
+                onClick={() => remove.mutate({ id: vm.id, deleteVolumes })}
               >
-                {remove.isPending && <Spinner decorative className="mr-2 h-4 w-4" />}
                 {t('delete.submit')}
               </Button>
             </>

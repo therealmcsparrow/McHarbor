@@ -611,7 +611,8 @@
     "submit": "Supprimer",
     "running": "Suppression de cette machine virtuelle",
     "runningHint": "L'opération se poursuit sur l'hôte si vous fermez cette fenêtre. La machine disparaît de la liste une fois terminée.",
-    "runningPercent": "Suppression de cette machine virtuelle — {{percent}} %"
+    "runningPercent": "Suppression de cette machine virtuelle — {{percent}} %",
+    "failed": "La machine virtuelle n'a pas été supprimée."
   },
   "diagnose": {
     "title": "Qu'est-ce qui ne va pas avec cette machine ?",

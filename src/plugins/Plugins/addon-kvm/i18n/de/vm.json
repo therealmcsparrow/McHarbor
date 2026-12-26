@@ -611,7 +611,8 @@
     "submit": "Löschen",
     "running": "Diese virtuelle Maschine wird entfernt",
     "runningHint": "Dies läuft auf dem Host weiter, wenn Sie dieses Fenster schließen. Die Maschine verschwindet aus der Liste, sobald der Vorgang abgeschlossen ist.",
-    "runningPercent": "Diese virtuelle Maschine wird entfernt — {{percent}}%"
+    "runningPercent": "Diese virtuelle Maschine wird entfernt — {{percent}}%",
+    "failed": "Die virtuelle Maschine wurde nicht entfernt."
   },
   "diagnose": {
     "title": "Was stimmt mit dieser Maschine nicht?",

@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@core/api/client';
-import { assertSuccess } from '@resources/utils/api-mutation';
+import { ApiError, assertSuccess } from '@resources/utils/api-mutation';
 import type { CreateVMInput, Disk, MetricsPoint, NIC, Snapshot, Stats, VM } from '../types';
 import { KEYS, params, invalidateVM } from './vmQueryKeys';
 
@@ -140,6 +140,33 @@ export function useDeleteVM() {
       ),
     onSuccess: () => invalidateVM(queryClient),
   });
+}
+
+/**
+ * Follows a removal to its end. DELETE answers before the host has done the work, so the outcome is
+ * read off the guest: gone once it 404s, failed once it is back in any state other than deleting.
+ * Pass the accepted request's time: no read starts before it, so a stale state cannot look like a failure.
+ */
+export function useVMRemoval(id: string, acceptedAt: number | undefined) {
+  const query = useQuery({
+    queryKey: ['vms', 'removal', id, acceptedAt],
+    enabled: acceptedAt !== undefined,
+    queryFn: async () => assertSuccess(await api.get<VM>(`/vms/${id}`)),
+    refetchInterval: ({ state }) =>
+      isGone(state.error) || (state.data && state.data.state !== 'deleting') ? false : 2_000,
+    retry: false,
+    gcTime: 0,
+  });
+  return {
+    gone: isGone(query.error),
+    failed: query.data !== undefined && query.data.state !== 'deleting' && !isGone(query.error),
+    progress: query.data?.deleteProgress,
+    reason: query.data?.lastError,
+  };
+}
+
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
 }
 
 export * from './useVMHardware';
