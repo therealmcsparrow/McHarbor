@@ -26,6 +26,7 @@ import (
 var allowedKeys = map[string]bool{
 	"title": true, "description": true, "state": true, "components": true, "incidents": true, "generatedAt": true,
 	"name": true, "uptimePercent": true, "days": true, "date": true,
+	"downMinutes": true, "degradedMinutes": true, "sla": true,
 	"component": true, "resolved": true, "startedAt": true, "resolvedAt": true,
 }
 

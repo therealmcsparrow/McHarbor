@@ -35,6 +35,7 @@
                 "gitops":  "GitOps",
                 "builds":  "Image builds",
                 "statusPages":  "Status pages",
+                "slaTargets":  "SLA targets",
                 "reconciler":  "Reconciler",
                 "incidents":  "Incidents",
                 "runbooks":  "Runbooks",
@@ -87,6 +88,21 @@
                         "decrease":  "Decrease",
                         "increase":  "Increase"
                     },
+    "allowance":  {
+                        "uptime":  "Uptime",
+                        "availability":  "Availability",
+                        "uptimeHint":  "Running, even if degraded",
+                        "availabilityHint":  "Running and healthy",
+                        "measure":  "Figure to show",
+                        "left":  "{{time}} left",
+                        "over":  "{{time}} over the limit",
+                        "used":  "{{used}} of {{allowed}} used",
+                        "unused":  "Nothing used of {{allowed}}",
+                        "against":  "{{percent}}%, target {{target}}%",
+                        "minutes":  "{{m}} min",
+                        "hours":  "{{h}} h",
+                        "hoursMinutes":  "{{h}} h {{m}} min"
+                  },
     "actions":  {
                     "enterFullscreen":  "Enter fullscreen",
                     "exitFullscreen":  "Exit fullscreen",

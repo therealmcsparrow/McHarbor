@@ -33,6 +33,8 @@
         "pageDescription":  "Beschreibung",
         "showIncidents":  "Vorfälle anzeigen",
         "showIncidentsHelp":  "Aktuelle Störungen dieser Dienste nur mit Komponentenname und Zeit auflisten.",
+        "showTargets":  "SLA-Ziele anzeigen",
+        "showTargetsHelp":  "Besucher sehen dann das Ziel jedes Dienstes und wie viel Störung noch zulässig ist. Die Ziele legen Sie unter SLA-Ziele fest.",
         "publishNow":  "Sofort veröffentlichen",
         "services":  "Dienste",
         "servicesHelp":  "Öffentlich wird nur der hier eingegebene Name angezeigt. Hosts, Umgebungen und Containernamen werden nie angezeigt.",
@@ -125,6 +127,17 @@
         "notFoundDescription":  "Diese Seite existiert nicht oder ist nicht öffentlich.",
         "errorTitle":  "Status nicht verfügbar",
         "errorDescription":  "Der Status konnte nicht geladen werden. Versuchen Sie es gleich erneut.",
-        "loading":  "Status wird geladen"
+        "loading":  "Status wird geladen",
+        "explain":  "Jeder Dienst mit einem Ziel darf alle 30 Tage kurz gestört sein. Der Balken zeigt, wie viel dieser Zeit übrig ist.",
+        "overOne":  "{{name}} liegt über dem Limit",
+        "overMany":  "{{n}} Dienste liegen über ihrem Limit",
+        "allWithin":  "Jeder Dienst mit einem Ziel liegt innerhalb seines Limits",
+        "dayDown":  "{{time}} ausgefallen",
+        "dayDegraded":  "{{time}} beeinträchtigt",
+        "dayClean":  "Keine Störung",
+        "dayNoData":  "Keine Daten für diesen Tag",
+        "disruptedDays":  "Tage mit einer Störung",
+        "noDisruptions":  "Keine Störungen in den letzten 30 Tagen.",
+        "today":  "Heute"
     }
 }

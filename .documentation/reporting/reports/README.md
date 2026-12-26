@@ -153,10 +153,16 @@ in the Methodology annex. A read capped at the host's page size says that it may
 
 ## Cross-platform sections in built-in types
 
-Five built-in types also print sections from the integration sources: `change-delivery` (image
-builds), `availability-slo` (maintenance windows, status page uptime), `backup-recovery` (stack
+Six built-in types also print sections from the integration sources: `change-delivery` (image
+builds), `availability-slo` (SLA targets, maintenance windows, status page uptime),
+`uptime-availability` (SLA targets), `backup-recovery` (stack
 configuration backups to Git), `drift-enforcement` (Git write-back, configuration-as-code runs) and
 `image-supply-chain` (software bill of materials). See [Integration sources](../integrations/README.md).
+
+**SLA targets** lists every workload with a target: its measured uptime and availability over the report's own
+period, the targets, what is left of each, and how many were kept, broken or never observed. The custom report
+builder offers the same as the source `int_sla`. Targets are set under
+[SLA targets](../../observability/availability/README.md).
 
 Sixteen built-in types print an **Across platforms** section: one table with a Platform column
 covering Docker and every installed platform plugin. The facets, which report takes which, and

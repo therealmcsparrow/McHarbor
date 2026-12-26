@@ -443,6 +443,7 @@ func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 	}
 	var health []TargetHealth
 	var incidents []TargetIncident
+	var history []readc.Health
 	hostTargets, pluginTargets := s.splitTargets(targets)
 	if len(hostTargets) > 0 && s.health != nil {
 		h, err := s.health.Health(ctx, hostTargets, uptimeWindowDays, now)
@@ -450,6 +451,14 @@ func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 			return PublicPage{}, fmt.Errorf("reading health history: %w", err)
 		}
 		health = h
+	}
+	if refs := refsOf(hostTargets); len(refs) > 0 && s.reader != nil {
+		h, err := s.reader.Health(ctx, refs, uptimeWindowDays, now)
+		if err != nil {
+			return PublicPage{}, fmt.Errorf("reading container history: %w", err)
+		}
+		history = h
+		health = fillGaps(health, h)
 	}
 	if len(pluginTargets) > 0 {
 		refs := make([]readc.Ref, len(pluginTargets))
@@ -460,6 +469,7 @@ func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 		if err != nil {
 			return PublicPage{}, fmt.Errorf("reading plugin health history: %w", err)
 		}
+		history = append(history, h...)
 		for _, one := range h {
 			health = append(health, pluginHealth(one))
 		}
@@ -471,5 +481,9 @@ func (s *Service) render(ctx context.Context, p Page) (PublicPage, error) {
 		}
 		incidents = in
 	}
-	return Project(p, health, incidents, now), nil
+	out := Project(p, health, incidents, now)
+	if err := s.addHistory(ctx, p, hostTargets, pluginTargets, history, &out, now); err != nil {
+		return PublicPage{}, err
+	}
+	return out, nil
 }

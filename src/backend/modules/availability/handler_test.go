@@ -54,6 +54,9 @@ func newAPIFixture(t *testing.T, held ...rbac.Permission) apiFixture {
 	r.Get("/subjects", h.HandleSubjects)
 	r.Get("/subject-types", h.HandleSubjectTypes)
 	r.Put("/settings", h.HandleUpdateSettings)
+	r.Get("/sla", h.HandleSLA)
+	r.Put("/sla/targets", h.HandleSetSLATarget)
+	r.Delete("/sla/targets", h.HandleDeleteSLATarget)
 	bridge := NewPluginBridge(svc.Store(), reg, nil)
 	if _, err := svc.Store().Record(t.Context(), ctr("web"), StatusUp, "running", time.Now().Add(-time.Hour)); err != nil {
 		t.Fatal(err)

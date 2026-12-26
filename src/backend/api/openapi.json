@@ -3693,6 +3693,54 @@
         ],
         "type": "object"
       },
+      "Availability.SLATarget": {
+        "properties": {
+          "availabilityTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "environmentId": {
+            "type": "string"
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "subjectType": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "uptimeTarget": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "environmentId",
+          "subjectType",
+          "subjectId",
+          "updatedBy",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "Availability.SLATargetInput": {
+        "properties": {
+          "availabilityTarget": {
+            "format": "double",
+            "type": "number"
+          },
+          "uptimeTarget": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "Availability.Settings": {
         "properties": {
           "retentionDays": {
@@ -25332,6 +25380,9 @@
           "showIncidents": {
             "type": "boolean"
           },
+          "showTargets": {
+            "type": "boolean"
+          },
           "slug": {
             "type": "string"
           },
@@ -25349,6 +25400,7 @@
           "description",
           "published",
           "showIncidents",
+          "showTargets",
           "items",
           "hiddenItems",
           "customHostname",
@@ -25377,6 +25429,9 @@
           "showIncidents": {
             "type": "boolean"
           },
+          "showTargets": {
+            "type": "boolean"
+          },
           "slug": {
             "type": "string"
           },
@@ -25390,7 +25445,37 @@
           "description",
           "published",
           "showIncidents",
+          "showTargets",
           "items"
+        ],
+        "type": "object"
+      },
+      "Statuspages.PublicAllowance": {
+        "properties": {
+          "allowedMinutes": {
+            "type": "integer"
+          },
+          "met": {
+            "type": "boolean"
+          },
+          "percent": {
+            "format": "double",
+            "type": "number"
+          },
+          "targetPercent": {
+            "format": "double",
+            "type": "number"
+          },
+          "usedMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "targetPercent",
+          "percent",
+          "allowedMinutes",
+          "usedMinutes",
+          "met"
         ],
         "type": "object"
       },
@@ -25404,6 +25489,9 @@
           },
           "name": {
             "type": "string"
+          },
+          "sla": {
+            "$ref": "#/components/schemas/Statuspages.PublicSLA"
           },
           "state": {
             "type": "string"
@@ -25424,6 +25512,12 @@
         "properties": {
           "date": {
             "type": "string"
+          },
+          "degradedMinutes": {
+            "type": "integer"
+          },
+          "downMinutes": {
+            "type": "integer"
           },
           "state": {
             "type": "string"
@@ -25496,6 +25590,17 @@
           "incidents",
           "generatedAt"
         ],
+        "type": "object"
+      },
+      "Statuspages.PublicSLA": {
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/Statuspages.PublicAllowance"
+          },
+          "uptime": {
+            "$ref": "#/components/schemas/Statuspages.PublicAllowance"
+          }
+        },
         "type": "object"
       },
       "Statuspages.PublishInput": {
@@ -40496,6 +40601,352 @@
             ],
             "match": "all",
             "scope": "global"
+          }
+        ]
+      }
+    },
+    "/api/availability/sla": {
+      "get": {
+        "operationId": "availabilitySLA",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this subject.",
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Whole UTC days ending today, 1 to 366, default 30; or give from and to (RFC 3339).",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1-based page number.",
+            "example": "1",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rows per page; default 25, maximum 1000.",
+            "example": "25",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "S l a",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      }
+    },
+    "/api/availability/sla/targets": {
+      "delete": {
+        "operationId": "availabilityDeleteSLATarget",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty sets the default for the whole subject type.",
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Delete s l a target",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "get": {
+        "operationId": "availabilitySLATargets",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/Availability.SLATarget"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "S l a targets",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.view"
+            ],
+            "match": "all",
+            "scope": "environment"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "availabilitySetSLATarget",
+        "parameters": [
+          {
+            "description": "container, environment, or a type a loaded plugin declares.",
+            "in": "query",
+            "name": "subject_type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Empty sets the default for the whole subject type.",
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Availability.SLATargetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Set s l a target",
+        "tags": [
+          "availability"
+        ],
+        "x-mcharbor-permission": [
+          {
+            "keys": [
+              "availability.manage"
+            ],
+            "match": "all",
+            "scope": "environment"
           }
         ]
       }

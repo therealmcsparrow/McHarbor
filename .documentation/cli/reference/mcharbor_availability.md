@@ -43,6 +43,7 @@ mcharbor availability [flags]
 
 * [mcharbor](mcharbor.md)	 - Operate McHarbor from a terminal or a CI job
 * [mcharbor availability list](mcharbor_availability_list.md)	 - Subjects with their current status and availability, and the ids uptime and timeline take
+* [mcharbor availability sla](mcharbor_availability_sla.md)	 - Uptime and availability targets, and how much disruption they still allow
 * [mcharbor availability timeline](mcharbor_availability_timeline.md)	 - Status of one subject in fixed-width buckets, worst status per bucket
 * [mcharbor availability types](mcharbor_availability_types.md)	 - Subject types this environment answers for, including those loaded plugins declare
 * [mcharbor availability uptime](mcharbor_availability_uptime.md)	 - Availability and health percentage of one subject over a window

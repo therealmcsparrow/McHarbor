@@ -10,7 +10,6 @@ import { Box, Flex } from '@resources/components/ui/Layout';
 import { ErrorState } from '@resources/components/ui/ErrorState';
 import { Select } from '@resources/components/ui/Select';
 import { Skeleton } from '@resources/components/ui/Skeleton';
-import { STATUS_CARD } from '@resources/components/ui/status-card';
 import { Subheading, Text as BodyText } from '@resources/components/ui/Typography';
 import { formatDate } from '@resources/utils/format';
 import {
@@ -21,6 +20,7 @@ import {
   type AvailabilityWindow,
 } from '../hooks/useAvailability';
 import { AvailabilityStrip } from './AvailabilityStrip';
+import { SubjectSlaPanel } from './SubjectSlaPanel';
 
 type SubjectAvailabilityCardProps = {
   envId: string | null | undefined;
@@ -78,7 +78,7 @@ export function SubjectAvailabilityCard({
   const failed = uptime.isError || timeline.isError;
 
   return (
-    <Box className={STATUS_CARD} data-testid="availability-card">
+    <Box className="mc-glass rounded-lg p-6" data-testid="availability-card">
       <Flex align="center" justify="between" gap={3} className="mb-4 flex-wrap">
         <Subheading className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
           {t(titleKey)}
@@ -139,6 +139,7 @@ export function SubjectAvailabilityCard({
               {t('card.notObserved')}
             </BodyText>
           )}
+          {envId && <SubjectSlaPanel envId={envId} subjectType={subjectType} subjectId={subjectId} />}
         </Box>
       )}
     </Box>

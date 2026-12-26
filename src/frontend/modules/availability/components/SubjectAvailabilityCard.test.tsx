@@ -62,6 +62,8 @@ function serve(
         },
       });
     }),
+    http.get('*/api/availability/sla', () => HttpResponse.json({ success: true, data: { items: [], total: 0 } })),
+    http.get('*/api/availability/sla/targets', () => HttpResponse.json({ success: true, data: [] })),
     http.get('*/api/availability/timeline', ({ request }) => {
       const url = new URL(request.url);
       seen.push({ path: url.pathname, params: url.searchParams });
@@ -98,7 +100,7 @@ describe('subject availability card', () => {
     renderWithProviders(
       <SubjectAvailabilityCard envId="env-1" subjectType="container" subjectId="web" titleKey="card.containerTitle" />,
     );
-    expect(await screen.findByText('Available: 99.12% · Healthy: 97.5% (of observed time)')).toBeInTheDocument();
+    expect(await screen.findByText('Uptime: 99.12% · Availability: 97.5% (of observed time)')).toBeInTheDocument();
     expect(screen.queryByText(/Tracking since/)).not.toBeInTheDocument();
     const timeline = seen.find((s) => s.path.endsWith('/timeline'));
     expect(timeline?.params.get('env')).toBe('env-1');

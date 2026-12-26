@@ -437,6 +437,7 @@ cmd_seed() {
     done
     rm -f "${CATALOG_DIR}/root/${n}.json.part"
     while read -r slug; do
+        slug="${slug%$'\r'}"
         [ -n "${slug}" ] || continue
         curl -fsSL "${base}/${slug}.json" -o "${CATALOG_DIR}/${slug}.json" || printf '  %s%s.json not published%s\n' "${C_YEL}" "${slug}" "${C_RESET}"
     done <<< "$("${PYTHON_BIN}" -c 'import io,json,sys
@@ -445,6 +446,7 @@ for p in (j if isinstance(j,list) else j.get("plugins",[])): print(p.get("slug",
     local name
     mkdir -p "${CATALOG_DIR}/files"
     while read -r name; do
+        name="${name%$'\r'}"
         [ -n "${name}" ] || continue
         curl -fsSL "${base}/files/${name}" -o "${CATALOG_DIR}/files/${name}" || die "could not download files/${name}: the index cannot be re-signed without every listed tarball"
         for side in .sig .spdx.json .spdx.json.sig; do

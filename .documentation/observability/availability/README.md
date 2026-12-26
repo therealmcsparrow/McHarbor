@@ -32,8 +32,9 @@ opened, so it shows as **Gone** in the subjects list.
 
 ## How the figures are computed
 
-- **Available** is `up + degraded` over `up + degraded + down`.
-- **Healthy** is `up` over the same.
+- **Uptime** is `up + degraded` over `up + degraded + down`: running, even if degraded. The API
+  calls it `availabilityPercent`.
+- **Availability** is `up` over the same: running and healthy. The API calls it `healthPercent`.
 - **Not observed** time is counted but left out of both, so a stretch McHarbor was not
   watching lowers how much the figure covers and never raises it. When a window has only
   unknown time, both figures are empty rather than 0 or 100.
@@ -101,17 +102,39 @@ plugin is disabled or uninstalled, the reconcile marks every pod `unknown` (`sou
 within a minute, and any pod span no complete list has confirmed for **10 minutes** becomes
 `unknown` (`stale`), so a source that stops reporting without saying so never keeps counting as up.
 
+## SLA targets
+
+**SLA targets** in the sidebar sets what a container, an environment or a plugin subject (a pod, a
+deployment, a virtual machine, an LXC container, a Swarm service) is promised, and shows how much
+disruption that still allows. A target is a percentage above 0 and up to 100, for **uptime**,
+**availability** or both. A container's Overview shows the same under its availability strip.
+
+- **Default targets** apply to every subject of a type in the environment that has no target of its
+  own. A pod gets a new identity when it is replaced, so give pods a default rather than a target each.
+- A subject's own target replaces its type's default as a whole: a figure left empty there has no target.
+- Saving with both figures empty removes the target.
+
+The **allowance** is `(100 - target)%` of the last 30 UTC days, today included: 99.9% allows 43
+minutes. Uptime uses it up with `down` time, availability with `down` and `degraded` time. Time
+nobody observed is never used, and a subject with no observed time has no verdict. The list puts what
+is closest to its limit first. A subject that is gone is left out unless it has a target of its own.
+
+A target is not shown to the public unless you switch it on for a
+[status page](../../status-pages/README.md). Reports print targets over the report's own period, see
+[built-in reports](../../reporting/reports/README.md).
+
 ## Permissions
 
 | Key | Scope | Gates |
 |---|---|---|
 | `availability.view` | environment | Every read: the cards, the widget, `uptime`, `timeline`, `subjects`, `subject-types` |
 | The plugin's own key (`kubernetes.view` for pods) | environment | Reading that plugin's subjects, in addition to `availability.view` |
+| `availability.manage` | environment | Setting and removing SLA targets; a plugin subject also needs the plugin's own view key |
 | `settings.view` | global | Reading the retention |
 | `settings.manage` | global | Changing the retention |
 
 `availability.view` was added to every role and role preset that held `containers.view` when
-this feature arrived. A viewer without it sees the card with the key that would unlock it.
+this feature arrived, and `availability.manage` to every one that held `containers.manage`. A viewer without it sees the card with the key that would unlock it.
 
 ## Retention
 
@@ -130,6 +153,10 @@ Every read needs `?env=` and answers for that environment only.
 | `GET /api/availability/timeline` | the same, plus `buckets` (1 to 365, default 90) | `buckets[]` with `from`, `to`, `status`, `detail` |
 | `GET /api/availability/subjects` | optional `subject_type`, `page`, `per_page` (at most 100) | Each subject's current status and its 24 h, 7 d and 30 d availability |
 | `GET /api/availability/subject-types` | — | The types the caller may read here, with the label a plugin declared |
+| `GET /api/availability/sla` | optional `subject_type`, `subject_id`; `days` (1 to 366, default 30) or `from` and `to`; `page`, `per_page` (at most 500) | Each subject with `uptime` and `availability`: `target`, `percent`, `allowedSeconds`, `usedSeconds`, `met`; `source` is `subject`, `type` or empty |
+| `GET /api/availability/sla/targets` | optional `subject_type` | The targets as set; an empty `subjectId` is a type's default |
+| `PUT /api/availability/sla/targets` | `subject_type`, `subject_id` (empty for the default); body `{ "uptimeTarget": 99.9, "availabilityTarget": null }` | Audited as `availability.sla.set` |
+| `DELETE /api/availability/sla/targets` | the same | Audited as `availability.sla.clear` |
 | `GET /api/availability/settings` | — | `retentionDays` |
 | `PUT /api/availability/settings` | `{ "retentionDays": 120 }` | Audited as `availability.settings.update` |
 

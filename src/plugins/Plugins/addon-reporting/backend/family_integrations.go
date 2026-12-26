@@ -44,6 +44,7 @@ type integrationsData struct {
 	StatusPages  []statusPageUptimeRow
 	StackBackups []stackBackupRow
 	Availability []availabilityRow
+	SLA          []slaRow
 	// AvailabilityOmitted counts subjects past the per-environment cap that were not read,
 	// AvailabilityPageFailed the environments whose listing failed after its first page, and
 	// AvailabilityEnvsOmitted the environments past the environment cap.
@@ -242,6 +243,7 @@ func integrationJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period P
 		srcStatusPages:     func() { collectStatusPages(ctx, api, d) },
 		srcStackGitBackups: func() { collectStackBackups(ctx, api, d, period) },
 		srcAvailability:    func() { collectAvailability(ctx, api, d) },
+		srcSLA:             func() { collectSLA(ctx, api, d, period) },
 	}
 	for k, j := range operationsJobs(ctx, api, d, period) {
 		jobs[k] = j
@@ -255,18 +257,19 @@ func integrationJobs(ctx context.Context, api *hostAPI, snap *Snapshot, period P
 // integrationEnvScoped lists the integration sources whose contents vary by ?env=.
 var integrationEnvScoped = map[string]bool{
 	srcBuildRuns: true, srcImageSBOM: true, srcStackWriteback: true, srcMaintenance: true,
-	srcDebugLeftovers: true, srcUpdateHistory: true, srcAvailability: true,
+	srcDebugLeftovers: true, srcUpdateHistory: true, srcAvailability: true, srcSLA: true,
 }
 
 // integrationReportSources maps a built-in report type to the integration
 // sources it also collects and prints.
 var integrationReportSources = map[string][]string{
-	TypeChangeDelivery:   {srcBuildRuns, srcEnvMigrations},
-	TypeSecretsHygiene:   {srcSecretSources, srcSecretRefs},
-	TypeAvailability:     {srcMaintenance, srcStatusPages, srcAvailability},
-	TypeBackupRecovery:   {srcStackGitBackups},
-	TypeDriftEnforcement: {srcStackWriteback, srcConfigSyncRuns},
-	TypeImageSupplyChain: {srcImageSBOM},
+	TypeChangeDelivery:     {srcBuildRuns, srcEnvMigrations},
+	TypeSecretsHygiene:     {srcSecretSources, srcSecretRefs},
+	TypeAvailability:       {srcMaintenance, srcStatusPages, srcAvailability, srcSLA},
+	TypeUptimeAvailability: {srcSLA},
+	TypeBackupRecovery:     {srcStackGitBackups},
+	TypeDriftEnforcement:   {srcStackWriteback, srcConfigSyncRuns},
+	TypeImageSupplyChain:   {srcImageSBOM},
 }
 
 // withIntegrationSources appends a type's integration sources without duplicates.
@@ -638,6 +641,7 @@ func integrationSourceCatalog() []sourceDescriptor {
 		{srcStatusPages, "Status pages: each published component's current state and its uptime over the page's own window", []string{"page", "published", "component", "state", "uptime_percent"}},
 		{srcStackGitBackups, "Stack configuration backups to Git: per plan, the schedule, last run and commit, and runs and failures inside the period", []string{"plan", "branch", "schedule", "enabled", "last_run_at", "last_status", "last_commit", "runs", "failed"}},
 		{srcAvailability, "Availability history: per container, environment or plugin subject (such as a pod), its current state and the share of time it was up over the last 24 hours, 7 days and 30 days, from recorded state changes", []string{"environment", "subject_type", "subject", "group", "status", "since", "uptime_24h", "uptime_7d", "uptime_30d"}},
+		slaSourceCatalog(),
 	}...)
 }
 
@@ -708,6 +712,8 @@ func projectIntegration(snap *Snapshot, key string, cap int) any {
 		}
 	case srcAvailability:
 		projectAvailability(&d, add)
+	case srcSLA:
+		projectSLA(&d, add)
 	case srcStatusPages:
 		for _, r := range d.StatusPages {
 			if !add(map[string]any{
@@ -738,12 +744,13 @@ func projectIntegration(snap *Snapshot, key string, cap int) any {
 // integrationExtras are the sections each report type gains from the integration
 // sources. A source that did not answer prints nothing rather than a zero.
 var integrationExtras = map[string]func(*buildCtx) []Section{
-	TypeChangeDelivery:   buildChangeIntegrations,
-	TypeSecretsHygiene:   buildSecretSourceSection,
-	TypeAvailability:     buildAvailabilityIntegrations,
-	TypeBackupRecovery:   buildBackupIntegrations,
-	TypeDriftEnforcement: buildDriftIntegrations,
-	TypeImageSupplyChain: buildSupplyChainIntegrations,
+	TypeChangeDelivery:     buildChangeIntegrations,
+	TypeSecretsHygiene:     buildSecretSourceSection,
+	TypeAvailability:       buildAvailabilityIntegrations,
+	TypeUptimeAvailability: buildSLASection,
+	TypeBackupRecovery:     buildBackupIntegrations,
+	TypeDriftEnforcement:   buildDriftIntegrations,
+	TypeImageSupplyChain:   buildSupplyChainIntegrations,
 }
 
 // withIntegrationSections wraps a builder so the integration sections follow
@@ -794,7 +801,7 @@ func buildBuildRunSection(b *buildCtx) []Section {
 }
 
 func buildAvailabilityIntegrations(b *buildCtx) []Section {
-	var out []Section
+	out := buildSLASection(b)
 	d := b.snap.Integrations
 	if b.snap.available(srcMaintenance) {
 		sec := section(Tactical, "Maintenance windows")

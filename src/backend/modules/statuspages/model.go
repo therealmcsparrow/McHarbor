@@ -55,8 +55,10 @@ type Page struct {
 	Description   string `json:"description"`
 	Published     bool   `json:"published"`
 	ShowIncidents bool   `json:"showIncidents"`
-	Items         []Item `json:"items"`
-	HiddenItems   int    `json:"hiddenItems"`
+	// ShowTargets puts the SLA targets and what is left of them on the public page.
+	ShowTargets bool   `json:"showTargets"`
+	Items       []Item `json:"items"`
+	HiddenItems int    `json:"hiddenItems"`
 	// CustomHostname is the hostname the page is served on, bound through a hostname provider.
 	CustomHostname string `json:"customHostname"`
 	HostnameStatus string `json:"hostnameStatus"`
@@ -85,6 +87,7 @@ type PageInput struct {
 	Description   string      `json:"description"`
 	Published     bool        `json:"published"`
 	ShowIncidents bool        `json:"showIncidents"`
+	ShowTargets   bool        `json:"showTargets"`
 	Items         []ItemInput `json:"items"`
 }
 
@@ -98,6 +101,9 @@ type PublicDay struct {
 	Date          string   `json:"date"`
 	State         string   `json:"state"`
 	UptimePercent *float64 `json:"uptimePercent"`
+	// DownMinutes and DegradedMinutes are null where only samples exist, as for a stack.
+	DownMinutes     *int64 `json:"downMinutes"`
+	DegradedMinutes *int64 `json:"degradedMinutes"`
 }
 
 // PublicComponent is one service on the public page.
@@ -106,6 +112,7 @@ type PublicComponent struct {
 	State         string      `json:"state"`
 	UptimePercent *float64    `json:"uptimePercent"`
 	Days          []PublicDay `json:"days"`
+	SLA           *PublicSLA  `json:"sla"`
 }
 
 // PublicIncident says only which component was disrupted and when; incident text,

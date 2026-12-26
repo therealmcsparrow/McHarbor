@@ -9,9 +9,14 @@ import "github.com/therealmcsparrow/mcharbor/core/rbac"
 // its own key because a status history is a reporting record, granted with containers.view.
 const PermAvailabilityView rbac.Permission = "availability.view"
 
+// PermAvailabilityManage sets the uptime and availability a subject is promised. It is not
+// containers.manage, because a target is a commitment to a customer, not a change to a workload.
+const PermAvailabilityManage rbac.Permission = "availability.manage"
+
 // permissionEntries is the catalog half of the constant above.
 var permissionEntries = []rbac.PermissionEntry{
 	{Key: PermAvailabilityView, Category: "availability", Action: "view", Description: "View the availability history and uptime of containers, environments and plugin subjects", Scope: "environment"},
+	{Key: PermAvailabilityManage, Category: "availability", Action: "manage", Description: "Set and remove the uptime and availability SLA targets of containers, environments and plugin subjects", Scope: "environment"},
 }
 
 func init() {

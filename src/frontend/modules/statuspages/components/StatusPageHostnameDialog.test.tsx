@@ -18,6 +18,7 @@ const page: StatusPage = {
   description: '',
   published: true,
   showIncidents: true,
+  showTargets: false,
   items: [],
   customHostname: '',
   hostnameStatus: '',

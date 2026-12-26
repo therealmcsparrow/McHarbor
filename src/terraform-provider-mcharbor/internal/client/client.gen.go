@@ -1103,6 +1103,23 @@ type AutoscalerStackView struct {
 	Stack         string                  `json:"stack"`
 }
 
+// AvailabilitySLATarget defines model for Availability.SLATarget.
+type AvailabilitySLATarget struct {
+	AvailabilityTarget *float64 `json:"availabilityTarget,omitempty"`
+	EnvironmentId      string   `json:"environmentId"`
+	SubjectId          string   `json:"subjectId"`
+	SubjectType        string   `json:"subjectType"`
+	UpdatedAt          string   `json:"updatedAt"`
+	UpdatedBy          string   `json:"updatedBy"`
+	UptimeTarget       *float64 `json:"uptimeTarget,omitempty"`
+}
+
+// AvailabilitySLATargetInput defines model for Availability.SLATargetInput.
+type AvailabilitySLATargetInput struct {
+	AvailabilityTarget *float64 `json:"availabilityTarget,omitempty"`
+	UptimeTarget       *float64 `json:"uptimeTarget,omitempty"`
+}
+
 // AvailabilitySettings defines model for Availability.Settings.
 type AvailabilitySettings struct {
 	RetentionDays int `json:"retentionDays"`
@@ -7972,6 +7989,7 @@ type StatuspagesPage struct {
 	Items          []StatuspagesItem `json:"items"`
 	Published      bool              `json:"published"`
 	ShowIncidents  bool              `json:"showIncidents"`
+	ShowTargets    bool              `json:"showTargets"`
 	Slug           string            `json:"slug"`
 	Title          string            `json:"title"`
 	UpdatedAt      string            `json:"updatedAt"`
@@ -7983,23 +8001,36 @@ type StatuspagesPageInput struct {
 	Items         []StatuspagesItemInput `json:"items"`
 	Published     bool                   `json:"published"`
 	ShowIncidents bool                   `json:"showIncidents"`
+	ShowTargets   bool                   `json:"showTargets"`
 	Slug          string                 `json:"slug"`
 	Title         string                 `json:"title"`
+}
+
+// StatuspagesPublicAllowance defines model for Statuspages.PublicAllowance.
+type StatuspagesPublicAllowance struct {
+	AllowedMinutes int     `json:"allowedMinutes"`
+	Met            bool    `json:"met"`
+	Percent        float64 `json:"percent"`
+	TargetPercent  float64 `json:"targetPercent"`
+	UsedMinutes    int     `json:"usedMinutes"`
 }
 
 // StatuspagesPublicComponent defines model for Statuspages.PublicComponent.
 type StatuspagesPublicComponent struct {
 	Days          []StatuspagesPublicDay `json:"days"`
 	Name          string                 `json:"name"`
+	Sla           *StatuspagesPublicSLA  `json:"sla,omitempty"`
 	State         string                 `json:"state"`
 	UptimePercent *float64               `json:"uptimePercent,omitempty"`
 }
 
 // StatuspagesPublicDay defines model for Statuspages.PublicDay.
 type StatuspagesPublicDay struct {
-	Date          string   `json:"date"`
-	State         string   `json:"state"`
-	UptimePercent *float64 `json:"uptimePercent,omitempty"`
+	Date            string   `json:"date"`
+	DegradedMinutes *int     `json:"degradedMinutes,omitempty"`
+	DownMinutes     *int     `json:"downMinutes,omitempty"`
+	State           string   `json:"state"`
+	UptimePercent   *float64 `json:"uptimePercent,omitempty"`
 }
 
 // StatuspagesPublicIncident defines model for Statuspages.PublicIncident.
@@ -8018,6 +8049,12 @@ type StatuspagesPublicPage struct {
 	Incidents   []StatuspagesPublicIncident  `json:"incidents"`
 	State       string                       `json:"state"`
 	Title       string                       `json:"title"`
+}
+
+// StatuspagesPublicSLA defines model for Statuspages.PublicSLA.
+type StatuspagesPublicSLA struct {
+	Availability *StatuspagesPublicAllowance `json:"availability,omitempty"`
+	Uptime       *StatuspagesPublicAllowance `json:"uptime,omitempty"`
 }
 
 // StatuspagesPublishInput defines model for Statuspages.PublishInput.
@@ -9574,6 +9611,48 @@ type AutohealGetPreferenceParams struct {
 type AutohealSetPreferenceParams struct {
 	// Env Environment id the request applies to.
 	Env *string `form:"env,omitempty" json:"env,omitempty"`
+}
+
+// AvailabilitySLAParams defines parameters for AvailabilitySLA.
+type AvailabilitySLAParams struct {
+	// SubjectType container, environment, or a type a loaded plugin declares.
+	SubjectType *string `form:"subject_type,omitempty" json:"subject_type,omitempty"`
+
+	// SubjectId Only this subject.
+	SubjectId *string `form:"subject_id,omitempty" json:"subject_id,omitempty"`
+
+	// Days Whole UTC days ending today, 1 to 366, default 30; or give from and to (RFC 3339).
+	Days *string `form:"days,omitempty" json:"days,omitempty"`
+
+	// Page 1-based page number.
+	Page *string `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage Rows per page; default 25, maximum 1000.
+	PerPage *string `form:"per_page,omitempty" json:"per_page,omitempty"`
+}
+
+// AvailabilityDeleteSLATargetParams defines parameters for AvailabilityDeleteSLATarget.
+type AvailabilityDeleteSLATargetParams struct {
+	// SubjectType container, environment, or a type a loaded plugin declares.
+	SubjectType *string `form:"subject_type,omitempty" json:"subject_type,omitempty"`
+
+	// SubjectId Empty sets the default for the whole subject type.
+	SubjectId *string `form:"subject_id,omitempty" json:"subject_id,omitempty"`
+}
+
+// AvailabilitySLATargetsParams defines parameters for AvailabilitySLATargets.
+type AvailabilitySLATargetsParams struct {
+	// SubjectType container, environment, or a type a loaded plugin declares.
+	SubjectType *string `form:"subject_type,omitempty" json:"subject_type,omitempty"`
+}
+
+// AvailabilitySetSLATargetParams defines parameters for AvailabilitySetSLATarget.
+type AvailabilitySetSLATargetParams struct {
+	// SubjectType container, environment, or a type a loaded plugin declares.
+	SubjectType *string `form:"subject_type,omitempty" json:"subject_type,omitempty"`
+
+	// SubjectId Empty sets the default for the whole subject type.
+	SubjectId *string `form:"subject_id,omitempty" json:"subject_id,omitempty"`
 }
 
 // AvailabilitySubjectsParams defines parameters for AvailabilitySubjects.
@@ -11696,6 +11775,9 @@ type AutoscalerSetJSONRequestBody = AutoscalerPolicy
 // AvailabilityUpdateSettingsJSONRequestBody defines body for AvailabilityUpdateSettings for application/json ContentType.
 type AvailabilityUpdateSettingsJSONRequestBody = AvailabilitySettings
 
+// AvailabilitySetSLATargetJSONRequestBody defines body for AvailabilitySetSLATarget for application/json ContentType.
+type AvailabilitySetSLATargetJSONRequestBody = AvailabilitySLATargetInput
+
 // BackupLogRecordJSONRequestBody defines body for BackupLogRecord for application/json ContentType.
 type BackupLogRecordJSONRequestBody = BackupLogRecordRequest
 
@@ -13194,6 +13276,20 @@ type ClientInterface interface {
 	AvailabilityUpdateSettingsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	AvailabilityUpdateSettings(ctx context.Context, body AvailabilityUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AvailabilitySLA request
+	AvailabilitySLA(ctx context.Context, params *AvailabilitySLAParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AvailabilityDeleteSLATarget request
+	AvailabilityDeleteSLATarget(ctx context.Context, params *AvailabilityDeleteSLATargetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AvailabilitySLATargets request
+	AvailabilitySLATargets(ctx context.Context, params *AvailabilitySLATargetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AvailabilitySetSLATargetWithBody request with any body
+	AvailabilitySetSLATargetWithBody(ctx context.Context, params *AvailabilitySetSLATargetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	AvailabilitySetSLATarget(ctx context.Context, params *AvailabilitySetSLATargetParams, body AvailabilitySetSLATargetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AvailabilitySubjectTypes request
 	AvailabilitySubjectTypes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -19098,6 +19194,66 @@ func (c *Client) AvailabilityUpdateSettingsWithBody(ctx context.Context, content
 
 func (c *Client) AvailabilityUpdateSettings(ctx context.Context, body AvailabilityUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAvailabilityUpdateSettingsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AvailabilitySLA(ctx context.Context, params *AvailabilitySLAParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAvailabilitySLARequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AvailabilityDeleteSLATarget(ctx context.Context, params *AvailabilityDeleteSLATargetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAvailabilityDeleteSLATargetRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AvailabilitySLATargets(ctx context.Context, params *AvailabilitySLATargetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAvailabilitySLATargetsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AvailabilitySetSLATargetWithBody(ctx context.Context, params *AvailabilitySetSLATargetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAvailabilitySetSLATargetRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AvailabilitySetSLATarget(ctx context.Context, params *AvailabilitySetSLATargetParams, body AvailabilitySetSLATargetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAvailabilitySetSLATargetRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -41125,6 +41281,311 @@ func NewAvailabilityUpdateSettingsRequestWithBody(server string, contentType str
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAvailabilitySLARequest generates requests for AvailabilitySLA
+func NewAvailabilitySLARequest(server string, params *AvailabilitySLAParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/availability/sla")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SubjectType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_type", runtime.ParamLocationQuery, *params.SubjectType); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.SubjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_id", runtime.ParamLocationQuery, *params.SubjectId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Days != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "days", runtime.ParamLocationQuery, *params.Days); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "page", runtime.ParamLocationQuery, *params.Page); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "per_page", runtime.ParamLocationQuery, *params.PerPage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAvailabilityDeleteSLATargetRequest generates requests for AvailabilityDeleteSLATarget
+func NewAvailabilityDeleteSLATargetRequest(server string, params *AvailabilityDeleteSLATargetParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/availability/sla/targets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SubjectType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_type", runtime.ParamLocationQuery, *params.SubjectType); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.SubjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_id", runtime.ParamLocationQuery, *params.SubjectId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAvailabilitySLATargetsRequest generates requests for AvailabilitySLATargets
+func NewAvailabilitySLATargetsRequest(server string, params *AvailabilitySLATargetsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/availability/sla/targets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SubjectType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_type", runtime.ParamLocationQuery, *params.SubjectType); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAvailabilitySetSLATargetRequest calls the generic AvailabilitySetSLATarget builder with application/json body
+func NewAvailabilitySetSLATargetRequest(server string, params *AvailabilitySetSLATargetParams, body AvailabilitySetSLATargetJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAvailabilitySetSLATargetRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewAvailabilitySetSLATargetRequestWithBody generates requests for AvailabilitySetSLATarget with any type of body
+func NewAvailabilitySetSLATargetRequestWithBody(server string, params *AvailabilitySetSLATargetParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/availability/sla/targets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SubjectType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_type", runtime.ParamLocationQuery, *params.SubjectType); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.SubjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "subject_id", runtime.ParamLocationQuery, *params.SubjectId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("PUT", queryURL.String(), body)
@@ -83326,6 +83787,20 @@ type ClientWithResponsesInterface interface {
 
 	AvailabilityUpdateSettingsWithResponse(ctx context.Context, body AvailabilityUpdateSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*AvailabilityUpdateSettingsResponse, error)
 
+	// AvailabilitySLAWithResponse request
+	AvailabilitySLAWithResponse(ctx context.Context, params *AvailabilitySLAParams, reqEditors ...RequestEditorFn) (*AvailabilitySLAResponse, error)
+
+	// AvailabilityDeleteSLATargetWithResponse request
+	AvailabilityDeleteSLATargetWithResponse(ctx context.Context, params *AvailabilityDeleteSLATargetParams, reqEditors ...RequestEditorFn) (*AvailabilityDeleteSLATargetResponse, error)
+
+	// AvailabilitySLATargetsWithResponse request
+	AvailabilitySLATargetsWithResponse(ctx context.Context, params *AvailabilitySLATargetsParams, reqEditors ...RequestEditorFn) (*AvailabilitySLATargetsResponse, error)
+
+	// AvailabilitySetSLATargetWithBodyWithResponse request with any body
+	AvailabilitySetSLATargetWithBodyWithResponse(ctx context.Context, params *AvailabilitySetSLATargetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AvailabilitySetSLATargetResponse, error)
+
+	AvailabilitySetSLATargetWithResponse(ctx context.Context, params *AvailabilitySetSLATargetParams, body AvailabilitySetSLATargetJSONRequestBody, reqEditors ...RequestEditorFn) (*AvailabilitySetSLATargetResponse, error)
+
 	// AvailabilitySubjectTypesWithResponse request
 	AvailabilitySubjectTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AvailabilitySubjectTypesResponse, error)
 
@@ -91417,6 +91892,123 @@ func (r AvailabilityUpdateSettingsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AvailabilityUpdateSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AvailabilitySLAResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AvailabilitySLAResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AvailabilitySLAResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AvailabilityDeleteSLATargetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AvailabilityDeleteSLATargetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AvailabilityDeleteSLATargetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AvailabilitySLATargetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data    *[]AvailabilitySLATarget `json:"data,omitempty"`
+		Message *string                  `json:"message,omitempty"`
+		Success bool                     `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AvailabilitySLATargetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AvailabilitySLATargetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AvailabilitySetSLATargetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Message *string `json:"message,omitempty"`
+		Success bool    `json:"success"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON403 *Forbidden
+	JSON500 *ServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AvailabilitySetSLATargetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AvailabilitySetSLATargetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -120693,6 +121285,50 @@ func (c *ClientWithResponses) AvailabilityUpdateSettingsWithResponse(ctx context
 	return ParseAvailabilityUpdateSettingsResponse(rsp)
 }
 
+// AvailabilitySLAWithResponse request returning *AvailabilitySLAResponse
+func (c *ClientWithResponses) AvailabilitySLAWithResponse(ctx context.Context, params *AvailabilitySLAParams, reqEditors ...RequestEditorFn) (*AvailabilitySLAResponse, error) {
+	rsp, err := c.AvailabilitySLA(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAvailabilitySLAResponse(rsp)
+}
+
+// AvailabilityDeleteSLATargetWithResponse request returning *AvailabilityDeleteSLATargetResponse
+func (c *ClientWithResponses) AvailabilityDeleteSLATargetWithResponse(ctx context.Context, params *AvailabilityDeleteSLATargetParams, reqEditors ...RequestEditorFn) (*AvailabilityDeleteSLATargetResponse, error) {
+	rsp, err := c.AvailabilityDeleteSLATarget(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAvailabilityDeleteSLATargetResponse(rsp)
+}
+
+// AvailabilitySLATargetsWithResponse request returning *AvailabilitySLATargetsResponse
+func (c *ClientWithResponses) AvailabilitySLATargetsWithResponse(ctx context.Context, params *AvailabilitySLATargetsParams, reqEditors ...RequestEditorFn) (*AvailabilitySLATargetsResponse, error) {
+	rsp, err := c.AvailabilitySLATargets(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAvailabilitySLATargetsResponse(rsp)
+}
+
+// AvailabilitySetSLATargetWithBodyWithResponse request with arbitrary body returning *AvailabilitySetSLATargetResponse
+func (c *ClientWithResponses) AvailabilitySetSLATargetWithBodyWithResponse(ctx context.Context, params *AvailabilitySetSLATargetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AvailabilitySetSLATargetResponse, error) {
+	rsp, err := c.AvailabilitySetSLATargetWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAvailabilitySetSLATargetResponse(rsp)
+}
+
+func (c *ClientWithResponses) AvailabilitySetSLATargetWithResponse(ctx context.Context, params *AvailabilitySetSLATargetParams, body AvailabilitySetSLATargetJSONRequestBody, reqEditors ...RequestEditorFn) (*AvailabilitySetSLATargetResponse, error) {
+	rsp, err := c.AvailabilitySetSLATarget(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAvailabilitySetSLATargetResponse(rsp)
+}
+
 // AvailabilitySubjectTypesWithResponse request returning *AvailabilitySubjectTypesResponse
 func (c *ClientWithResponses) AvailabilitySubjectTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AvailabilitySubjectTypesResponse, error) {
 	rsp, err := c.AvailabilitySubjectTypes(ctx, reqEditors...)
@@ -140281,6 +140917,235 @@ func ParseAvailabilityUpdateSettingsResponse(rsp *http.Response) (*AvailabilityU
 	}
 
 	response := &AvailabilityUpdateSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAvailabilitySLAResponse parses an HTTP response from a AvailabilitySLAWithResponse call
+func ParseAvailabilitySLAResponse(rsp *http.Response) (*AvailabilitySLAResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AvailabilitySLAResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAvailabilityDeleteSLATargetResponse parses an HTTP response from a AvailabilityDeleteSLATargetWithResponse call
+func ParseAvailabilityDeleteSLATargetResponse(rsp *http.Response) (*AvailabilityDeleteSLATargetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AvailabilityDeleteSLATargetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Message *string `json:"message,omitempty"`
+			Success bool    `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAvailabilitySLATargetsResponse parses an HTTP response from a AvailabilitySLATargetsWithResponse call
+func ParseAvailabilitySLATargetsResponse(rsp *http.Response) (*AvailabilitySLATargetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AvailabilitySLATargetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data    *[]AvailabilitySLATarget `json:"data,omitempty"`
+			Message *string                  `json:"message,omitempty"`
+			Success bool                     `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAvailabilitySetSLATargetResponse parses an HTTP response from a AvailabilitySetSLATargetWithResponse call
+func ParseAvailabilitySetSLATargetResponse(rsp *http.Response) (*AvailabilitySetSLATargetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AvailabilitySetSLATargetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

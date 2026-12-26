@@ -101,16 +101,16 @@
     {
       "errorElement": true,
       "element": {
-        "page": "lazy(modules/statuspages/pages/PublicStatusPage#default)"
+        "page": "lazy(modules/profile/pages/MFAEnrollmentRequiredPage#default)"
       },
-      "path": "/status/:slug"
+      "path": "/mfa-enrollment"
     },
     {
       "errorElement": true,
       "element": {
-        "page": "lazy(modules/profile/pages/MFAEnrollmentRequiredPage#default)"
+        "page": "lazy(modules/statuspages/pages/PublicStatusPage#default)"
       },
-      "path": "/mfa-enrollment"
+      "path": "/status/:slug"
     },
     {
       "errorElement": true,
@@ -124,26 +124,6 @@
             "page": "lazy(core/auth/LoginPage#default)"
           },
           "path": "/login",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/settings/database/pages/DatabaseSetupPage#default)"
-          },
-          "path": "/setup/database",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/unseal/pages/UnsealPage#default)"
-          },
-          "path": "/unseal",
           "handle": {
             "scroll": "data"
           }
@@ -187,6 +167,26 @@
           "handle": {
             "scroll": "data"
           }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/settings/database/pages/DatabaseSetupPage#default)"
+          },
+          "path": "/setup/database",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/unseal/pages/UnsealPage#default)"
+          },
+          "path": "/unseal",
+          "handle": {
+            "scroll": "data"
+          }
         }
       ]
     },
@@ -202,12 +202,71 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/dashboard/pages/DashboardPage#default)"
+            "page": "lazy(core/plugins/PluginPageHost#PluginPageHost)"
           },
-          "path": "dashboard",
+          "path": "plugins/:slug/*",
           "handle": {
-            "scroll": "data",
-            "padded": false
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/abac/pages/PoliciesPage#default)"
+          },
+          "path": "security/policies",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/activity/pages/ActivityPage#default)"
+          },
+          "path": "activity",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/appstore/pages/StorePage#default)"
+          },
+          "path": "store",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/audit/pages/AuditPage#default)"
+          },
+          "path": "audit",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/availability/pages/SlaTargetsPage#default)"
+          },
+          "path": "sla-targets",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/builds/pages/BuildsPage#default)"
+          },
+          "path": "builds",
+          "handle": {
+            "scroll": "data"
           }
         },
         {
@@ -246,128 +305,6 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/images/pages/ImagesPage#default)"
-          },
-          "path": "images",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/images/pages/ImageDetailPage#default)"
-          },
-          "path": "images/:id",
-          "handle": {
-            "scroll": "page",
-            "padded": false
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/volumes/pages/VolumesPage#default)"
-          },
-          "path": "volumes",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "redirect": "/security?tab=secrets",
-            "replace": true
-          },
-          "path": "secrets"
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/volumes/pages/VolumeDetailPage#default)"
-          },
-          "path": "volumes/:name",
-          "handle": {
-            "scroll": "page",
-            "padded": false
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/networks/pages/NetworksPage#default)"
-          },
-          "path": "networks",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/networks/pages/NetworkDetailPage#default)"
-          },
-          "path": "networks/:id",
-          "handle": {
-            "scroll": "page",
-            "padded": false
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/stacks/pages/StacksPage#default)"
-          },
-          "path": "stacks",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/stacks/pages/StackDetailPage#default)"
-          },
-          "path": "stacks/:name",
-          "handle": {
-            "scroll": "data",
-            "padded": false
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/importer/pages/ImportPage#default)"
-          },
-          "path": "stacks/import",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/importer/pages/ImportReviewPage#default)"
-          },
-          "path": "stacks/import/:id",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/terminal/pages/TerminalPage#default)"
-          },
-          "path": "terminal",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
             "page": "lazy(modules/containers/pages/BackupsPage#default)"
           },
           "path": "backups",
@@ -378,199 +315,22 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/logs/pages/LogsPage#default)"
+            "page": "lazy(modules/dashboard/pages/DashboardPage#default)"
           },
-          "path": "logs",
+          "path": "dashboard",
           "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/environments/pages/EnvironmentsPage#default)"
-          },
-          "path": "environments",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/environments/pages/EnvironmentDetailPage#default)"
-          },
-          "path": "environments/:id",
-          "handle": {
-            "scroll": "page",
+            "scroll": "data",
             "padded": false
           }
         },
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/envmigrate/pages/MigratePage#default)"
+            "page": "lazy(modules/docker/pages/DockerPage#default)"
           },
-          "path": "environments/:id/migrate",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/git/pages/GitPage#default)"
-          },
-          "path": "git",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/gitops/pages/GitOpsPage#GitOpsPage)"
-          },
-          "path": "gitops",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/builds/pages/BuildsPage#default)"
-          },
-          "path": "builds",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/reconciler/pages/ReconcilerPage#default)"
-          },
-          "path": "reconciler",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/reconciler/pages/DriftReportPage#default)"
-          },
-          "path": "reconciler/report",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/reconciler/pages/ProposalsPage#default)"
-          },
-          "path": "reconciler/proposals",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/reconciler/pages/SourcesPage#default)"
-          },
-          "path": "reconciler/sources",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/incidents/pages/IncidentsPage#default)"
-          },
-          "path": "incidents",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/runbooks/pages/RunbooksPage#default)"
-          },
-          "path": "runbooks",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/statuspages/pages/StatusPagesPage#default)"
-          },
-          "path": "status-pages",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/runbooks/pages/RunbookEditRedirect#default)"
-          },
-          "path": "runbooks/:id",
+          "path": "docker",
           "handle": {
             "scroll": "page"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/incidents/pages/FindingsPage#default)"
-          },
-          "path": "incidents/findings",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/incidents/pages/IncidentDetailPage#default)"
-          },
-          "path": "incidents/:id"
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/activity/pages/ActivityPage#default)"
-          },
-          "path": "activity",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/lifecycle/pages/LifecycleLogPage#default)"
-          },
-          "path": "lifecycle",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/audit/pages/AuditPage#default)"
-          },
-          "path": "audit",
-          "handle": {
-            "scroll": "data"
           }
         },
         {
@@ -656,9 +416,9 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/appstore/pages/StorePage#default)"
+            "page": "lazy(modules/environments/pages/EnvironmentsPage#default)"
           },
-          "path": "store",
+          "path": "environments",
           "handle": {
             "scroll": "data"
           }
@@ -666,9 +426,128 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/docker/pages/DockerPage#default)"
+            "page": "lazy(modules/environments/pages/EnvironmentDetailPage#default)"
           },
-          "path": "docker",
+          "path": "environments/:id",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/envmigrate/pages/MigratePage#default)"
+          },
+          "path": "environments/:id/migrate",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/git/pages/GitPage#default)"
+          },
+          "path": "git",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/gitops/pages/GitOpsPage#GitOpsPage)"
+          },
+          "path": "gitops",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/images/pages/ImagesPage#default)"
+          },
+          "path": "images",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/images/pages/ImageDetailPage#default)"
+          },
+          "path": "images/:id",
+          "handle": {
+            "scroll": "page",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/importer/pages/ImportPage#default)"
+          },
+          "path": "stacks/import",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/importer/pages/ImportReviewPage#default)"
+          },
+          "path": "stacks/import/:id",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/IncidentsPage#default)"
+          },
+          "path": "incidents",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/FindingsPage#default)"
+          },
+          "path": "incidents/findings",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/incidents/pages/IncidentDetailPage#default)"
+          },
+          "path": "incidents/:id"
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/leakscan/pages/LeakScanPage#default)"
+          },
+          "path": "security/leaks",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/leakscan/pages/LeakScanSettingsPage#default)"
+          },
+          "path": "security/leaks/settings",
           "handle": {
             "scroll": "page"
           }
@@ -676,9 +555,9 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/workflows/pages/WorkflowsPage#default)"
+            "page": "lazy(modules/lifecycle/pages/LifecycleLogPage#default)"
           },
-          "path": "workflows",
+          "path": "lifecycle",
           "handle": {
             "scroll": "data"
           }
@@ -686,9 +565,9 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/workflows/pages/CustomNodesPage#default)"
+            "page": "lazy(modules/logs/pages/LogsPage#default)"
           },
-          "path": "workflows/custom-nodes",
+          "path": "logs",
           "handle": {
             "scroll": "data"
           }
@@ -696,20 +575,30 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/workflows/pages/WorkflowEditorPage#default)"
+            "page": "lazy(modules/networks/pages/NetworksPage#default)"
           },
-          "path": "workflows/:id",
+          "path": "networks",
           "handle": {
-            "scroll": "data",
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/networks/pages/NetworkDetailPage#default)"
+          },
+          "path": "networks/:id",
+          "handle": {
+            "scroll": "page",
             "padded": false
           }
         },
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/workflows/pages/WorkflowRunsPage#default)"
+            "page": "lazy(modules/notifications/pages/NotificationsPage#default)"
           },
-          "path": "workflows/:id/runs",
+          "path": "notifications",
           "handle": {
             "scroll": "data"
           }
@@ -717,12 +606,80 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(core/plugins/PluginPageHost#PluginPageHost)"
+            "page": "lazy(modules/profile/pages/ProfilePage#default)"
           },
-          "path": "plugins/:slug/*",
+          "path": "profile",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/ReconcilerPage#default)"
+          },
+          "path": "reconciler",
           "handle": {
             "scroll": "data"
           }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/DriftReportPage#default)"
+          },
+          "path": "reconciler/report",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/ProposalsPage#default)"
+          },
+          "path": "reconciler/proposals",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/reconciler/pages/SourcesPage#default)"
+          },
+          "path": "reconciler/sources",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/runbooks/pages/RunbooksPage#default)"
+          },
+          "path": "runbooks",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/runbooks/pages/RunbookEditRedirect#default)"
+          },
+          "path": "runbooks/:id",
+          "handle": {
+            "scroll": "page"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "redirect": "/security?tab=secrets",
+            "replace": true
+          },
+          "path": "secrets"
         },
         {
           "errorElement": false,
@@ -787,26 +744,6 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/leakscan/pages/LeakScanPage#default)"
-          },
-          "path": "security/leaks",
-          "handle": {
-            "scroll": "data"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
-            "page": "lazy(modules/leakscan/pages/LeakScanSettingsPage#default)"
-          },
-          "path": "security/leaks/settings",
-          "handle": {
-            "scroll": "page"
-          }
-        },
-        {
-          "errorElement": false,
-          "element": {
             "page": "lazy(modules/security/pages/SBOMSearchPage#default)"
           },
           "path": "security/sbom",
@@ -817,11 +754,12 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/abac/pages/PoliciesPage#default)"
+            "page": "lazy(modules/security/pages/DeviceApprovePage#default)"
           },
-          "path": "security/policies",
+          "path": "device",
           "handle": {
-            "scroll": "page"
+            "scroll": "page",
+            "onPhone": true
           }
         },
         {
@@ -837,9 +775,9 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/notifications/pages/NotificationsPage#default)"
+            "page": "lazy(modules/stacks/pages/StacksPage#default)"
           },
-          "path": "notifications",
+          "path": "stacks",
           "handle": {
             "scroll": "data"
           }
@@ -847,22 +785,94 @@
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/profile/pages/ProfilePage#default)"
+            "page": "lazy(modules/stacks/pages/StackDetailPage#default)"
           },
-          "path": "profile",
+          "path": "stacks/:name",
           "handle": {
-            "scroll": "page"
+            "scroll": "data",
+            "padded": false
           }
         },
         {
           "errorElement": false,
           "element": {
-            "page": "lazy(modules/security/pages/DeviceApprovePage#default)"
+            "page": "lazy(modules/statuspages/pages/StatusPagesPage#default)"
           },
-          "path": "device",
+          "path": "status-pages",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/terminal/pages/TerminalPage#default)"
+          },
+          "path": "terminal",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/volumes/pages/VolumesPage#default)"
+          },
+          "path": "volumes",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/volumes/pages/VolumeDetailPage#default)"
+          },
+          "path": "volumes/:name",
           "handle": {
             "scroll": "page",
-            "onPhone": true
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowsPage#default)"
+          },
+          "path": "workflows",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/CustomNodesPage#default)"
+          },
+          "path": "workflows/custom-nodes",
+          "handle": {
+            "scroll": "data"
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowEditorPage#default)"
+          },
+          "path": "workflows/:id",
+          "handle": {
+            "scroll": "data",
+            "padded": false
+          }
+        },
+        {
+          "errorElement": false,
+          "element": {
+            "page": "lazy(modules/workflows/pages/WorkflowRunsPage#default)"
+          },
+          "path": "workflows/:id/runs",
+          "handle": {
+            "scroll": "data"
           }
         }
       ]
@@ -939,13 +949,14 @@
     "/security/leaks/settings": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/leaks/settings={\"page\":\"lazy(modules/leakscan/pages/LeakScanSettingsPage#default)\"}",
     "/security/policies": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/policies={\"page\":\"lazy(modules/abac/pages/PoliciesPage#default)\"}",
     "/security/sbom": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/sbom={\"page\":\"lazy(modules/security/pages/SBOMSearchPage#default)\"}",
-    "/security/scans/digests": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans/digests={\"page\":\"lazy(modules/security/pages/ScanDigestsPage#default)\"}",
     "/security/scans": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans={\"page\":\"lazy(modules/security/pages/ScanHistoryPage#default)\"}",
+    "/security/scans/digests": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/scans/digests={\"page\":\"lazy(modules/security/pages/ScanDigestsPage#default)\"}",
     "/security/users": "",
     "/security/users/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > security/users/:id={\"page\":\"lazy(modules/security/pages/UserDetailPage#default)\"}",
     "/settings": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > settings={\"page\":\"lazy(modules/settings/pages/SettingsPage#default)\"}",
     "/setup": "(layout)={\"component\":\"AuthLayout\"} > /setup={\"page\":\"lazy(core/auth/SetupPage#default)\"}",
     "/setup/database": "(layout)={\"component\":\"AuthLayout\"} > /setup/database={\"page\":\"lazy(modules/settings/database/pages/DatabaseSetupPage#default)\"}",
+    "/sla-targets": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > sla-targets={\"page\":\"lazy(modules/availability/pages/SlaTargetsPage#default)\"}",
     "/stacks": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks={\"page\":\"lazy(modules/stacks/pages/StacksPage#default)\"}",
     "/stacks/import": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/import={\"page\":\"lazy(modules/importer/pages/ImportPage#default)\"}",
     "/stacks/import/p-id": "(layout)={\"component\":\"MFAEnrollmentGuard\",\"children\":{\"component\":\"AppLayout\"}} > stacks/import/:id={\"page\":\"lazy(modules/importer/pages/ImportReviewPage#default)\"}",
@@ -1093,6 +1104,13 @@
             "labelKey": "nav.statusPages",
             "icon": "ActivityHeartbeat",
             "permission": "status_pages.view",
+            "matchPaths": null
+          },
+          {
+            "to": "/sla-targets",
+            "labelKey": "nav.slaTargets",
+            "icon": "TargetArrow",
+            "permission": "availability.view",
             "matchPaths": null
           },
           {

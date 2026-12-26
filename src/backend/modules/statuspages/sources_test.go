@@ -28,6 +28,8 @@ func (d fakeDir) Sources() []Source {
 type fakeReader struct {
 	subjects []availabilityread.Subject
 	health   map[string]availabilityread.Health
+	sla      map[string]availabilityread.SLA
+	slaCalls int
 	calls    int
 }
 
@@ -42,6 +44,17 @@ func (f *fakeReader) Health(_ context.Context, refs []availabilityread.Ref, _ in
 		h := f.health[r.SubjectID]
 		h.Index = r.Index
 		out = append(out, h)
+	}
+	return out, nil
+}
+
+func (f *fakeReader) SLA(_ context.Context, refs []availabilityread.Ref, _ int, _ time.Time) ([]availabilityread.SLA, error) {
+	f.slaCalls++
+	out := []availabilityread.SLA{}
+	for _, r := range refs {
+		s := f.sla[r.SubjectID]
+		s.Index = r.Index
+		out = append(out, s)
 	}
 	return out, nil
 }

@@ -33,6 +33,8 @@
         "pageDescription":  "Description",
         "showIncidents":  "Afficher les incidents",
         "showIncidentsHelp":  "Lister les perturbations récentes de ces services avec uniquement le nom du composant et l'heure.",
+        "showTargets":  "Afficher les objectifs de SLA",
+        "showTargetsHelp":  "Les visiteurs voient alors l'objectif de chaque service et l'interruption encore permise. Définissez les objectifs dans Objectifs de SLA.",
         "publishNow":  "Publier immédiatement",
         "services":  "Services",
         "servicesHelp":  "Seul le nom saisi ici est affiché publiquement. Les hôtes, environnements et noms de conteneurs ne sont jamais affichés.",
@@ -125,6 +127,17 @@
         "notFoundDescription":  "Cette page n'existe pas ou n'est pas publique.",
         "errorTitle":  "État indisponible",
         "errorDescription":  "L'état n'a pas pu être chargé. Réessayez dans un instant.",
-        "loading":  "Chargement de l'état"
+        "loading":  "Chargement de l'état",
+        "explain":  "Chaque service avec un objectif peut être interrompu brièvement tous les 30 jours. La barre montre le temps restant.",
+        "overOne":  "{{name}} dépasse sa limite",
+        "overMany":  "{{n}} services dépassent leur limite",
+        "allWithin":  "Chaque service avec un objectif respecte sa limite",
+        "dayDown":  "Hors service pendant {{time}}",
+        "dayDegraded":  "Dégradé pendant {{time}}",
+        "dayClean":  "Aucune interruption",
+        "dayNoData":  "Aucune donnée pour ce jour",
+        "disruptedDays":  "Jours avec une interruption",
+        "noDisruptions":  "Aucune interruption ces 30 derniers jours.",
+        "today":  "Aujourd'hui"
     }
 }

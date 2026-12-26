@@ -21,8 +21,8 @@ func addAvailabilityCommands(root *cobra.Command, g *globals) {
 // availabilityWindows are the windows the host accepts by name.
 var availabilityWindows = map[string]bool{"24h": true, "7d": true, "30d": true, "90d": true}
 
-// availabilityCommand is read-only throughout: uptime figures and timelines are what an
-// SLA review, a cron report or an incident timeline asks for, and none of them changes state.
+// availabilityCommand reads uptime figures and timelines, which is what an SLA review, a cron
+// report or an incident timeline asks for; only `sla set` and `sla clear` change anything.
 func availabilityCommand(g *globals) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "availability",
@@ -61,8 +61,8 @@ func availabilityCommand(g *globals) *cobra.Command {
 			return g.runGet(cmd, "availabilityUptime", func(ctx context.Context, a *API) (*http.Response, error) {
 				return a.rawGet(ctx, "/api/availability/uptime", query(a, args[0]), map[string]string{"Accept": jsonContent})
 			}, []Column{
-				{Header: "AVAILABILITY %", Path: "availabilityPercent"},
-				{Header: "HEALTH %", Path: "healthPercent"},
+				{Header: "UPTIME %", Path: "availabilityPercent"},
+				{Header: "AVAILABILITY %", Path: "healthPercent"},
 				{Header: "UP S", Path: "upSeconds"},
 				{Header: "DEGRADED S", Path: "degradedSeconds"},
 				{Header: "DOWN S", Path: "downSeconds"},
@@ -161,6 +161,6 @@ func availabilityCommand(g *globals) *cobra.Command {
 	list.Flags().IntVar(&listPage, "page", 1, "page of results")
 	list.Flags().IntVar(&listLimit, "limit", 100, "subjects per page (1-100)")
 
-	root.AddCommand(uptime, timeline, list, types)
+	root.AddCommand(uptime, timeline, list, types, slaCommand(g))
 	return root
 }

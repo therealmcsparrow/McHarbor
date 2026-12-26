@@ -35,6 +35,7 @@
                 "gitops":  "GitOps",
                 "builds":  "Image-builds",
                 "statusPages":  "Statuspagina's",
+                "slaTargets":  "SLA-doelen",
                 "reconciler":  "Reconciler",
                 "incidents":  "Incidenten",
                 "runbooks":  "Runbooks",
@@ -87,6 +88,21 @@
                         "decrease":  "Verlagen",
                         "increase":  "Verhogen"
                     },
+    "allowance":  {
+                        "uptime":  "Uptime",
+                        "availability":  "Beschikbaarheid",
+                        "uptimeHint":  "Actief, ook als het verstoord is",
+                        "availabilityHint":  "Actief en gezond",
+                        "measure":  "Cijfer om te tonen",
+                        "left":  "{{time}} over",
+                        "over":  "{{time}} boven de limiet",
+                        "used":  "{{used}} van {{allowed}} gebruikt",
+                        "unused":  "Niets gebruikt van {{allowed}}",
+                        "against":  "{{percent}}%, doel {{target}}%",
+                        "minutes":  "{{m}} min",
+                        "hours":  "{{h}} u",
+                        "hoursMinutes":  "{{h}} u {{m}} min"
+                  },
     "actions":  {
                     "enterFullscreen":  "Volledig scherm",
                     "exitFullscreen":  "Volledig scherm verlaten",

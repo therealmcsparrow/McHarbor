@@ -49,6 +49,11 @@ OIDC token for a short-lived key, so no API key is stored in CI. A
 [approval](../../screens/security/governance/approvals.md) on behalf of a named person, which is how Home
 Assistant approves from a phone. An API key can require signed requests.
 
+**SLA targets.** Under [SLA targets](../../observability/availability/README.md) you set the uptime and availability
+promised for a container, pod, virtual machine, LXC container or other workload, and see how much disruption that still
+allows. [Reports](../../reporting/reports/README.md) list them, and a
+[status page](../../status-pages/README.md) can show them. Status pages have a new layout.
+
 **Encryption keys.** Encryption and passkeys moved from Settings to the Security page. The
 [vault seal](../../settings/system/vault-seal/README.md), off by default, keeps the master key off the
 disk. With the seal off, you can

@@ -32,17 +32,17 @@ func NewStore(db *sql.DB) *Store { return &Store{db: db} }
 
 func stamp() string { return time.Now().UTC().Format(time.RFC3339) }
 
-const pageColumns = `id, slug, title, description, published, show_incidents, created_by, created_at, updated_at,
+const pageColumns = `id, slug, title, description, published, show_incidents, show_targets, created_by, created_at, updated_at,
 	custom_hostname, hostname_plugin, hostname_environment, hostname_status, hostname_detail`
 
 func scanPage(row interface{ Scan(...any) error }) (Page, error) {
 	var p Page
-	var published, show int
-	if err := row.Scan(&p.ID, &p.Slug, &p.Title, &p.Description, &published, &show, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
+	var published, show, targets int
+	if err := row.Scan(&p.ID, &p.Slug, &p.Title, &p.Description, &published, &show, &targets, &p.CreatedBy, &p.CreatedAt, &p.UpdatedAt,
 		&p.CustomHostname, &p.HostnamePlugin, &p.HostnameEnvironment, &p.HostnameStatus, &p.HostnameDetail); err != nil {
 		return p, err
 	}
-	p.Published, p.ShowIncidents = published == 1, show == 1
+	p.Published, p.ShowIncidents, p.ShowTargets = published == 1, show == 1, targets == 1
 	p.Items = []Item{}
 	return p, nil
 }
@@ -175,9 +175,9 @@ func (s *Store) Create(ctx context.Context, in PageInput, by string) (*Page, err
 	}
 	id, now := xid.New().String(), stamp()
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO status_pages (id, slug, title, description, published, show_incidents, created_by, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, in.Slug, in.Title, in.Description, b2i(in.Published), b2i(in.ShowIncidents), by, now, now); err != nil {
+		`INSERT INTO status_pages (id, slug, title, description, published, show_incidents, show_targets, created_by, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, in.Slug, in.Title, in.Description, b2i(in.Published), b2i(in.ShowIncidents), b2i(in.ShowTargets), by, now, now); err != nil {
 		return nil, fmt.Errorf("inserting status page: %w", err)
 	}
 	if err := writeItems(ctx, tx, id, in.Items); err != nil {
@@ -204,8 +204,8 @@ func (s *Store) Update(ctx context.Context, id string, in PageInput) (*Page, err
 		return nil, ErrSlugTaken
 	}
 	res, err := tx.ExecContext(ctx,
-		`UPDATE status_pages SET slug = ?, title = ?, description = ?, published = ?, show_incidents = ?, updated_at = ? WHERE id = ?`,
-		in.Slug, in.Title, in.Description, b2i(in.Published), b2i(in.ShowIncidents), stamp(), id)
+		`UPDATE status_pages SET slug = ?, title = ?, description = ?, published = ?, show_incidents = ?, show_targets = ?, updated_at = ? WHERE id = ?`,
+		in.Slug, in.Title, in.Description, b2i(in.Published), b2i(in.ShowIncidents), b2i(in.ShowTargets), stamp(), id)
 	if err != nil {
 		return nil, fmt.Errorf("updating status page: %w", err)
 	}
