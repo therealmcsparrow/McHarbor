@@ -33,6 +33,8 @@
         "pageDescription":  "Descrição",
         "showIncidents":  "Mostrar incidentes",
         "showIncidentsHelp":  "Listar as interrupções recentes destes serviços apenas com o nome do componente e a hora.",
+        "showTargets":  "Mostrar as metas de SLA",
+        "showTargetsHelp":  "Os visitantes veem então a meta de cada serviço e quanta interrupção ainda é permitida. Defina as metas em Metas de SLA.",
         "publishNow":  "Publicar de imediato",
         "services":  "Serviços",
         "servicesHelp":  "Só o nome que escrever aqui é mostrado publicamente. Anfitriões, ambientes e nomes de contentores nunca são mostrados.",
@@ -125,6 +127,17 @@
         "notFoundDescription":  "Esta página não existe ou não é pública.",
         "errorTitle":  "Estado indisponível",
         "errorDescription":  "Não foi possível carregar o estado. Tente novamente daqui a pouco.",
-        "loading":  "A carregar o estado"
+        "loading":  "A carregar o estado",
+        "explain":  "Cada serviço com uma meta pode ser interrompido por um curto tempo a cada 30 dias. A barra mostra quanto desse tempo resta.",
+        "overOne":  "{{name}} está acima do limite",
+        "overMany":  "{{n}} serviços estão acima do limite",
+        "allWithin":  "Todos os serviços com uma meta estão dentro do limite",
+        "dayDown":  "Fora do ar por {{time}}",
+        "dayDegraded":  "Degradado por {{time}}",
+        "dayClean":  "Nenhuma interrupção",
+        "dayNoData":  "Sem dados para este dia",
+        "disruptedDays":  "Dias com uma interrupção",
+        "noDisruptions":  "Nenhuma interrupção nos últimos 30 dias.",
+        "today":  "Hoje"
     }
 }

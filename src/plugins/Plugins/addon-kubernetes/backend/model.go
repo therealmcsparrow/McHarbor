@@ -219,6 +219,8 @@ type CapabilityItem struct {
 
 type PodDetail struct {
 	PodItem
+	// UID is what the availability history identifies the pod by.
+	UID        string             `json:"uid"`
 	CreatedAt  string             `json:"createdAt"`
 	Containers []ContainerInfo    `json:"containers"`
 	Conditions []ConditionSummary `json:"conditions"`
@@ -226,6 +228,8 @@ type PodDetail struct {
 
 type DeploymentDetail struct {
 	DeploymentItem
+	// UID is what the availability history identifies the deployment by.
+	UID        string             `json:"uid"`
 	Strategy   string             `json:"strategy"`
 	CreatedAt  string             `json:"createdAt"`
 	Conditions []ConditionSummary `json:"conditions"`

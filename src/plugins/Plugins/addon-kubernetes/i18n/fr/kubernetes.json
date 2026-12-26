@@ -79,6 +79,7 @@
     "limitRanges": "Plages de limites"
   },
   "columns": {
+    "uid": "UID",
     "kind": "Type",
     "name": "Nom",
     "namespace": "Namespace",

@@ -44,6 +44,7 @@ const draftFrom = (page: StatusPage | null): StatusPageInput => ({
   description: page?.description ?? '',
   published: page?.published ?? false,
   showIncidents: page?.showIncidents ?? true,
+  showTargets: page?.showTargets ?? false,
   items:
     page?.items.map(({ kind, environmentId, ref, displayName }) => ({ kind, environmentId, ref, displayName })) ?? [],
 });
@@ -116,10 +117,15 @@ function EditorBody({ page, onClose }: { page: StatusPage | null; onClose: () =>
             {t('editor.showIncidents')}
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground">
+            <Switch checked={draft.showTargets} onCheckedChange={(v) => setDraft({ ...draft, showTargets: v })} />
+            {t('editor.showTargets')}
+          </label>
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <Switch checked={draft.published} onCheckedChange={(v) => setDraft({ ...draft, published: v })} />
             {t('editor.publishNow')}
           </label>
         </div>
+        {draft.showTargets && <p className="text-xs text-muted-foreground">{t('editor.showTargetsHelp')}</p>}
         <section className="space-y-3">
           <div>
             <h3 className="text-sm font-medium text-foreground">{t('editor.services')}</h3>

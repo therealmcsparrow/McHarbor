@@ -79,6 +79,7 @@
     "limitRanges": "Limietbereiken"
   },
   "columns": {
+    "uid": "UID",
     "kind": "Soort",
     "name": "Naam",
     "namespace": "Namespace",

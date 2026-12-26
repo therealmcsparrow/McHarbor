@@ -611,7 +611,8 @@
     "submit": "Verwijderen",
     "running": "Deze virtuele machine wordt verwijderd",
     "runningHint": "Dit gaat door op de host als je dit venster sluit. De machine verdwijnt uit de lijst zodra het klaar is.",
-    "runningPercent": "Deze virtuele machine wordt verwijderd — {{percent}}%"
+    "runningPercent": "Deze virtuele machine wordt verwijderd — {{percent}}%",
+    "failed": "De virtuele machine is niet verwijderd."
   },
   "diagnose": {
     "title": "Wat is er mis met deze machine?",

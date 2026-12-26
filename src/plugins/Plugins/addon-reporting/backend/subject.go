@@ -352,6 +352,9 @@ func narrowToContainers(snap *Snapshot, keep []containerRow) {
 		return ids[strings.ToLower(u.ContainerID)] || names[strings.ToLower(strings.TrimPrefix(u.ContainerName, "/"))]
 	})
 	recomputeUptimeTotals(&snap.Uptime)
+	snap.Integrations.SLA = keepIf(snap.Integrations.SLA, func(r slaRow) bool {
+		return r.SubjectType == "container" && names[strings.ToLower(r.name())]
+	})
 }
 
 // narrowToUsers is the identity cascade.

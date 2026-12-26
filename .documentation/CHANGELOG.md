@@ -10,6 +10,20 @@ Every entry is stamped with the **date and the local 24-hour time** it was writt
 changes made on one day stay distinguishable and in order. Entries written before this
 convention carry a date only.
 
+## 2026-12-26 02:51 — McHarbor 2026.12.03 — SLA targets
+
+### Added
+
+- `observability/availability/README.md` — "SLA targets": defaults, the allowance, `availability.manage` and four routes.
+- `cli/README.md`, `cli/reference/` — `availability sla list`, `set` and `clear`.
+
+### Changed
+
+- `observability/availability/README.md` — the two figures are now named Uptime and Availability.
+- `status-pages/README.md` — the new layout, a service's 30 days, and **Show SLA targets**.
+- `reporting/reports/README.md` — the SLA targets section and the `int_sla` source.
+- `getting-started/changelog/README.md` — SLA targets under 2026.12.03.
+
 ## 2026-12-24 05:38 — McHarbor 2026.12.03 — Plugins on ARM64, scanners out of the image
 
 ### Added

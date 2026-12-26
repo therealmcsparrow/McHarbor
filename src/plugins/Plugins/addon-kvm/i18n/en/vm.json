@@ -611,7 +611,8 @@
     "submit": "Delete",
     "running": "Removing this virtual machine",
     "runningHint": "This continues on the host if you close this window. The machine disappears from the list when it is done.",
-    "runningPercent": "Removing this virtual machine — {{percent}}%"
+    "runningPercent": "Removing this virtual machine — {{percent}}%",
+    "failed": "The virtual machine was not removed."
   },
   "diagnose": {
     "title": "What is wrong with this machine?",

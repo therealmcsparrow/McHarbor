@@ -50,7 +50,8 @@ export function VMDetailPage({ id, onBack, initialTab, backupIntent, onIntentHan
   const statsQuery = useVMStats(id, Boolean(running));
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
-  if (isError || !vm) return <ErrorState onRetry={() => void refetch()} />;
+  // While the delete dialog is open a 404 here is the removal finishing, and the dialog is what navigates away.
+  if (!vm || (isError && !deleting)) return <ErrorState onRetry={() => void refetch()} />;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-4">

@@ -35,6 +35,7 @@
                 "gitops":  "GitOps",
                 "builds":  "Compilações",
                 "statusPages":  "Páginas de estado",
+                "slaTargets":  "Metas de SLA",
                 "reconciler":  "Reconciliador",
                 "incidents":  "Incidentes",
                 "runbooks":  "Runbooks",
@@ -87,6 +88,21 @@
                         "decrease":  "Diminuir",
                         "increase":  "Aumentar"
                     },
+    "allowance":  {
+                        "uptime":  "Tempo de atividade",
+                        "availability":  "Disponibilidade",
+                        "uptimeHint":  "Em execução, mesmo degradado",
+                        "availabilityHint":  "Em execução e saudável",
+                        "measure":  "Valor a mostrar",
+                        "left":  "Restam {{time}}",
+                        "over":  "{{time}} acima do limite",
+                        "used":  "{{used}} de {{allowed}} usados",
+                        "unused":  "Nada usado de {{allowed}}",
+                        "against":  "{{percent}}%, meta {{target}}%",
+                        "minutes":  "{{m}} min",
+                        "hours":  "{{h}} h",
+                        "hoursMinutes":  "{{h}} h {{m}} min"
+                  },
     "actions":  {
                     "enterFullscreen":  "Tela cheia",
                     "exitFullscreen":  "Sair da tela cheia",

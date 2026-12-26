@@ -611,7 +611,8 @@
     "submit": "Excluir",
     "running": "Removendo esta máquina virtual",
     "runningHint": "Isto continua no host se você fechar esta janela. A máquina some da lista quando terminar.",
-    "runningPercent": "Removendo esta máquina virtual — {{percent}}%"
+    "runningPercent": "Removendo esta máquina virtual — {{percent}}%",
+    "failed": "A máquina virtual não foi removida."
   },
   "diagnose": {
     "title": "O que há de errado com esta máquina?",

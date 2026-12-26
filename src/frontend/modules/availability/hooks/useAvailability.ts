@@ -145,3 +145,12 @@ export function useSaveAvailabilitySettings() {
     },
   });
 }
+
+export function useAvailabilitySubjectTypes(envId: string) {
+  return useQuery({
+    queryKey: ['availability', 'subject-types', envId],
+    queryFn: () =>
+      api.get<AvailabilitySubjectType[]>('/availability/subject-types', { env: envId }).then(assertSuccess),
+    enabled: envId !== '',
+  });
+}

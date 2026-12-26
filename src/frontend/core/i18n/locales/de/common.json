@@ -35,6 +35,7 @@
                 "gitops":  "GitOps",
                 "builds":  "Image-Builds",
                 "statusPages":  "Statusseiten",
+                "slaTargets":  "SLA-Ziele",
                 "reconciler":  "Reconciler",
                 "incidents":  "Vorfälle",
                 "runbooks":  "Runbooks",
@@ -87,6 +88,21 @@
                         "decrease":  "Verringern",
                         "increase":  "Erhöhen"
                     },
+    "allowance":  {
+                        "uptime":  "Betriebszeit",
+                        "availability":  "Verfügbarkeit",
+                        "uptimeHint":  "In Betrieb, auch wenn beeinträchtigt",
+                        "availabilityHint":  "In Betrieb und fehlerfrei",
+                        "measure":  "Angezeigter Wert",
+                        "left":  "{{time}} übrig",
+                        "over":  "{{time}} über dem Limit",
+                        "used":  "{{used}} von {{allowed}} verbraucht",
+                        "unused":  "Nichts von {{allowed}} verbraucht",
+                        "against":  "{{percent}} %, Ziel {{target}} %",
+                        "minutes":  "{{m}} Min.",
+                        "hours":  "{{h}} Std.",
+                        "hoursMinutes":  "{{h}} Std. {{m}} Min."
+                  },
     "actions":  {
                     "enterFullscreen":  "Vollbild aktivieren",
                     "exitFullscreen":  "Vollbild beenden",

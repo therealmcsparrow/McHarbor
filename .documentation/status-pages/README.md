@@ -15,6 +15,14 @@ of each service. Hosts, environments, container ids, container names, stack name
 addresses are never in the response. A disruption is listed as "Disruption affecting <your name>"
 with its start and, when resolved, its end. Incident text, logs and evidence are never included.
 
+Selecting a service opens its 30 days: each day can be selected, and the days with a disruption are listed
+with how long the service was down or degraded.
+
+With **Show SLA targets** on, a service that has an [SLA target](../observability/availability/README.md)
+shows a bar instead of the strip: how much of the disruption the target allows in 30 days is left, or how far
+the service is over its limit. A switch chooses between uptime and availability when both are used. The switch
+is off for a new page, because a target is an internal promise until you publish it. A stack has no target.
+
 A page that has no data yet reports **No data**, never operational.
 
 ## The public route
@@ -41,6 +49,7 @@ could otherwise open a new bucket on every request. An IPv4 client is counted by
 | Page title | At most 120 characters. |
 | Description | At most 500 characters. |
 | Show incidents | Lists recent disruptions of the page's services, by your service name and time only. |
+| Show SLA targets | Shows each service's target and what is left of it. Off by default. |
 | Publish immediately | A page is reachable only while published. Unpublishing takes effect at once. |
 | Services | Up to 50. Each has an environment, a kind (stack, container, or a plugin's kind), the service itself, and the name shown publicly. |
 
@@ -53,7 +62,8 @@ Nothing sits under the fields, so a row lines up whatever the choices are.
 
 A stack matches the containers of that compose project. Uptime comes from the container health
 history McHarbor already records (daily rollups plus the recent samples) and needs the environment's
-container metrics collection to be on. A name that matches nothing shows **No data**; the
+container metrics collection to be on. Where the samples of a container are missing, its availability history
+fills the gap. A name that matches nothing shows **No data**; the
 **Public preview** of a page, `GET /api/status-pages/{id}/preview`, shows what visitors would see.
 
 ## Plugin services

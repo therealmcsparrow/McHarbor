@@ -225,28 +225,9 @@ func (h *Handler) HandleTimeline(w http.ResponseWriter, r *http.Request) {
 // HandleSubjects lists an environment's subjects with current status and 24 h, 7 d and
 // 30 d availability. Without ?subject_type= it lists every type the caller may read.
 func (h *Handler) HandleSubjects(w http.ResponseWriter, r *http.Request) {
-	var envID string
-	var types []string
-	if r.URL.Query().Get("subject_type") != "" {
-		var subjType string
-		var ok bool
-		if envID, subjType, ok = h.scope(w, r); !ok {
-			return
-		}
-		types = []string{subjType}
-	} else {
-		if envID = response.ParseEnvID(r); envID == "" {
-			response.BadRequestCode(w, r, ErrAvailabilityEnvRequired)
-			return
-		}
-		allowed, err := h.subjectTypes(r, envID)
-		if err != nil {
-			response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
-			return
-		}
-		for _, t := range allowed {
-			types = append(types, t.Type)
-		}
+	envID, types, ok := h.readableTypes(w, r)
+	if !ok {
+		return
 	}
 	page, perPage := response.ParsePagination(r)
 	perPage = min(perPage, maxSubjectsPage)
@@ -309,4 +290,26 @@ func (h *Handler) HandleUpdateSettings(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	response.OKMsg(w, r, MsgAvailabilitySettingsSaved)
+}
+
+// readableTypes returns the one ?subject_type= asked for, or every type the caller may read
+// in ?env=. It has written the refusal when ok is false.
+func (h *Handler) readableTypes(w http.ResponseWriter, r *http.Request) (envID string, types []string, ok bool) {
+	if r.URL.Query().Get("subject_type") != "" {
+		env, subjType, ok := h.scope(w, r)
+		return env, []string{subjType}, ok
+	}
+	if envID = response.ParseEnvID(r); envID == "" {
+		response.BadRequestCode(w, r, ErrAvailabilityEnvRequired)
+		return "", nil, false
+	}
+	allowed, err := h.subjectTypes(r, envID)
+	if err != nil {
+		response.InternalErrorCause(w, r, i18n.ErrInternalServer, err)
+		return "", nil, false
+	}
+	for _, t := range allowed {
+		types = append(types, t.Type)
+	}
+	return envID, types, true
 }

@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, envelopeStatus } from '@core/api/client';
+import type { Allowance, AllowanceFigure } from '@resources/utils/allowance';
 import { assertSuccess } from '@resources/utils/api-mutation';
 
 /** `stack`, `container`, or a subject type a loaded plugin declares as an availability source. */
@@ -36,6 +37,8 @@ export type StatusPage = {
   description: string;
   published: boolean;
   showIncidents: boolean;
+  /** The SLA targets, and what is left of them, are on the public page. */
+  showTargets: boolean;
   items: StatusPageItem[];
   customHostname: string;
   hostnameStatus: HostnameStatus | '';
@@ -53,22 +56,36 @@ export type StatusPageInput = {
   description: string;
   published: boolean;
   showIncidents: boolean;
+  showTargets: boolean;
   items: StatusPageItemInput[];
 };
 
 export type PublicState = 'operational' | 'degraded' | 'outage' | 'unknown';
+
+/** Minutes are null where only samples exist, as for a stack. */
+export type PublicDay = {
+  date: string;
+  state: PublicState;
+  uptimePercent: number | null;
+  downMinutes: number | null;
+  degradedMinutes: number | null;
+};
+
+export type PublicComponent = {
+  name: string;
+  state: PublicState;
+  uptimePercent: number | null;
+  days: PublicDay[];
+  /** Null unless the operator shows targets on this page and the service has one. */
+  sla: Record<AllowanceFigure, Allowance | null> | null;
+};
 
 /** Must stay in sync with `PublicPage` in modules/statuspages/model.go. */
 export type PublicStatus = {
   title: string;
   description: string;
   state: PublicState;
-  components: {
-    name: string;
-    state: PublicState;
-    uptimePercent: number | null;
-    days: { date: string; state: PublicState; uptimePercent: number | null }[];
-  }[];
+  components: PublicComponent[];
   incidents: { component: string; resolved: boolean; startedAt: string; resolvedAt?: string }[];
   generatedAt: string;
 };

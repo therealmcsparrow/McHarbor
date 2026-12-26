@@ -45,6 +45,23 @@ type Health struct {
 	Days    []Day
 }
 
+// Allowance is one SLA figure of a subject: the promised percentage, the measured one, and
+// how much of the time the promise leaves free was used over the whole window.
+type Allowance struct {
+	Target         float64
+	Percent        float64
+	AllowedSeconds int64
+	UsedSeconds    int64
+}
+
+// SLA is a subject against its targets. Uptime counts running time, degraded included, and
+// Availability only healthy time; a figure with no target or no observed time is nil.
+type SLA struct {
+	Index        int
+	Uptime       *Allowance
+	Availability *Allowance
+}
+
 // Reader reads the availability store. Both calls answer for any subject type; the caller
 // decides whether a type is declared and whether its user may read it.
 type Reader interface {
@@ -54,6 +71,8 @@ type Reader interface {
 	// Health returns one Health per ref, in order, covering the last days UTC days up to now.
 	// A subject with no history or no open span reads as unknown with no days.
 	Health(ctx context.Context, refs []Ref, days int, now time.Time) ([]Health, error)
+	// SLA returns one SLA per ref, in order, over the same UTC days Health covers.
+	SLA(ctx context.Context, refs []Ref, days int, now time.Time) ([]SLA, error)
 }
 
 // ReaderKey names the reader in a module plan; the availability module provides it.

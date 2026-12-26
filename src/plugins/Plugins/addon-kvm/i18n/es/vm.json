@@ -611,7 +611,8 @@
     "submit": "Eliminar",
     "running": "Eliminando esta máquina virtual",
     "runningHint": "Esto continúa en el host si cierra esta ventana. La máquina desaparece de la lista cuando termina.",
-    "runningPercent": "Eliminando esta máquina virtual: {{percent}}%"
+    "runningPercent": "Eliminando esta máquina virtual: {{percent}}%",
+    "failed": "La máquina virtual no se eliminó."
   },
   "diagnose": {
     "title": "¿Qué le pasa a esta máquina?",

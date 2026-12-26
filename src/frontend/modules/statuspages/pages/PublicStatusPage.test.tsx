@@ -2,6 +2,7 @@
 // McHarbor is licensed under the McHarbor License. See LICENSE for details.
 
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,13 @@ function mount(slug: string) {
   );
 }
 
-const day = (date: string) => ({ date, state: 'operational', uptimePercent: 100 });
+const day = (date: string) => ({
+  date,
+  state: 'operational',
+  uptimePercent: 100,
+  downMinutes: 0,
+  degradedMinutes: 0,
+});
 
 describe('PublicStatusPage', () => {
   it('renders the operator-typed names without a session or the app shell', async () => {
@@ -54,6 +61,50 @@ describe('PublicStatusPage', () => {
     expect(screen.getByText('Disruption affecting Database')).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(requested.filter((p) => p !== '/api/public/status/main')).toEqual([]);
+  });
+
+  it('shows allowances where targets are published and opens a service into its days', async () => {
+    const bad = { date: '2026-12-02', state: 'degraded', uptimePercent: 95, downMinutes: 62, degradedMinutes: 0 };
+    const sla = (over: object) => ({
+      uptime: { targetPercent: 99.9, percent: 100, allowedMinutes: 43, usedMinutes: 0, met: true, ...over },
+      availability: null,
+    });
+    const component = (name: string, extra: object) => ({
+      name,
+      state: 'operational',
+      uptimePercent: 99.9,
+      days: [day('2026-12-01'), bad],
+      sla: null,
+      ...extra,
+    });
+    server.use(
+      http.get('*/api/public/status/sla', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            title: 'Acme status',
+            description: '',
+            state: 'operational',
+            components: [
+              component('Website', { sla: sla({ percent: 99.8, usedMinutes: 62, met: false }) }),
+              component('Mail', { sla: sla({}) }),
+              component('Wiki', {}),
+            ],
+            incidents: [],
+            generatedAt: '2026-12-02T10:00:00Z',
+          },
+        }),
+      ),
+    );
+    mount('sla');
+    expect(await screen.findByText('Website is over its limit')).toBeInTheDocument();
+    expect(screen.getByText('19 min over the limit')).toBeInTheDocument();
+    expect(screen.getByText('Nothing used of 43 min')).toBeInTheDocument();
+    // One figure on the page needs no switch, and a service without a target keeps its strip.
+    expect(screen.queryByRole('group', { name: 'Figure to show' })).toBeNull();
+    expect(screen.getByText('99.9% uptime')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Website/ }));
+    expect(screen.getAllByText('Down for 1 h 2 min').length).toBeGreaterThan(0);
   });
 
   it('shows one not-found message for a page that is unknown or unpublished', async () => {

@@ -124,3 +124,32 @@ func TestAvailabilityListFindsPluginSubjectIds(t *testing.T) {
 		t.Fatalf("an oversize --limit must be refused: %d %q", code, stderr)
 	}
 }
+
+// TestAvailabilitySLASetSendsOnlyWhatWasGiven: a figure left out is stored as no target, no
+// subject means the type default, and a bad percentage never leaves the machine.
+func TestAvailabilitySLASetSendsOnlyWhatWasGiven(t *testing.T) {
+	var body string
+	f := groupServer(t, map[string]func(http.ResponseWriter, string){
+		"PUT /api/availability/sla/targets": func(w http.ResponseWriter, b string) { body = b; ok(w, nil) },
+	})
+	if code, _, stderr := run(t, f, goodKey, "availability", "sla", "set", "--type", "vm", "--env", "e1", "--uptime", "99.5"); code != ExitOK {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	q := f.seen()[len(f.seen())-1].URL.Query()
+	if q.Get("subject_type") != "vm" || q.Has("subject_id") || q.Get("env") != "e1" {
+		t.Fatalf("query = %v", q)
+	}
+	if !strings.Contains(body, `"uptimeTarget":99.5`) || !strings.Contains(body, `"availabilityTarget":null`) {
+		t.Fatalf("body = %s", body)
+	}
+	for _, args := range [][]string{{"--uptime", "0"}, {"--availability", "101"}, {}} {
+		full := append([]string{"availability", "sla", "set", "web", "--env", "e1"}, args...)
+		before := requestCount(f, http.MethodPut, "/api/availability/sla/targets")
+		if code, _, _ := run(t, f, goodKey, full...); code == ExitOK {
+			t.Errorf("%v was accepted", args)
+		}
+		if requestCount(f, http.MethodPut, "/api/availability/sla/targets") != before {
+			t.Errorf("%v reached the server", args)
+		}
+	}
+}

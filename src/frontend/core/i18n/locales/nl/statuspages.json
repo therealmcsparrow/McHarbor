@@ -33,6 +33,8 @@
         "pageDescription":  "Beschrijving",
         "showIncidents":  "Incidenten tonen",
         "showIncidentsHelp":  "Toon recente verstoringen van deze diensten, alleen met componentnaam en tijd.",
+        "showTargets":  "SLA-doelen tonen",
+        "showTargetsHelp":  "Bezoekers zien dan het doel van elke dienst en hoeveel verstoring nog is toegestaan. Stel de doelen in bij SLA-doelen.",
         "publishNow":  "Direct publiceren",
         "services":  "Diensten",
         "servicesHelp":  "Alleen de naam die je hier typt is openbaar zichtbaar. Hosts, omgevingen en containernamen worden nooit getoond.",
@@ -125,6 +127,17 @@
         "notFoundDescription":  "Deze pagina bestaat niet of is niet openbaar.",
         "errorTitle":  "Status niet beschikbaar",
         "errorDescription":  "De status kon niet worden geladen. Probeer het zo opnieuw.",
-        "loading":  "Status laden"
+        "loading":  "Status laden",
+        "explain":  "Elke dienst met een doel mag per 30 dagen kort verstoord zijn. De balk toont hoeveel van die tijd over is.",
+        "overOne":  "{{name}} zit boven de limiet",
+        "overMany":  "{{n}} diensten zitten boven hun limiet",
+        "allWithin":  "Elke dienst met een doel zit binnen de limiet",
+        "dayDown":  "{{time}} offline",
+        "dayDegraded":  "{{time}} verstoord",
+        "dayClean":  "Geen verstoring",
+        "dayNoData":  "Geen gegevens voor deze dag",
+        "disruptedDays":  "Dagen met een verstoring",
+        "noDisruptions":  "Geen verstoringen in de laatste 30 dagen.",
+        "today":  "Vandaag"
     }
 }

@@ -6,14 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Spinner } from '@resources/components/ui/Spinner';
 import { formatDate } from '@resources/utils/format';
 import { keyedByOccurrence } from '@resources/utils/listKeys';
-import { StatusPageNotFoundError, usePublicStatus, type PublicState, type PublicStatus } from '../hooks/useStatusPages';
-
-const STATE_BAR: Record<PublicState, string> = {
-  operational: 'bg-success',
-  degraded: 'bg-warning',
-  outage: 'bg-destructive',
-  unknown: 'bg-muted',
-};
+import { PublicServices } from '../components/public/PublicServices';
+import { StatusPageNotFoundError, usePublicStatus, type PublicState } from '../hooks/useStatusPages';
 
 const STATE_TEXT: Record<PublicState, string> = {
   operational: 'text-success',
@@ -21,37 +15,6 @@ const STATE_TEXT: Record<PublicState, string> = {
   outage: 'text-destructive',
   unknown: 'text-muted-foreground',
 };
-
-function Component({ component }: { component: PublicStatus['components'][number] }) {
-  const { t } = useTranslation('statuspages');
-  return (
-    <li className="rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-medium text-foreground">{component.name}</span>
-        <span className={`text-sm font-medium ${STATE_TEXT[component.state]}`}>
-          {t(`public.status.${component.state}`)}
-        </span>
-      </div>
-      <ol className="mt-3 flex gap-0.5" aria-label={t('public.window')}>
-        {component.days.map((day) => (
-          <li
-            key={day.date}
-            className={`h-6 flex-1 rounded-sm ${STATE_BAR[day.state]}`}
-            title={t('public.dayTitle', { date: day.date, state: t(`public.status.${day.state}`) })}
-          />
-        ))}
-      </ol>
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-        <span>{t('public.window')}</span>
-        <span>
-          {component.uptimePercent === null
-            ? t('public.noData')
-            : t('public.uptime', { percent: component.uptimePercent })}
-        </span>
-      </div>
-    </li>
-  );
-}
 
 function Message({ title, description }: { title: string; description: string }) {
   return (
@@ -87,15 +50,13 @@ export default function PublicStatusPage() {
     body = (
       <>
         <header className="mb-8">
-          <h1 className="text-2xl font-semibold text-foreground">{page.title}</h1>
-          {page.description && <p className="mt-1 text-sm text-muted-foreground">{page.description}</p>}
-          <p className={`mt-4 text-lg font-medium ${STATE_TEXT[page.state]}`}>{t(`public.headline.${page.state}`)}</p>
+          <h1 className="text-sm font-medium text-muted-foreground">{page.title}</h1>
+          <p className={`mt-2 text-3xl font-semibold text-balance sm:text-4xl ${STATE_TEXT[page.state]}`}>
+            {t(`public.headline.${page.state}`)}
+          </p>
+          {page.description && <p className="mt-3 max-w-2xl text-sm text-muted-foreground">{page.description}</p>}
         </header>
-        <ul className="space-y-3">
-          {keyedByOccurrence(page.components, (c) => c.name).map(({ key, item: c }) => (
-            <Component key={key} component={c} />
-          ))}
-        </ul>
+        <PublicServices page={page} />
         <section className="mt-10">
           <h2 className="text-sm font-medium text-foreground">{t('public.incidents')}</h2>
           {page.incidents.length === 0 ? (
@@ -125,7 +86,7 @@ export default function PublicStatusPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-4 py-10">{body}</div>
+      <div className="mx-auto max-w-5xl px-4 py-10">{body}</div>
     </main>
   );
 }

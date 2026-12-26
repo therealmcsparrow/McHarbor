@@ -45,6 +45,8 @@ export function OverviewTab({ container, stats, onNavigate }: OverviewTabProps) 
 
   return (
     <div className="space-y-6">
+      <Slot name="container.overview" props={{ containerName }} />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ContainerHealthCard
           history={healthHistory}
@@ -57,8 +59,6 @@ export function OverviewTab({ container, stats, onNavigate }: OverviewTabProps) 
         />
         <ContainerUptimeCard history={healthHistory} loading={healthLoading} />
       </div>
-
-      <Slot name="container.overview" props={{ containerName }} />
 
       {isRunning && (
         <ContainerStatsPanel

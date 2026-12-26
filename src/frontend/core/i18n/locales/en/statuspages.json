@@ -33,6 +33,8 @@
         "pageDescription":  "Description",
         "showIncidents":  "Show incidents",
         "showIncidentsHelp":  "List recent disruptions of these services by component name and time only.",
+        "showTargets":  "Show SLA targets",
+        "showTargetsHelp":  "Visitors then see the target of each service and how much disruption it still allows. Set the targets under SLA targets.",
         "publishNow":  "Publish immediately",
         "services":  "Services",
         "servicesHelp":  "Only the name you type here is shown publicly. Hosts, environments and container names are never shown.",
@@ -125,6 +127,17 @@
         "notFoundDescription":  "This page does not exist or is not public.",
         "errorTitle":  "Status unavailable",
         "errorDescription":  "The status could not be loaded. Try again in a moment.",
-        "loading":  "Loading status"
+        "loading":  "Loading status",
+        "explain":  "Every service with a target may be disrupted for a short time every 30 days. The bar shows how much of that time is left.",
+        "overOne":  "{{name}} is over its limit",
+        "overMany":  "{{n}} services are over their limit",
+        "allWithin":  "Every service with a target is within its limit",
+        "dayDown":  "Down for {{time}}",
+        "dayDegraded":  "Degraded for {{time}}",
+        "dayClean":  "No disruption",
+        "dayNoData":  "No data for this day",
+        "disruptedDays":  "Days with a disruption",
+        "noDisruptions":  "No disruptions in the last 30 days.",
+        "today":  "Today"
     }
 }
