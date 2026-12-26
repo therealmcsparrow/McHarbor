@@ -31,5 +31,32 @@
   },
   "errors": {
     "required": "Dieses Feld ist erforderlich."
+  },
+  "setup": {
+    "title": "Infisical verbinden",
+    "identity": {
+      "title": "Maschinenidentität anlegen",
+      "body": "Öffnen Sie in Ihrer Infisical-Organisation Access Control → Machine Identities und legen Sie eine an. Sie muss sich mit Universal Auth anmelden."
+    },
+    "secret": {
+      "title": "Client Secret anlegen",
+      "body": "Öffnen Sie die Identität, kopieren Sie die Client ID und wählen Sie in den Einstellungen von Universal Auth „Add Client Secret“. Kopieren Sie das Client Secret, bevor Sie das Fenster schließen. Mit einer TTL von 0 läuft es nie ab."
+    },
+    "access": {
+      "title": "Lesezugriff auf das Projekt geben",
+      "body": "Öffnen Sie im Projekt Access Control → Machine Identities, wählen Sie „Add Machine Identity to Project“ und vergeben Sie die Rolle Viewer. Viewer darf alle Umgebungen des Projekts lesen; für nur eine Umgebung nehmen Sie eine eigene Rolle."
+    },
+    "store": {
+      "title": "Anmeldung in McHarbor speichern",
+      "body": "Legen Sie unter Sicherheit → Secrets ein globales Geheimnis mit diesem JSON als Wert an."
+    },
+    "fill": {
+      "title": "Formular ausfüllen und testen",
+      "body": "Wählen Sie dieses Geheimnis unter „Anmelde-Geheimnis“. Geben Sie Projekt-ID und Umgebungskürzel aus den Projekteinstellungen in Infisical ein, und die Seitenadresse, wenn Sie nicht die US-Cloud nutzen. Speichern Sie und klicken Sie in der Liste der Quellen auf „Testen“."
+    },
+    "reference": {
+      "title": "Geheimnis in einem Stack verwenden",
+      "body": "Am Anfang steht der Name dieser Quelle, hier infisical. Dann folgt der Ordner unterhalb des Basisordners und zuletzt der Name des Geheimnisses."
+    }
   }
 }

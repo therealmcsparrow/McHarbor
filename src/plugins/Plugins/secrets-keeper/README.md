@@ -13,7 +13,7 @@ ${secret:ext://<source-name>/<record-uid>/custom_field#<label>}  custom field by
 
 ## Credentials
 
-In the Keeper Admin Console, open the Secrets Manager application, add a device and generate a
+In your Keeper Vault, open the Secrets Manager application, add a device and generate a
 **base64 configuration**. Store it as the source's credentials secret in the McHarbor vault. It holds
 the server region and the device keys; the source needs no other setting.
 

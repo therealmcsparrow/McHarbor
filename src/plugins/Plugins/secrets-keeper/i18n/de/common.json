@@ -3,7 +3,34 @@
     "label": "Keeper-Geheimnisverwaltung"
   },
   "help": {
-    "credentials": "Öffnen Sie in der Keeper Admin Console die Secrets-Manager-Anwendung, fügen Sie ein Gerät hinzu und wählen Sie eine Base64-Konfiguration. Speichern Sie diese als Anmelde-Geheimnis; sie enthält Server und Schlüssel, hier ist nichts weiter nötig.",
+    "credentials": "Öffnen Sie in Ihrem Keeper Vault die Secrets-Manager-Anwendung, fügen Sie ein Gerät hinzu und wählen Sie eine Base64-Konfiguration. Speichern Sie diese als Anmelde-Geheimnis; sie enthält Server und Schlüssel, hier ist nichts weiter nötig.",
     "reference": "Verweisen Sie auf ein Datensatzfeld mit ${secret:ext://<quelle>/<datensatz-uid>#<feld>}; Standardfeld ist password. Für ein benutzerdefiniertes Feld: ${secret:ext://<quelle>/<datensatz-uid>/custom_field#<bezeichnung>}."
+  },
+  "setup": {
+    "title": "Keeper Secrets Manager verbinden",
+    "enable": {
+      "title": "Secrets Manager einschalten",
+      "body": "Ihr Keeper-Tarif braucht das Add-on Secrets Manager. Öffnen Sie in der Keeper Admin Console Ihre Rolle, dann Enforcement Policies, und schalten Sie die Richtlinien für Secrets Manager ein. Danach erscheint in Ihrem Keeper Vault der Tab Secrets Manager."
+    },
+    "application": {
+      "title": "Anwendung anlegen",
+      "body": "Öffnen Sie im Keeper Vault Secrets Manager und wählen Sie „Create Application“. Wählen Sie die geteilten Ordner mit Ihren Geheimnissen und lassen Sie den Zugriff auf nur Lesen."
+    },
+    "device": {
+      "title": "Gerät für McHarbor hinzufügen",
+      "body": "Öffnen Sie die Anwendung, wählen Sie auf dem Tab Devices Edit → Add Device und dann „Base64 Configuration“, nicht das One-Time Access Token. Keeper kann das Gerät an die erste IP-Adresse binden, die es nutzt; schalten Sie das aus, wenn sich die öffentliche Adresse von McHarbor ändert."
+    },
+    "store": {
+      "title": "Anmeldung in McHarbor speichern",
+      "body": "Legen Sie unter Sicherheit → Secrets ein globales Geheimnis mit dem vollständigen Base64-Text als Wert an."
+    },
+    "fill": {
+      "title": "Formular ausfüllen und testen",
+      "body": "Wählen Sie dieses Geheimnis unter „Anmelde-Geheimnis“. Keeper braucht keine weiteren Einstellungen. Speichern Sie und klicken Sie in der Liste der Quellen auf „Testen“."
+    },
+    "reference": {
+      "title": "Geheimnis in einem Stack verwenden",
+      "body": "Am Anfang steht der Name dieser Quelle, hier keeper, dann die Record UID aus Keeper. Hinter # steht das Feld; ohne Angabe liest McHarbor password. Die zweite Zeile liest ein benutzerdefiniertes Feld über seine Bezeichnung."
+    }
   }
 }

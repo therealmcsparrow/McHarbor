@@ -3,7 +3,34 @@
     "label": "Keeper Secrets Manager"
   },
   "help": {
-    "credentials": "In the Keeper Admin Console, open the Secrets Manager application, add a device and choose a base64 configuration. Store that configuration as the credentials secret; it holds the server and keys, so nothing else is needed here.",
+    "credentials": "In your Keeper Vault, open the Secrets Manager application, add a device and choose a base64 configuration. Store that configuration as the credentials secret; it holds the server and keys, so nothing else is needed here.",
     "reference": "Reference a record field as ${secret:ext://<source>/<record-uid>#<field>}; the field defaults to password. For a custom field use ${secret:ext://<source>/<record-uid>/custom_field#<label>}."
+  },
+  "setup": {
+    "title": "Connect Keeper Secrets Manager",
+    "enable": {
+      "title": "Turn on Secrets Manager",
+      "body": "Your Keeper plan needs the Secrets Manager add-on. In the Keeper Admin Console, open your role, then Enforcement Policies, and turn on the Secrets Manager policies. A Secrets Manager tab then appears in your Keeper Vault."
+    },
+    "application": {
+      "title": "Create an application",
+      "body": "In the Keeper Vault, open Secrets Manager and choose Create Application. Select the shared folders that hold your secrets and keep the access read-only."
+    },
+    "device": {
+      "title": "Add a device for McHarbor",
+      "body": "Open the application, choose Edit → Add Device on its Devices tab and pick Base64 Configuration, not the one-time access token. Keeper can lock the device to the first IP address that uses it; turn that off if the public address of McHarbor changes."
+    },
+    "store": {
+      "title": "Store the login in McHarbor",
+      "body": "Under Security → Secrets, add a global secret with the whole base64 text as its value."
+    },
+    "fill": {
+      "title": "Fill in this form and test",
+      "body": "Choose that secret under Credentials secret. Keeper needs no other settings. Save, then press Test in the list of sources."
+    },
+    "reference": {
+      "title": "Use a secret in a stack",
+      "body": "Start with the name you give this source, here keeper, followed by the record UID from Keeper. The part after # is the field; without it McHarbor reads password. The second line reads a custom field by its label."
+    }
   }
 }

@@ -5,7 +5,7 @@ schema: "mcharbor.plugin/v1"
 
 slug:     "secrets-1password"
 name:     "1Password"
-version:  "1.0.0"
+version:  "2026.12.01"
 author:   "McSparrow"
 license:  "McHarbor"
 description: >-
@@ -41,6 +41,9 @@ contributes:
   forms:
     - resource: "secret_source"
       kind:     "config_form"
+      key:      "onepassword"
+    - resource: "secret_source"
+      kind:     "setup_guide"
       key:      "onepassword"
   capabilities:
     - kind: secret-source

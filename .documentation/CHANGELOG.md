@@ -40,6 +40,16 @@ convention carry a date only.
   list; scanning needs `github.com` once; plugins need a build for the processor.
 - `getting-started/changelog/README.md` — both changes under 2026.12.03, with the upgrade step.
 
+## 2026-12-23 23:55 — McHarbor 2026.12.03 — Setup guides for external secret managers
+
+### Added
+
+- `plugins/secret-managers/README.md` — where the setup guide of each manager plugin is and what it covers.
+
+### Changed
+
+- `plugins/catalog.md`, `plugins/compatibility.md` — the five `secrets-*` plugins are at `2026.12.01`.
+
 ## 2026-12-23 21:32 — McHarbor 2026.12.03 — Changelog page
 
 ### Changed

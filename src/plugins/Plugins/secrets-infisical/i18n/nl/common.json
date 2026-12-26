@@ -31,5 +31,32 @@
   },
   "errors": {
     "required": "Dit veld is verplicht."
+  },
+  "setup": {
+    "title": "Infisical koppelen",
+    "identity": {
+      "title": "Maak een machine-identiteit",
+      "body": "Open in je Infisical-organisatie Access Control → Machine Identities en maak er een aan. Die moet aanmelden met Universal Auth."
+    },
+    "secret": {
+      "title": "Maak een client secret",
+      "body": "Open de identiteit, kopieer het client ID en kies Add Client Secret bij de instellingen van Universal Auth. Kopieer het client secret voordat je het venster sluit. Met een TTL van 0 verloopt het nooit."
+    },
+    "access": {
+      "title": "Geef leestoegang tot het project",
+      "body": "Open in het project Access Control → Machine Identities, kies Add Machine Identity to Project en geef de rol Viewer. Viewer kan alle omgevingen van het project lezen; gebruik een eigen rol om er maar één toe te staan."
+    },
+    "store": {
+      "title": "Sla de inloggegevens op in McHarbor",
+      "body": "Voeg onder Beveiliging → Geheimen een globaal geheim toe met deze JSON als waarde."
+    },
+    "fill": {
+      "title": "Vul dit formulier in en test",
+      "body": "Kies dat geheim bij Geheim met inloggegevens. Vul het project-ID en de omgevingscode in, beide uit de projectinstellingen van Infisical, en het siteadres als je niet de Amerikaanse cloud gebruikt. Sla op en klik op Testen in de lijst met bronnen."
+    },
+    "reference": {
+      "title": "Gebruik een geheim in een stack",
+      "body": "Begin met de naam die je deze bron geeft, hier infisical. Daarna komt de map onder de basismap en als laatste de naam van het geheim."
+    }
   }
 }

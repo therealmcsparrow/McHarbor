@@ -31,5 +31,32 @@
   },
   "errors": {
     "required": "Este campo é obrigatório."
+  },
+  "setup": {
+    "title": "Ligar o Infisical",
+    "identity": {
+      "title": "Crie uma identidade de máquina",
+      "body": "Na sua organização do Infisical, abra Access Control → Machine Identities e crie uma. Tem de iniciar sessão com Universal Auth."
+    },
+    "secret": {
+      "title": "Crie um client secret",
+      "body": "Abra a identidade, copie o client ID e escolha Add Client Secret nas definições de Universal Auth. Copie o client secret antes de fechar a janela. Com um TTL de 0 nunca expira."
+    },
+    "access": {
+      "title": "Dê-lhe acesso de leitura ao projeto",
+      "body": "No projeto, abra Access Control → Machine Identities, escolha Add Machine Identity to Project e atribua a função Viewer. Viewer pode ler todos os ambientes do projeto; use uma função personalizada para permitir só um."
+    },
+    "store": {
+      "title": "Guarde as credenciais no McHarbor",
+      "body": "Em Segurança → Segredos, adicione um segredo global com este JSON como valor."
+    },
+    "fill": {
+      "title": "Preencha este formulário e teste",
+      "body": "Escolha esse segredo em Segredo de credenciais. Indique o ID do projeto e o código do ambiente, ambos nas definições do projeto no Infisical, e o endereço do site se não usar a nuvem dos EUA. Guarde e carregue em Testar na lista de origens."
+    },
+    "reference": {
+      "title": "Use um segredo num stack",
+      "body": "Comece pelo nome que dá a esta origem, aqui infisical. Depois vem a pasta dentro da pasta base e, por fim, o nome do segredo."
+    }
   }
 }

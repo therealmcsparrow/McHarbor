@@ -27,5 +27,32 @@
   "help": {
     "credentials": "Das Anmelde-Geheimnis enthält das Zugriffstoken des Maschinenkontos, wie Bitwarden es beim Erstellen einmal anzeigt.",
     "reference": "Verweisen Sie über die ID auf ein Geheimnis: ${secret:ext://<quelle>/<geheimnis-id>}. Mit #key oder #note statt des Werts lesen."
+  },
+  "setup": {
+    "title": "Bitwarden Secrets Manager verbinden",
+    "account": {
+      "title": "Maschinenkonto anlegen",
+      "body": "Wählen Sie im Bitwarden Secrets Manager (nicht im Passwortmanager) New → Machine account, vergeben Sie einen Namen und speichern Sie."
+    },
+    "access": {
+      "title": "Lesezugriff geben",
+      "body": "Öffnen Sie das Maschinenkonto, gehen Sie zu Projects und fügen Sie die Projekte mit Ihren Geheimnissen mit der Berechtigung „Can read“ hinzu."
+    },
+    "token": {
+      "title": "Zugriffstoken anlegen",
+      "body": "Wählen Sie auf dem Tab Access tokens „Create access token“. Bitwarden zeigt das Token nur einmal an, kopieren Sie es also gleich. Mit Ablaufdatum ersetzen Sie das Token in McHarbor vor diesem Tag."
+    },
+    "store": {
+      "title": "Anmeldung in McHarbor speichern",
+      "body": "Legen Sie unter Sicherheit → Secrets ein globales Geheimnis mit dem vollständigen Zugriffstoken als Wert an."
+    },
+    "fill": {
+      "title": "Formular ausfüllen und testen",
+      "body": "Wählen Sie dieses Geheimnis unter „Anmelde-Geheimnis“ und dann den Server Ihres Kontos. Bei einem selbst gehosteten Server geben Sie auch die API- und die Identitätsadresse ein. Speichern Sie und klicken Sie in der Liste der Quellen auf „Testen“."
+    },
+    "reference": {
+      "title": "Geheimnis in einem Stack verwenden",
+      "body": "Am Anfang steht der Name dieser Quelle, hier bitwarden, dann die ID des Geheimnisses. Nehmen Sie die ID, nicht den Namen; Sie können sie im Bitwarden Secrets Manager beim Geheimnis kopieren."
+    }
   }
 }
