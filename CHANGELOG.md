@@ -39,6 +39,12 @@ The second build of 2026.12.04 also fixes:
 - **The update banner names the version you are running**; it showed `v{{currentVersion}}`. The labels of the API key usage retention setting are no longer missing.
 - **Demo mode: the virtual machine, system container and backup pages load.** They could wait forever. Plugins you installed after your last visit now have demo data, and the Podman page says at once that the demo hosts have no Podman.
 
+The third build of 2026.12.04 also changes:
+
+- **Updating McHarbor from the interface works for a container that runs on a version tag.** It downloaded the version it already had and restarted into it; it now moves to the new version. The image is downloaded before McHarbor stops, so a slow connection no longer makes the update fail, and a download that fails says why. If your compose file names a version, change it there too, or the next `docker compose up` goes back to the old one.
+- **Functions for the host are gone where McHarbor or the agent runs as a Docker container**: host updates and reboot, services, terminal and logs, and Restart McHarbor. The API refuses them there with `err.host.container_install`, and saved host update checks and planned reboots no longer run. Native installs and environments over TCP keep them.
+- **The folders under Security → Secrets are a tree** you can open and close.
+
 ## [2026.12.03] - 2026-12-23
 
 Alert acknowledgement with its own permission, OIDC workload identity for CI, and approvals decided on behalf of a
