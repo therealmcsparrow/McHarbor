@@ -22,6 +22,7 @@ plugins that work on ARM64 servers. Migrations run on the first start; one of th
 - **Status pages have a new layout.** Selecting a service opens its last 30 days with how long it was down or degraded. Published pages keep their address and content.
 - **The availability card names its figures Uptime and Availability** instead of Available and Healthy, and sits above the health and uptime cards on a container's Overview.
 - **The McHarbor image is 257 MB smaller on disk and 85 MB smaller to download**, because it no longer carries Trivy and Grype.
+- **The profile page shows your name, account type and two-factor state in the page header**, like a container's page.
 
 ### Fixed
 
@@ -29,6 +30,14 @@ plugins that work on ARM64 servers. Migrations run on the first start; one of th
 - **The availability card on a container's Overview no longer leaves a tall empty space.**
 - **McHarbor on ARM64 hands out the right agent.** The ARM64 image held the agent for ARM64 under the name of the amd64 one, so it offered an amd64 server an agent that could not start there and found none for its own host.
 - **Plugins work on ARM64.** Every plugin was built for amd64 only: on an ARM64 server the Plugin Store said "installed" and the plugin never loaded. McHarbor's own plugins now have an ARM64 build, and a server that already has the wrong one gets the right one at the next start. A plugin without a build for your server shows **Not for this processor**, and an upload of one is refused with the reason.
+
+The second build of 2026.12.04 also fixes:
+
+- **The leak scan reads containers again.** It asked the database for a column that no longer exists, so the environment variables and logs of containers were not scanned. Run a scan after the update.
+- **Convert to Compose no longer crashes** for a container without values to hide.
+- **An address that does not exist says "Page not found"** instead of "Something went wrong".
+- **The update banner names the version you are running**; it showed `v{{currentVersion}}`. The labels of the API key usage retention setting are no longer missing.
+- **Demo mode: the virtual machine, system container and backup pages load.** They could wait forever. Plugins you installed after your last visit now have demo data, and the Podman page says at once that the demo hosts have no Podman.
 
 ## [2026.12.03] - 2026-12-23
 
