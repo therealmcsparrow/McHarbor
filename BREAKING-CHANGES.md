@@ -5,6 +5,18 @@ before an update. The full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 A heading without a build covers every build of that version. "None." means there is nothing to do.
 
+## 2026.12.05 (build 202612292106)
+
+### McHarbor
+
+- **Workflow conditions that always passed now compare.** A Condition, Filter or Assert node whose operator or field
+  you never changed passed every time. It now uses what the form shows: field `payload`, operator `==`. Open workflows
+  with such a node, check its settings and save it, or a workflow can take another path.
+
+### Agent
+
+None.
+
 ## 2026.12.05 (build 202612291558)
 
 ### McHarbor

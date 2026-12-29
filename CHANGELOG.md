@@ -52,6 +52,13 @@ Build 202612291558 of 2026.12.05 also changes:
 
 - **Automatic updates wait when a release has breaking changes,** for McHarbor and for agents, and when the list cannot be read. McHarbor sends one notification per release. Someone reads and confirms the changes under Settings → Updates, and the update runs in the next install window. A release without breaking changes installs on its own as before.
 
+Build 202612292106 of 2026.12.05 also fixes:
+
+- **Workflow conditions compare with the settings you see.** In a Condition, Filter or Assert node, an operator or field you never changed was not saved, and the node then always passed. It now uses what the form shows: field `payload`, operator `==`. Check workflows with such a node, because they can take another path after the update.
+- **A failed container move says why.** When the target host already uses a port, the Move dialog names the port, says that the new container was created there but is not running, and what to do. For most other failures it now shows the error from the server instead of "Check server logs for details".
+- **The Plugin Store checks a plugin again.** One failed download of a plugin's SBOM marked the release as "could not verify" until McHarbor restarted. McHarbor now tries a failed download again after 30 seconds and repeats a failed check after 5 minutes.
+- **Buttons on tiles no longer run off the tile.** In the card view of Containers, Stacks and Environments, and on virtual machine and Compute host tiles, the action buttons continue on a second row when a tile is too narrow. For the last two you need the current addon-kvm 2026.12.02 and addon-compute 2026.12.06: update an older version in the Plugin Store. If you already have these versions, the new build installs the next time McHarbor starts.
+
 ## [2026.12.04] - 2026-12-26
 
 SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and
