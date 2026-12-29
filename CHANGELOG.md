@@ -2,6 +2,48 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2026.12.05] - 2026-12-28
+
+Lists over all environments, downloads that finish before a container stops, and access policies that apply to stacks.
+This release also contains security fixes: upgrade soon if more than one person or API key uses your McHarbor.
+
+### Action required
+
+- **Read your access policies before you upgrade.** Policies now apply to stacks. A deny policy on a stack permission, also one without a resource type, removes access to stacks, and an allow policy gives it.
+- **Check your scripts and API keys.** Access checks are stricter. Name the environment in every API call (`?env=`), and give a key every environment and permission its script needs. Removing a stack together with its container needs `stacks.delete` on that stack, and `host_self.manage` when the stack runs McHarbor.
+- **Name an environment in reports made with a limited API key.** A key limited to environments can no longer make, read or schedule a report over all environments (addon-reporting 2026.12.06). Reports that cover the whole installation are no longer stored under one environment. If you use Kubernetes with roles per environment, delete older stored reports that contain cluster data: they keep the environment they were stored under.
+- **Give API keys the plugin permissions they need.** Plugins now check the key itself where some checked only its owner. Examples: privileged LXC containers and vault secrets, moving a virtual machine to another host, attaching a container to a tunnel, and the plugin's part of a report. Update LXC, KVM, Podman, Compute, Tunnel, Loki, Swarm, Ingress, SIEM and Syslog in the Plugin Store (addon-lxc, addon-kvm, addon-tunnel, logging-siem and logging-syslog 2026.12.02, addon-swarm 2026.12.05, addon-compute, addon-ingress and logging-loki 2026.12.06, addon-podman 2026.12.07).
+- **Save your schedules once.** Earlier versions saved schedules under Settings → Automation → Schedules but never ran them. Open each one, check its host and save it. A schedule that has not been saved again stays idle.
+- **Link your Kubernetes clusters to an environment.** A Kubernetes permission given for one environment now reaches only the clusters linked to it (addon-kubernetes 2026.12.04). Set the environment under Kubernetes → Clusters. A cluster without one needs the permission for the whole installation, and so do managing cluster connections and the data root. Reports follow the same rule: one on a single environment covers only its clusters.
+- **Update policies and update settings need `updates.manage` for the whole installation.** They act on every environment. A role assigned for one environment can no longer change them.
+- **More requests may wait for approval**, because the approval rule of the environment a stack or migration belongs to applies.
+
+### Added
+
+- **All environments lists.** Containers, Stacks and Images can list every host you may view, with an Environment column. A host that does not answer within 5 seconds is named and left out, and the list refreshes every 30 seconds. Row actions go to the row's host. Bulk actions across hosts ask first with the count per host and name the rows they skip. Create, prune, cleanup schedule, update checks and image import still need one environment. A discovered stack with the same name as a managed stack on another host is marked **Name clash** and cannot be opened or changed from the list. The CLI takes `--all-environments` on `container list`, `stack list` and `image list`.
+- **Takeover warning.** The takeover preview lists, per service, the settings the rebuilt Compose file will not carry over. Among them: a port published on one address only, which the rebuilt file opens on every address of the host, a random host port, a changed stop signal, and a container name Compose would not give again.
+- **Schedules run.** A schedule starts, stops or restarts one container on a cron expression, with the access of the person who last saved it, and records each run. `mcharbor schedule` lists, enables, disables and deletes schedules.
+
+### Changed
+
+- **Recreate and Update download first.** The new image is downloaded, for up to 30 minutes, while the old container keeps running, and a failed download changes nothing. This applies to update policies too, which now allow 30 minutes for the download and 5 minutes for the replacement.
+- **Image pulls run in the background.** Pulls from the Images page show layers and bytes, carry on when you close the dialog or reload, and may take 30 minutes instead of 2. At most 4 run per environment and 16 in total. An error reported inside Docker's pull stream now counts as a failure. The same image under two spellings, such as `nginx` and `docker.io/library/nginx:latest`, is one pull.
+- **Access policies apply to stacks.** A policy on a stack permission decides the stack's page, every action on it, its autoscaling and sleep settings, and creating, adopting or linking a container to a stack of that name. It is decided in the environment the stack belongs to. The Stacks page, the All environments list, the dashboard and an environment's stack count show a stack only when its own page would open. A deny policy that reads `request.*` also stops unattended runs, such as the redeploy after a build.
+- **Approval rules follow the resource.** For a stack or an environment migration, the rule of the environment it belongs to applies. A request that names no environment gets the rule of the default environment. When the environment cannot be told, and for deleting a user or role and uninstalling a plugin, the strictest enabled rule of the category applies.
+- **The policy editor stays reachable.** A signed-in person's access to it comes from roles and deny overrides only, so a policy that refuses too much can always be changed back.
+- **Removing a container that keeps its stack says why** the stack stayed.
+
+### Fixed
+
+- **The idle sign-out follows your setting.** People could be signed out after 10 minutes, whatever the setting said.
+- **The audit entry at startup is kept** when the database is busy.
+- **Open incidents cost far less.** With many open incidents and a long event history, McHarbor read the whole history again every 30 seconds. An index now answers it on SQLite and PostgreSQL. The first start after the upgrade builds it.
+- **McHarbor restarts after a crash on Docker Desktop.** The process could stay stuck, so Docker could not start it again. Installs with their own Compose file need `ulimits: core: 1` on the service.
+
+### Security
+
+- This release contains security fixes. Access checks are stricter throughout McHarbor.
+
 ## [2026.12.04] - 2026-12-26
 
 SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and
