@@ -10,6 +10,7 @@ This repository holds the **releases**, the changelog and the deployment templat
 
 - [Latest release](https://github.com/therealmcsparrow/McHarbor/releases/latest)
 - [Changelog](CHANGELOG.md)
+- [Breaking changes](BREAKING-CHANGES.md), per version and build
 - [Documentation](https://www.mcharbor.eu/docs)
 
 ## Install with Docker Compose

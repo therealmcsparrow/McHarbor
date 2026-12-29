@@ -44,6 +44,10 @@ This release also contains security fixes: upgrade soon if more than one person 
 
 - This release contains security fixes. Access checks are stricter throughout McHarbor.
 
+Build 202612291247 of 2026.12.05 also adds:
+
+- **Breaking changes before an update.** A button next to the McHarbor and agent updates shows what can stop working between the version you run and the new one, per version and build. An update from the interface starts only after you confirm that you read it, and the audit trail records that. The list is [BREAKING-CHANGES.md](BREAKING-CHANGES.md). Automatic updates do not ask.
+
 ## [2026.12.04] - 2026-12-26
 
 SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and
