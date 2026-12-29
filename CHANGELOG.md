@@ -48,6 +48,10 @@ Build 202612291247 of 2026.12.05 also adds:
 
 - **Breaking changes before an update.** A button next to the McHarbor and agent updates shows what can stop working between the version you run and the new one, per version and build. An update from the interface starts only after you confirm that you read it, and the audit trail records that. The list is [BREAKING-CHANGES.md](BREAKING-CHANGES.md). Automatic updates do not ask.
 
+Build 202612291558 of 2026.12.05 also changes:
+
+- **Automatic updates wait when a release has breaking changes,** for McHarbor and for agents, and when the list cannot be read. McHarbor sends one notification per release. Someone reads and confirms the changes under Settings → Updates, and the update runs in the next install window. A release without breaking changes installs on its own as before.
+
 ## [2026.12.04] - 2026-12-26
 
 SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and

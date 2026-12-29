@@ -5,6 +5,18 @@ before an update. The full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 A heading without a build covers every build of that version. "None." means there is nothing to do.
 
+## 2026.12.05 (build 202612291558)
+
+### McHarbor
+
+- **Automatic updates wait when a release has breaking changes,** for McHarbor and for agents. You get one notification
+  per release. Read and confirm the changes under Settings → Updates; the update then runs in the next install window.
+  An automatic update also waits when McHarbor cannot reach `raw.githubusercontent.com` or `github.com` for the list.
+
+### Agent
+
+None.
+
 ## 2026.12.05 (build 202612291247)
 
 ### McHarbor
