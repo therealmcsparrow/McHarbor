@@ -59,6 +59,19 @@ Build 202612292106 of 2026.12.05 also fixes:
 - **The Plugin Store checks a plugin again.** One failed download of a plugin's SBOM marked the release as "could not verify" until McHarbor restarted. McHarbor now tries a failed download again after 30 seconds and repeats a failed check after 5 minutes.
 - **Buttons on tiles no longer run off the tile.** In the card view of Containers, Stacks and Environments, and on virtual machine and Compute host tiles, the action buttons continue on a second row when a tile is too narrow. For the last two you need the current addon-kvm 2026.12.02 and addon-compute 2026.12.06: update an older version in the Plugin Store. If you already have these versions, the new build installs the next time McHarbor starts.
 
+Build 202612300356 of 2026.12.05 also changes (**run and check a backup after this update if you back up to SFTP, FTP, Samba, Nextcloud, ownCloud, OpenCloud or TrueNAS**):
+
+- **Moving a container brings its host folders.** Move copied named volumes only and created empty folders on the target. It now also copies the folders and files a container mounts from the host, with a switch per folder. A folder that already holds data on the target is never overwritten, and paths that belong to the host itself, such as `/etc`, are not copied. **Move to another host** does the same for containers outside a stack.
+- **Container backups reach storage that signs in with a user name.** Backups to SFTP, FTP, Samba, Nextcloud, ownCloud, OpenCloud and TrueNAS failed with "username is required", although **Test connection** passed. If you use one of these, run a backup after the upgrade and check it.
+- **Restoring from a backup file works for large files.** An upload that took longer than 30 seconds stopped with "invalid request". It may now take two hours.
+- **The audit log no longer reports tampering that did not happen.** Two entries written in the same second could be sealed in swapped order, and **Verify integrity** then said "Chain broken". New entries are always in order, and the check recognises entries earlier versions swapped. An edited entry, or a deleted one that another entry follows, is still found.
+- **Dropdowns in plugin setup windows work with the mouse.** The options were visible, but a click fell through to the form behind them. Only the keyboard worked.
+- **Move to another host no longer takes a protected volume for an empty one.** A volume or folder only its own user may open, such as a PostgreSQL data volume, looked empty on the new host and could be overwritten, and its size and checksum were not really compared. It is now recognised, and a check that fails stops the move.
+- **Moving a container with a mounted file works.** The target got a folder at the file's path, so the new container could not start.
+- **Store cards show everything.** The number of cards in a row follows the space the page has, and buttons, descriptions and image names are no longer cut off.
+- **Graphs on tiles no longer overlap** on a narrow screen.
+- **The All secrets row** in Security → Secrets is as high as the folders below it.
+
 ## [2026.12.04] - 2026-12-26
 
 SLA targets for uptime and availability, a new layout for public status pages, a smaller image without the scanners, and
