@@ -32,6 +32,7 @@ This release also contains security fixes: upgrade soon if more than one person 
 - **Approval rules follow the resource.** For a stack or an environment migration, the rule of the environment it belongs to applies. A request that names no environment gets the rule of the default environment. When the environment cannot be told, and for deleting a user or role and uninstalling a plugin, the strictest enabled rule of the category applies.
 - **The policy editor stays reachable.** A signed-in person's access to it comes from roles and deny overrides only, so a policy that refuses too much can always be changed back.
 - **Removing a container that keeps its stack says why** the stack stayed.
+- **Dependencies updated.** The interface libraries, the S3 client, the script engine of custom nodes, the agent's DHCP library and the CLI runtime are at their newest release.
 
 ### Fixed
 
@@ -39,6 +40,8 @@ This release also contains security fixes: upgrade soon if more than one person 
 - **The audit entry at startup is kept** when the database is busy.
 - **Open incidents cost far less.** With many open incidents and a long event history, McHarbor read the whole history again every 30 seconds. An index now answers it on SQLite and PostgreSQL. The first start after the upgrade builds it.
 - **McHarbor restarts after a crash on Docker Desktop.** The process could stay stuck, so Docker could not start it again. Installs with their own Compose file need `ulimits: core: 1` on the service.
+- **An agent that restarts for its update says so.** Its row read "Update by hand" for a few seconds until the agent was back. It now keeps saying "Replacing itself", and an agent that is offline reads "Not connected".
+- **Icons match everywhere.** The node store shows the same icon for a workflow node as the editor, where 70 of the 92 built-in nodes showed a puzzle piece. Widgets and nodes from plugins show their own icon too. In the Environments overview, Test Connection has the same icon as on the details page, and Agent installation has an icon of its own. The details page has the same Agent installation button, which keeps the current token.
 
 ### Security
 
@@ -71,6 +74,29 @@ Build 202612300356 of 2026.12.05 also changes (**run and check a backup after th
 - **Store cards show everything.** The number of cards in a row follows the space the page has, and buttons, descriptions and image names are no longer cut off.
 - **Graphs on tiles no longer overlap** on a narrow screen.
 - **The All secrets row** in Security → Secrets is as high as the folders below it.
+
+Build 202701011234 of 2026.12.05 also fixes (**update the addon-kvm, addon-lxc, addon-ingress, storage-samba and storage-ftp plugins as well, and your agents**):
+
+- **If you use the Docker Swarm plugin, update McHarbor before you restart it.** The plugin has a new build that needs this McHarbor. An older build fetches it at its next restart, and the Swarm pages then stay away until you update.
+- **A backup on another storage location can be restored when the server's own copy is gone.** Restore stopped with "backup run is not downloadable". It now downloads the backup to the backup temp location first, with progress, and then shows the restore options. The download goes on when you close the window, can be cancelled, and is checked completely before anything is written.
+- **A full container restore no longer ends as failed** on `/etc/hostname`. Files Docker manages itself, and other mounts inside the container's filesystem, are left alone. A single file that Docker mounts into the container cannot be replaced: if it differs from the backup, the rest is restored and the run names that file.
+- **Backups to Samba work with an empty Path.** They failed although **Test connection** passed. The test now writes, reads and deletes a small file the way a backup does, and the free space shown is right.
+- **Going back to a snapshot works for a virtual machine that does not shut down.** After 60 seconds the machine was left off, not restored and without a message. It is now switched off after about 40 seconds at most. The progress is shown on every tab, also after a reload, and a failure stays visible with its reason.
+- **A stack can sleep again.** The ingress plugin could not read the request counters of its proxy on a standard Docker setup, so sleep could not be turned on and autoscaling had no request rate. The Sleep and Autoscaling tabs now show the reason when the counters cannot be read.
+- **The Files tab of a volume lists everything.** It stopped after 128 MB of file contents, so files next to a very large one were missing.
+- **A plugin page opens at once.** The page could keep showing the list after you opened a virtual machine.
+- **Smaller fixes for virtual machines.** The host name follows the name you type, leaving the page no longer interrupts taking or removing a snapshot, and the serial console, also of system containers, has its styling back.
+- **Prune has filters and a preview for containers, volumes and stacks too,** as it had for images. Set a minimum age, labels to keep, and whether to keep the containers of stacks, take only unnamed volumes or take only stopped containers. **Preview** lists what would go. What Docker refuses to remove is named, and the rest carries on; before, the prune stopped there. In the CLI: `mcharbor container prune`, `volume prune` and `stack prune`.
+- **Prune Orphans no longer removes services that are in the Compose file.** With a file indented by four spaces, or a comment behind `services:` or a service name, McHarbor did not see the services and removed their running containers. It now reads the file properly, and refuses when the file includes other files or lists no services. Containers linked to the stack by hand stay, and the button on a stack's own page asks first.
+- **Prune Unused leaves a sleeping stack alone.** It removed the stopped containers the stack needs to wake up.
+- **A prune preview is not held for approval,** and pruning volumes is now in the audit log.
+- **Backups to FTP work.** The plugin never made the folders a backup goes in, and it looked for the **Subdirectory** inside itself, so a backup failed unless those folders happened to exist. It now makes them, and still finds what an earlier version did store. If you use FTP, run a backup and check it.
+- **A log filter searches much further back.** It looked only at the 500 lines on the screen and did not say so. It now looks at the last 10,000 lines and says how far it searched, on the Logs page, for a container and for a stack.
+- **Saving a Compose file shows what you saved, and says that it is not deployed yet.** The page kept showing the old text, and nothing told you that the containers still ran with the old settings. A **Deploy** button is next to the message. Saving environment variables says the same.
+- **Shutting down a virtual machine no longer stops waiting after 60 seconds.** A machine that needs longer ended in an error while it was still shutting down. The shutdown also goes on when you leave the page, and the machine now reads "Stopping" until it is off; it was listed as stopped at once.
+- **Cloning a virtual machine or a system container goes on when you leave the page.** The copy was removed from the list while the host was still copying. The list and the machine's page show the progress, neither machine can be started or deleted meanwhile, and a copy may take up to 6 hours instead of 15 minutes.
+- **An API key that will expire says when,** such as "in 30 days". It said "now".
+- **Editing an image build without target platforms works.** The page crashed.
 
 ## [2026.12.04] - 2026-12-26
 

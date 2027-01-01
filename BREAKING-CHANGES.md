@@ -5,6 +5,26 @@ before an update. The full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 A heading without a build covers every build of that version. "None." means there is nothing to do.
 
+## 2026.12.05 (build 202701011234)
+
+### McHarbor
+
+None.
+
+### Agent
+
+None.
+
+## 2026.12.05 (build 202612301520)
+
+### McHarbor
+
+None.
+
+### Agent
+
+None.
+
 ## 2026.12.05 (build 202612300356)
 
 ### McHarbor
