@@ -2,6 +2,32 @@
 
 All notable changes to McHarbor are documented in this file.
 
+## [2027.01.01] - 2027-01-02
+
+A shorter menu, with pages that belong together as tabs, and a Lifecycle Log that only shows the environments you may view.
+
+### Action required
+
+- **The Lifecycle Log needs the new permission `lifecycle.view`.** Roles with `events.view` get it on the first start. Give it to an API key that reads `/api/lifecycle` and has a limited list of permissions.
+- **If you use the Docker Swarm or Azure Blob plugin, update McHarbor before you restart it.** Both plugins have a new build that needs this McHarbor. An older McHarbor fetches it at its next restart, and the plugin then does not load.
+
+### Changed
+
+- **A shorter menu.** Pages that belong together are now tabs of one item. Under Operate, **Monitoring** holds Alerts, Incidents and Status pages, **Automation** holds Schedules, Runbooks and the Reconciler, and **Activity** holds the Lifecycle Log too. Under Govern, **Scans** holds Security scans, Scan digests, Leak scan and SBOM search.
+- **Pages in a better place.** Environments is at the top of the menu, and **Approvals** has its own item under Govern instead of a tab in Security. **Import stacks** is a button on the Stacks page. Alerts and Schedules left Settings.
+- **Four groups in Settings.** Data retention is under General and Webhooks under Integrations. The licence and the contact details are tabs of About.
+- **Old links and bookmarks keep working,** also those in notifications.
+- **Dependencies updated.** The Prometheus and token libraries are at their newest release. The Docker Swarm and Azure Blob plugins have a new build to match.
+
+### Fixed
+
+- **The update banner goes away once the update is installed.** It kept offering the version you had just installed until the next daily check. The message "A new version of McHarbor is ready" no longer appears on a page that already is the new one.
+- **Alerts and Approvals say why when they cannot be read.** They looked empty.
+
+### Security
+
+- **The Lifecycle Log shows only the environments you may view.** The menu hid the page from people without the permission, but every signed-in account could read the events of all environments through the API and the dashboard widget.
+
 ## [2026.12.05] - 2026-12-28
 
 Lists over all environments, downloads that finish before a container stops, and access policies that apply to stacks.

@@ -5,6 +5,17 @@ before an update. The full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 A heading without a build covers every build of that version. "None." means there is nothing to do.
 
+## 2027.01.01 (build 202701020318)
+
+### McHarbor
+
+- **The Lifecycle Log needs the permission `lifecycle.view`.** Roles with `events.view` get it on the first start. An API
+  key with a limited list of permissions needs it to read `/api/lifecycle`; without it the list is empty.
+
+### Agent
+
+None.
+
 ## 2026.12.05 (build 202701011234)
 
 ### McHarbor
@@ -82,7 +93,7 @@ None.
   report over all environments.
 - **API keys need the plugin permissions themselves.** Plugins no longer look at the owner of the key only. This works
   once you update LXC, KVM, Podman, Compute, Tunnel, Loki, Swarm, Ingress, SIEM and Syslog in the Plugin Store.
-- **Saved schedules stay idle until you save them once.** Open each one under Settings → Automation → Schedules, check
+- **Saved schedules stay idle until you save them once.** Open each one under Automation → Schedules, check
   its host and save it. From then on it really runs.
 - **Kubernetes permissions follow the environment.** A permission given for one environment reaches only the clusters
   linked to it. Link your clusters under Kubernetes → Clusters.
