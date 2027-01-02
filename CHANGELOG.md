@@ -10,6 +10,16 @@ A shorter menu, with pages that belong together as tabs, and a Lifecycle Log tha
 
 - **The Lifecycle Log needs the new permission `lifecycle.view`.** Roles with `events.view` get it on the first start. Give it to an API key that reads `/api/lifecycle` and has a limited list of permissions.
 - **If you use the Docker Swarm or Azure Blob plugin, update McHarbor before you restart it.** Both plugins have a new build that needs this McHarbor. An older McHarbor fetches it at its next restart, and the plugin then does not load.
+- **The same goes for ten more plugins from build 202701021430 on:** Compute, Virtual Machines, LXC, Kubernetes, Podman, Ingress, Tunnel, Reporting and Loki, and Docker Swarm again. Update McHarbor first, then restart.
+
+### Added
+
+- **Workflow nodes on one, several or all targets.** Every node that works on containers, virtual machines, LXC containers, pods, deployments or Swarm services can take one, several or all of them, on one, several or all environments. Nodes that only need an environment, such as Docker Prune and Stack Manage, can take several too. "All" is worked out when the node runs, so a container you add later is included. McHarbor itself is always left out.
+- **Targets from the message.** An action node can take its environment and target from a path in the message: an id, a name, an object or a list.
+- **Who started it, in the payload.** Every trigger adds `payload.environment` and `payload.target`, each with id and name. What a payload held before stays as it was.
+- **One message or one per target.** An action on several targets sends one message with all results, with failures on the `error` output, or one message per target.
+- **Three reports.** Alert History (what fired, how often, how long, and whether it was delivered), Status Pages (each service day by day, as visitors saw it) and Scan Digests & Findings.
+- **More graphs in reports.** Every report of the Reporting plugin has at least two graphs, and the LXC isolation report has graphs as well. New are a heatmap, which shows on which hours things happen, and a timeline.
 
 ### Changed
 
@@ -17,10 +27,13 @@ A shorter menu, with pages that belong together as tabs, and a Lifecycle Log tha
 - **Pages in a better place.** Environments is at the top of the menu, and **Approvals** has its own item under Govern instead of a tab in Security. **Import stacks** is a button on the Stacks page. Alerts and Schedules left Settings.
 - **Four groups in Settings.** Data retention is under General and Webhooks under Integrations. The licence and the contact details are tabs of About.
 - **Old links and bookmarks keep working,** also those in notifications.
-- **Dependencies updated.** The Prometheus and token libraries are at their newest release. The Docker Swarm and Azure Blob plugins have a new build to match.
+- **Dependencies updated.** The Prometheus, token, PostgreSQL and terminal libraries are at their newest release. The Docker Swarm and Azure Blob plugins have a new build to match.
 
 ### Fixed
 
+- **An incident summary tells a recreate from a restart.** A new container under the same name is now an event of its own in the timeline, and the summary no longer says that nobody intervened when McHarbor only has no record of it.
+- **The audit log names a recreated container.** It recorded the id of the container that was just replaced, so the entry was also missing from the incident.
+- **Fields of plugin nodes that were invisible.** The host picker and the on/off settings of the virtual machine, LXC and compute nodes show up in the workflow editor.
 - **The update banner goes away once the update is installed.** It kept offering the version you had just installed until the next daily check. The message "A new version of McHarbor is ready" no longer appears on a page that already is the new one.
 - **Alerts and Approvals say why when they cannot be read.** They looked empty.
 

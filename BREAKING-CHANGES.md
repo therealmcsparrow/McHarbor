@@ -5,6 +5,18 @@ before an update. The full release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 A heading without a build covers every build of that version. "None." means there is nothing to do.
 
+## 2027.01.01 (build 202701021430)
+
+### McHarbor
+
+- **Update McHarbor before you restart it, if you use one of these plugins:** Compute, Virtual Machines, LXC, Kubernetes, Docker
+  Swarm, Podman, Ingress, Tunnel, Reporting or Loki. Their new builds need this McHarbor. An older one fetches them at its next
+  restart, and they then do not load.
+
+### Agent
+
+None.
+
 ## 2027.01.01 (build 202701020318)
 
 ### McHarbor
